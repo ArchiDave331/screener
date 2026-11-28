@@ -136,10 +136,7 @@
       font-weight: 700;
     }
     .ta-sep { color: var(--muted); font-weight: 400; }
-    .ta-regime {
-      color: var(--yellow);
-      font-weight: 700;
-    }
+    .ta-regime { color: var(--yellow); font-weight: 700; }
     .ta-meta {
       display: flex;
       align-items: center;
@@ -147,10 +144,7 @@
       gap: 8px;
       color: var(--muted);
     }
-    .ta-tip {
-      color: var(--cyan);
-      font-weight: 600;
-    }
+    .ta-tip { color: var(--cyan); font-weight: 600; }
 
     .modes {
       display: flex;
@@ -390,12 +384,12 @@
       display: block;
     }
 
-    /* Right-Side Order Book Panel */
+    /* Osiris-Style Right-Side Order Book Panel */
     .ob-panel {
-      width: 248px;
+      width: 268px;
       flex-shrink: 0;
-      background: #0d1016;
-      border-left: 1px solid var(--border);
+      background: #090c10;
+      border-left: 1px solid #1e242e;
       display: flex;
       flex-direction: column;
       overflow: hidden;
@@ -404,34 +398,66 @@
     @media (max-width: 820px) {
       .ob-panel {
         width: 100%;
-        height: 220px;
+        height: 240px;
         border-left: none;
-        border-top: 1px solid var(--border);
+        border-top: 1px solid #1e242e;
       }
     }
-    .ob-header {
+
+    .ob-imb-wrap {
+      padding: 6px 8px 5px;
+      background: #0b0e13;
+      border-bottom: 1px solid #1a2029;
+      flex-shrink: 0;
+    }
+    .ob-imb-labels {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 6px 8px;
-      background: var(--card);
-      border-bottom: 1px solid var(--border);
       font-size: 0.72rem;
       font-weight: 700;
+      margin-bottom: 4px;
+      font-variant-numeric: tabular-nums;
     }
+    .ob-imb-bar {
+      height: 4px;
+      width: 100%;
+      border-radius: 999px;
+      background: var(--red);
+      overflow: hidden;
+      display: flex;
+    }
+    .ob-imb-bid {
+      height: 100%;
+      background: var(--green);
+      transition: width 0.2s ease;
+    }
+
     .ob-cols {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
       padding: 4px 8px;
       font-size: 0.65rem;
+      font-weight: 700;
       color: var(--muted);
-      border-bottom: 1px solid #171c24;
+      letter-spacing: 0.3px;
+      border-bottom: 1px solid #151a22;
+      flex-shrink: 0;
     }
-    .ob-cols span:last-child { text-align: right; }
+    .ob-tick-tag {
+      background: #171d26;
+      color: var(--text);
+      padding: 1px 5px;
+      border-radius: 4px;
+      margin-left: 4px;
+      font-size: 0.62rem;
+    }
+
     .ob-half {
       flex: 1;
       min-height: 0;
-      overflow-y: auto;
+      overflow: hidden;
       display: flex;
       flex-direction: column;
     }
@@ -443,10 +469,10 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 2px 8px;
-      font-size: 0.7rem;
+      padding: 1.5px 8px;
+      font-size: 0.71rem;
       font-variant-numeric: tabular-nums;
-      line-height: 1.25;
+      line-height: 1.28;
     }
     .ob-row .ob-bar {
       position: absolute;
@@ -454,32 +480,33 @@
       bottom: 0;
       right: 0;
       pointer-events: none;
-      opacity: 0.18;
     }
     .ob-row.ask .ob-px { color: var(--red); font-weight: 600; position: relative; z-index: 1; }
-    .ob-row.ask .ob-bar { background: var(--red); }
-    .ob-row.bid .ob-px { color: var(--green); font-weight: 600; position: relative; z-index: 1; }
-    .ob-row.bid .ob-bar { background: var(--green); }
-    .ob-sz { color: var(--text); position: relative; z-index: 1; }
-    .ob-wall-tag {
-      color: var(--yellow);
-      font-size: 0.6rem;
-      font-weight: 800;
-      margin-left: 4px;
-    }
+    .ob-row.ask .ob-bar { background: rgba(239, 83, 80, 0.22); }
+    .ob-row.ask.wall-row .ob-bar { background: rgba(239, 83, 80, 0.42); }
 
-    .ob-spread {
+    .ob-row.bid .ob-px { color: var(--green); font-weight: 600; position: relative; z-index: 1; }
+    .ob-row.bid .ob-bar { background: rgba(38, 166, 154, 0.22); }
+    .ob-row.bid.wall-row .ob-bar { background: rgba(38, 166, 154, 0.42); }
+
+    .ob-sz { color: var(--text); position: relative; z-index: 1; font-weight: 500; }
+
+    .ob-spread-bar {
       display: flex;
-      justify-content: space-between;
+      justify-content: center;
       align-items: center;
+      gap: 8px;
       padding: 4px 8px;
-      background: #121720;
-      border-top: 1px solid #1d2430;
-      border-bottom: 1px solid #1d2430;
-      font-size: 0.72rem;
+      background: #141923;
+      border-top: 1px solid #222a38;
+      border-bottom: 1px solid #222a38;
+      font-size: 0.71rem;
       font-weight: 700;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
       flex-shrink: 0;
     }
+    .ob-spread-bp { color: var(--muted); font-weight: 600; font-size: 0.67rem; }
 
     .btc-float {
       position: absolute;
@@ -648,18 +675,24 @@
       </div>
 
       <aside id="obPanel" class="ob-panel" aria-label="Order Book Panel">
-        <div class="ob-header">
-          <span>Order Book</span>
-          <span id="obSummary" style="color:var(--muted)">USDT</span>
+        <div class="ob-imb-wrap">
+          <div class="ob-imb-labels">
+            <span id="obBidPct" class="pos">Bids 50%</span>
+            <span id="obImbMid" style="color:var(--muted);font-size:0.68rem">0.00</span>
+            <span id="obAskPct" class="neg">50% Asks</span>
+          </div>
+          <div class="ob-imb-bar">
+            <div id="obImbBidFill" class="ob-imb-bid" style="width:50%"></div>
+          </div>
         </div>
         <div class="ob-cols">
-          <span>Price</span>
-          <span>Size (USD)</span>
+          <span>PRICE <span id="obTickLabel" class="ob-tick-tag">0.01</span></span>
+          <span id="obSizeHeader">SIZE · COIN</span>
         </div>
         <div id="obAsks" class="ob-half ob-asks"></div>
-        <div id="obSpread" class="ob-spread">
-          <span id="obMidPrice">$0</span>
-          <span id="obSpreadVal" style="color:var(--muted);font-size:0.66rem">Spr --</span>
+        <div id="obSpreadBar" class="ob-spread-bar">
+          <span id="obSpreadText">Spread --</span>
+          <span id="obSpreadBp" class="ob-spread-bp">-- bp</span>
         </div>
         <div id="obBids" class="ob-half ob-bids"></div>
       </aside>
@@ -688,19 +721,60 @@
       return n.toFixed(0);
     };
 
-    const fmtPrice = (p) => {
-      if (!p || isNaN(p)) return "0";
-      if (p >= 1000) return p.toFixed(1);
-      if (p >= 100) return p.toFixed(2);
-      if (p >= 1) return p.toFixed(4);
-      return p.toFixed(5);
+    function getPriceDecimals(refPrice) {
+      if (!refPrice || isNaN(refPrice)) return 2;
+      if (refPrice >= 1000) return 2;
+      if (refPrice >= 50) return 2;
+      if (refPrice >= 1) return 4;
+      if (refPrice >= 0.01) return 5;
+      return 6;
+    }
+
+    function getTickSizeString(refPrice) {
+      const decs = getPriceDecimals(refPrice);
+      if (decs === 0) return "1";
+      return (1 / Math.pow(10, decs)).toFixed(decs);
+    }
+
+    const fmtPrice = (p, refPrice = null) => {
+      if (!p || isNaN(p)) return "0.00";
+      const base = refPrice || p;
+      return p.toFixed(getPriceDecimals(base));
     };
 
-    const fmtTime = (ms, tf) => {
+    const fmtCoinQty = (qty) => {
+      if (!qty || isNaN(qty)) return "0.00";
+      if (qty >= 10000) return (qty / 1000).toFixed(1) + "K";
+      if (qty >= 1000) return qty.toFixed(1);
+      if (qty >= 10) return qty.toFixed(2);
+      if (qty >= 1) return qty.toFixed(3);
+      return qty.toFixed(4);
+    };
+
+    function getNiceTickStep(span, targetTicks = 7) {
+      if (!span || span <= 0 || !isFinite(span)) return 1;
+      const rough = span / Math.max(3, targetTicks);
+      const pow10 = Math.pow(10, Math.floor(Math.log10(rough)));
+      const norm = rough / pow10;
+      let mult = 1;
+      if (norm > 5) mult = 10;
+      else if (norm > 2.5) mult = 5;
+      else if (norm > 2) mult = 2.5;
+      else if (norm > 1) mult = 2;
+      return mult * pow10;
+    }
+
+    function getAxisDecimals(tickStep, refPrice) {
+      if (tickStep >= 1) return refPrice >= 1000 ? 1 : 2;
+      const decs = Math.ceil(-Math.log10(tickStep));
+      return Math.min(6, Math.max(2, decs));
+    }
+
+    const fmtUtcTime = (ms, tf) => {
       const d = new Date(ms);
-      const hh = String(d.getHours()).padStart(2, "0");
-      const mm = String(d.getMinutes()).padStart(2, "0");
-      if (tf === "1h") return `${String(d.getDate()).padStart(2, "0")} ${hh}:${mm}`;
+      const hh = String(d.getUTCHours()).padStart(2, "0");
+      const mm = String(d.getUTCMinutes()).padStart(2, "0");
+      if (tf === "1h") return `${String(d.getUTCDate()).padStart(2, "0")} ${hh}:${mm}`;
       return `${hh}:${mm}`;
     };
 
@@ -765,18 +839,19 @@
     }
 
     function extractHighDensityWalls(levels, side, refPrice, maxWalls = 2) {
-      if (!levels || !levels.length) return { biggest: { price: 0, usd: 0, dist: 0, mult: 0 }, walls: [], all: [] };
+      if (!levels || !levels.length) return { biggest: { price: 0, usd: 0, qty: 0, dist: 0, mult: 0 }, walls: [], all: [] };
       const parsed = levels.map(([pStr, qStr]) => {
         const price = parseFloat(pStr);
-        const usd = price * parseFloat(qStr);
-        return { price, usd, side, dist: ((price - refPrice) / refPrice) * 100 };
+        const qty = parseFloat(qStr);
+        const usd = price * qty;
+        return { price, qty, usd, side, dist: ((price - refPrice) / refPrice) * 100 };
       });
 
       const avgUsd = parsed.reduce((s, x) => s + x.usd, 0) / parsed.length;
       const threshold = Math.max(avgUsd * WALL_MULTIPLIER, 10000);
 
       const sorted = [...parsed].sort((a, b) => b.usd - a.usd);
-      const top = sorted[0] || { price: 0, usd: 0, dist: 0 };
+      const top = sorted[0] || { price: 0, usd: 0, qty: 0, dist: 0 };
       const biggest = { ...top, mult: avgUsd > 0 ? top.usd / avgUsd : 0 };
       const walls = sorted.filter(x => x.usd >= threshold).slice(0, maxWalls);
 
@@ -866,7 +941,7 @@
     if (detailSymbol) {
       document.getElementById("screenerView").style.display = "none";
       document.getElementById("detailView").style.display = "flex";
-      document.title = `${detailSymbol.replace("USDT", "")} • Live Chart`;
+      document.title = `${detailSymbol.replace("USDT", "")} • Live Chart (UTC)`;
 
       let dTf = ["1m", "5m", "15m", "30m", "1h"].includes(initialTf) ? initialTf : "5m";
       let dWs = null;
@@ -880,6 +955,7 @@
         bookLevels: [], highWalls: [], sweep: null
       };
 
+      const baseCoin = dState.symbol.replace("USDT", "");
       const dSymEl = document.getElementById("dSym");
       const dPxEl = document.getElementById("dPx");
       const dChgEl = document.getElementById("dChg");
@@ -894,13 +970,21 @@
       const toggleBtcBtn = document.getElementById("toggleBtcBtn");
       const obPanel = document.getElementById("obPanel");
       const toggleBookBtn = document.getElementById("toggleBookBtn");
+
+      const obBidPctEl = document.getElementById("obBidPct");
+      const obAskPctEl = document.getElementById("obAskPct");
+      const obImbMidEl = document.getElementById("obImbMid");
+      const obImbBidFillEl = document.getElementById("obImbBidFill");
+      const obTickLabelEl = document.getElementById("obTickLabel");
+      const obSizeHeaderEl = document.getElementById("obSizeHeader");
       const obAsksEl = document.getElementById("obAsks");
       const obBidsEl = document.getElementById("obBids");
-      const obMidPriceEl = document.getElementById("obMidPrice");
-      const obSpreadValEl = document.getElementById("obSpreadVal");
-      const obSummaryEl = document.getElementById("obSummary");
+      const obSpreadTextEl = document.getElementById("obSpreadText");
+      const obSpreadBpEl = document.getElementById("obSpreadBp");
 
-      dSymEl.textContent = dState.symbol.replace("USDT", "") + "/USDT";
+      dSymEl.textContent = baseCoin + "/USDT";
+      obSizeHeaderEl.textContent = `SIZE · ${baseCoin}`;
+
       if (dState.symbol === "BTCUSDT") {
         btcFloat.classList.add("hidden");
         toggleBtcBtn.textContent = "BTC Window: OFF";
@@ -932,64 +1016,81 @@
       window.addEventListener("resize", () => {
         drawDetailMainChart();
         drawBtcMiniChart();
+        renderOrderBookPanel();
       });
 
       function renderOrderBookPanel() {
         if (obPanel.classList.contains("hidden")) return;
-        const asks = dState.rawAsks.slice(0, 14);
-        const bids = dState.rawBids.slice(0, 14);
+        const asks = dState.rawAsks;
+        const bids = dState.rawBids;
         if (!asks.length && !bids.length) return;
 
-        const maxUsd = Math.max(
-          ...asks.map(a => a.usd),
-          ...bids.map(b => b.usd),
-          1
-        );
+        obTickLabelEl.textContent = getTickSizeString(dState.price || asks[0]?.price || bids[0]?.price || 1);
 
-        const wallPriceSet = new Set(dState.highWalls.map(w => w.price));
+        const asksAsc = [...asks].sort((a, b) => a.price - b.price);
+        const bidsDesc = [...bids].sort((a, b) => b.price - a.price);
 
-        // Asks rendered lowest-to-highest so best ask sits right above spread
-        const asksAsc = [...asks].sort((a, b) => a.price - b.price).slice(0, 14).reverse();
-        obAsksEl.innerHTML = asksAsc.map(a => {
-          const pct = Math.min(100, (a.usd / maxUsd) * 100);
-          const isWall = wallPriceSet.has(a.price);
-          return `
-            <div class="ob-row ask">
-              <div class="ob-bar" style="width:${pct.toFixed(0)}%"></div>
-              <span class="ob-px">${fmtPrice(a.price)}</span>
-              <span class="ob-sz">${fmtUsdShort(a.usd)}${isWall ? `<span class="ob-wall-tag">WALL</span>` : ""}</span>
-            </div>
-          `;
-        }).join("");
+        // Top imbalance bar (Bids % vs Asks %)
+        const bidUsdTotal = bidsDesc.slice(0, 20).reduce((s, x) => s + x.usd, 0);
+        const askUsdTotal = asksAsc.slice(0, 20).reduce((s, x) => s + x.usd, 0);
+        const bothUsd = Math.max(bidUsdTotal + askUsdTotal, 1);
+        const bidPct = Math.round((bidUsdTotal / bothUsd) * 100);
+        const askPct = 100 - bidPct;
 
-        const bidsDesc = [...bids].sort((a, b) => b.price - a.price).slice(0, 14);
-        obBidsEl.innerHTML = bidsDesc.map(b => {
-          const pct = Math.min(100, (b.usd / maxUsd) * 100);
-          const isWall = wallPriceSet.has(b.price);
-          return `
-            <div class="ob-row bid">
-              <div class="ob-bar" style="width:${pct.toFixed(0)}%"></div>
-              <span class="ob-px">${fmtPrice(b.price)}</span>
-              <span class="ob-sz">${fmtUsdShort(b.usd)}${isWall ? `<span class="ob-wall-tag">WALL</span>` : ""}</span>
-            </div>
-          `;
-        }).join("");
+        obBidPctEl.textContent = `Bids ${bidPct}%`;
+        obAskPctEl.textContent = `${askPct}% Asks`;
+        obImbBidFillEl.style.width = `${bidPct}%`;
 
-        const bestAsk = asksAsc.length ? asksAsc[asksAsc.length - 1].price : 0;
+        const diffUsd = bidUsdTotal - askUsdTotal;
+        obImbMidEl.textContent = `${diffUsd >= 0 ? "+" : "-"}${fmtUsdShort(Math.abs(diffUsd))}`;
+        obImbMidEl.style.color = diffUsd >= 0 ? "var(--green)" : "var(--red)";
+
+        // Middle Spread Bar
+        const bestAsk = asksAsc.length ? asksAsc[0].price : 0;
         const bestBid = bidsDesc.length ? bidsDesc[0].price : 0;
-        obMidPriceEl.textContent = "$" + fmtPrice(dState.price || ((bestAsk + bestBid) / 2));
-
-        if (bestAsk > 0 && bestBid > 0 && bestBid > 0) {
-          const sprPct = ((bestAsk - bestBid) / bestBid) * 100;
-          obSpreadValEl.textContent = `Spr ${sprPct.toFixed(3)}%`;
+        if (bestAsk > 0 && bestBid > 0) {
+          const sprAbs = Math.max(0, bestAsk - bestBid);
+          const sprBp = bestBid > 0 ? (sprAbs / bestBid) * 10000 : 0;
+          obSpreadTextEl.textContent = `Spread ${fmtPrice(sprAbs, dState.price)}`;
+          obSpreadBpEl.textContent = sprBp < 0.1 ? "<0.1 bp" : `${sprBp.toFixed(1)} bp`;
         }
 
-        const bidSum = bidsDesc.reduce((s, x) => s + x.usd, 0);
-        const askSum = asksAsc.reduce((s, x) => s + x.usd, 0);
-        obSummaryEl.textContent = `B ${fmtUsdShort(bidSum)} / A ${fmtUsdShort(askSum)}`;
+        // Fit rows cleanly to each half's height
+        const halfH = obAsksEl.clientHeight || 220;
+        const maxRows = Math.max(6, Math.min(22, Math.floor(halfH / 18)));
+
+        const topAsks = asksAsc.slice(0, maxRows).reverse();
+        const topBids = bidsDesc.slice(0, maxRows);
+        const maxQty = Math.max(...topAsks.map(a => a.qty), ...topBids.map(b => b.qty), 0.0001);
+        const wallPriceSet = new Set(dState.highWalls.map(w => w.price));
+
+        obAsksEl.innerHTML = topAsks.map(a => {
+          const pct = Math.min(100, (a.qty / maxQty) * 100);
+          const isWall = wallPriceSet.has(a.price);
+          return `
+            <div class="ob-row ask ${isWall ? "wall-row" : ""}">
+              <div class="ob-bar" style="width:${pct.toFixed(1)}%"></div>
+              <span class="ob-px">${fmtPrice(a.price, dState.price)}</span>
+              <span class="ob-sz">${fmtCoinQty(a.qty)}</span>
+            </div>
+          `;
+        }).join("");
+
+        obBidsEl.innerHTML = topBids.map(b => {
+          const pct = Math.min(100, (b.qty / maxQty) * 100);
+          const isWall = wallPriceSet.has(b.price);
+          return `
+            <div class="ob-row bid ${isWall ? "wall-row" : ""}">
+              <div class="ob-bar" style="width:${pct.toFixed(1)}%"></div>
+              <span class="ob-px">${fmtPrice(b.price, dState.price)}</span>
+              <span class="ob-sz">${fmtCoinQty(b.qty)}</span>
+            </div>
+          `;
+        }).join("");
       }
 
       function updateDetailHeaderBadges() {
+        dPxEl.textContent = "$" + fmtPrice(dState.price, dState.price);
         const btcMap = buildReturnsMap(dState.btcKlines);
         const corr = calcBtcCorr(dState.symbol, dState.klines.slice(-60), btcMap);
         if (corr === null) {
@@ -1027,7 +1128,7 @@
 
         const w = rect.width;
         const h = rect.height;
-        const axisW = 72;
+        const axisW = 74;
         const timeH = 22;
         const padTop = 14;
         const plotW = w - axisW;
@@ -1050,36 +1151,42 @@
 
         const recentLv = computeRecentLevels(visKlines, dTf);
 
-        let hi = -Infinity, lo = Infinity, maxVol = 0;
+        let rawHi = -Infinity, rawLo = Infinity, maxVol = 0;
         for (const k of visKlines) {
-          if (k.h > hi) hi = k.h;
-          if (k.l < lo) lo = k.l;
+          if (k.h > rawHi) rawHi = k.h;
+          if (k.l < rawLo) rawLo = k.l;
           if (k.v > maxVol) maxVol = k.v;
         }
-        const span = hi - lo || 1e-8;
-        hi += span * 0.09;
-        lo -= span * 0.16;
+        const rawSpan = rawHi - rawLo || 1e-8;
+        const tickStep = getNiceTickStep(rawSpan, Math.max(6, Math.floor(plotH / 52)));
+        const axisDecs = getAxisDecimals(tickStep, dState.price || rawHi);
+        const fmtAxis = (v) => v.toFixed(axisDecs);
 
-        const yOf = (p) => padTop + ((hi - p) / (hi - lo)) * plotH;
+        const hi = Math.ceil((rawHi + rawSpan * 0.05) / tickStep) * tickStep;
+        const lo = Math.floor((rawLo - rawSpan * 0.14) / tickStep) * tickStep;
+
+        const yOf = (p) => padTop + ((hi - p) / ((hi - lo) || 1e-8)) * plotH;
         const inView = (p) => p && p >= lo && p <= hi;
 
-        ctx.strokeStyle = "#141921";
         ctx.lineWidth = 1;
-        ctx.fillStyle = "#848e9c";
         ctx.font = "11px -apple-system, BlinkMacSystemFont, sans-serif";
         ctx.textAlign = "right";
         ctx.textBaseline = "middle";
 
-        const gridRows = 6;
-        for (let r = 0; r <= gridRows; r++) {
-          const y = Math.round(padTop + (plotH / gridRows) * r) + 0.5;
+        const firstTick = Math.ceil(lo / tickStep) * tickStep;
+        for (let val = firstTick; val <= hi + tickStep * 0.01; val += tickStep) {
+          const y = yOf(val);
+          if (y < padTop - 2 || y > padTop + plotH + 2) continue;
+          const yGrid = Math.round(y) + 0.5;
+
+          ctx.strokeStyle = "#141921";
           ctx.beginPath();
-          ctx.moveTo(0, y);
-          ctx.lineTo(plotW, y);
+          ctx.moveTo(0, yGrid);
+          ctx.lineTo(plotW, yGrid);
           ctx.stroke();
 
-          const pVal = hi - ((hi - lo) / gridRows) * r;
-          ctx.fillText(fmtPrice(pVal), w - 6, y);
+          ctx.fillStyle = "#848e9c";
+          ctx.fillText(fmtAxis(val), w - 6, y);
         }
 
         const n = visKlines.length;
@@ -1090,13 +1197,14 @@
         for (let c = 1; c < timeCols; c++) {
           const idx = Math.floor((n / timeCols) * c);
           const x = Math.round(idx * step + step / 2) + 0.5;
+          ctx.strokeStyle = "#141921";
           ctx.beginPath();
           ctx.moveTo(x, padTop);
           ctx.lineTo(x, padTop + plotH);
           ctx.stroke();
           if (visKlines[idx]) {
             ctx.fillStyle = "#848e9c";
-            ctx.fillText(fmtTime(visKlines[idx].t, dTf), x, padTop + plotH + 5);
+            ctx.fillText(fmtUtcTime(visKlines[idx].t, dTf) + " UTC", x, padTop + plotH + 5);
           }
         }
 
@@ -1113,7 +1221,7 @@
         ctx.font = "800 68px -apple-system, BlinkMacSystemFont, sans-serif";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText(dState.symbol.replace("USDT", ""), plotW / 2, padTop + plotH / 2);
+        ctx.fillText(baseCoin, plotW / 2, padTop + plotH / 2);
         ctx.restore();
 
         for (const wall of dState.highWalls) {
@@ -1247,7 +1355,7 @@
           ctx.font = "700 10.5px -apple-system, BlinkMacSystemFont, sans-serif";
           ctx.textAlign = "right";
           ctx.textBaseline = "middle";
-          ctx.fillText(fmtPrice(lv.p), w - 5, y + 0.5);
+          ctx.fillText(fmtPrice(lv.p, dState.price), w - 5, y + 0.5);
         }
       }
 
@@ -1358,11 +1466,11 @@
           dState.btcPrice = parseFloat(btcTkr.lastPrice);
           dState.btcChg = parseFloat(btcTkr.priceChangePercent);
 
-          dPxEl.textContent = "$" + fmtPrice(dState.price);
+          dPxEl.textContent = "$" + fmtPrice(dState.price, dState.price);
           dChgEl.textContent = `${dState.chgPct >= 0 ? "+" : ""}${dState.chgPct.toFixed(2)}%`;
           dChgEl.className = `chg ${dState.chgPct >= 0 ? "pos" : "neg"}`;
 
-          dBtcPx.textContent = "$" + fmtPrice(dState.btcPrice);
+          dBtcPx.textContent = "$" + fmtPrice(dState.btcPrice, dState.btcPrice);
           dBtcChg.textContent = `${dState.btcChg >= 0 ? "+" : ""}${dState.btcChg.toFixed(2)}%`;
           dBtcChg.className = dState.btcChg >= 0 ? "pos" : "neg";
 
@@ -1417,15 +1525,14 @@
                   dState.chgPct = parseFloat(d.P);
                   dState.dMax = parseFloat(d.h);
                   dState.dMin = parseFloat(d.l);
-                  dPxEl.textContent = "$" + fmtPrice(newPx);
+                  dPxEl.textContent = "$" + fmtPrice(newPx, newPx);
                   dChgEl.textContent = `${dState.chgPct >= 0 ? "+" : ""}${dState.chgPct.toFixed(2)}%`;
                   dChgEl.className = `chg ${dState.chgPct >= 0 ? "pos" : "neg"}`;
-                  obMidPriceEl.textContent = "$" + fmtPrice(newPx);
                 }
                 if (d.s === "BTCUSDT") {
                   dState.btcPrice = parseFloat(d.c);
                   dState.btcChg = parseFloat(d.P);
-                  dBtcPx.textContent = "$" + fmtPrice(dState.btcPrice);
+                  dBtcPx.textContent = "$" + fmtPrice(dState.btcPrice, dState.btcPrice);
                   dBtcChg.textContent = `${dState.btcChg >= 0 ? "+" : ""}${dState.btcChg.toFixed(2)}%`;
                   dBtcChg.className = dState.btcChg >= 0 ? "pos" : "neg";
                 }
@@ -1496,7 +1603,6 @@
       function updateTimeAdvisor() {
         const now = new Date();
 
-        // MUT = UTC+4
         const mutDate = new Date(now.getTime() + 4 * 3600 * 1000);
         const mutH = String(mutDate.getUTCHours()).padStart(2, "0");
         const mutM = String(mutDate.getUTCMinutes()).padStart(2, "0");
@@ -1621,7 +1727,7 @@
 
         const w = rect.width;
         const h = rect.height;
-        const axisW = 60;
+        const axisW = 62;
         const timeH = 18;
         const padTop = 8;
         const plotW = w - axisW;
@@ -1633,36 +1739,42 @@
 
         const recentLv = computeRecentLevels(item.klines, activeTf);
 
-        let hi = -Infinity, lo = Infinity, maxVol = 0;
+        let rawHi = -Infinity, rawLo = Infinity, maxVol = 0;
         for (const k of item.klines) {
-          if (k.h > hi) hi = k.h;
-          if (k.l < lo) lo = k.l;
+          if (k.h > rawHi) rawHi = k.h;
+          if (k.l < rawLo) rawLo = k.l;
           if (k.v > maxVol) maxVol = k.v;
         }
-        const span = hi - lo || 1e-8;
-        hi += span * 0.09;
-        lo -= span * 0.16;
+        const rawSpan = rawHi - rawLo || 1e-8;
+        const tickStep = getNiceTickStep(rawSpan, 4);
+        const axisDecs = getAxisDecimals(tickStep, item.price || rawHi);
+        const fmtAxis = (v) => v.toFixed(axisDecs);
 
-        const yOf = (p) => padTop + ((hi - p) / (hi - lo)) * plotH;
+        const hi = Math.ceil((rawHi + rawSpan * 0.05) / tickStep) * tickStep;
+        const lo = Math.floor((rawLo - rawSpan * 0.14) / tickStep) * tickStep;
+
+        const yOf = (p) => padTop + ((hi - p) / ((hi - lo) || 1e-8)) * plotH;
         const inView = (p) => p && p >= lo && p <= hi;
 
-        ctx.strokeStyle = "#141921";
         ctx.lineWidth = 1;
-        ctx.fillStyle = "#848e9c";
         ctx.font = "10px -apple-system, BlinkMacSystemFont, sans-serif";
         ctx.textAlign = "right";
         ctx.textBaseline = "middle";
 
-        const gridRows = 4;
-        for (let r = 0; r <= gridRows; r++) {
-          const y = Math.round(padTop + (plotH / gridRows) * r) + 0.5;
+        const firstTick = Math.ceil(lo / tickStep) * tickStep;
+        for (let val = firstTick; val <= hi + tickStep * 0.01; val += tickStep) {
+          const y = yOf(val);
+          if (y < padTop - 2 || y > padTop + plotH + 2) continue;
+          const yGrid = Math.round(y) + 0.5;
+
+          ctx.strokeStyle = "#141921";
           ctx.beginPath();
-          ctx.moveTo(0, y);
-          ctx.lineTo(plotW, y);
+          ctx.moveTo(0, yGrid);
+          ctx.lineTo(plotW, yGrid);
           ctx.stroke();
 
-          const pVal = hi - ((hi - lo) / gridRows) * r;
-          ctx.fillText(fmtPrice(pVal), w - 5, y);
+          ctx.fillStyle = "#848e9c";
+          ctx.fillText(fmtAxis(val), w - 5, y);
         }
 
         const n = item.klines.length;
@@ -1678,7 +1790,7 @@
           ctx.stroke();
           if (item.klines[idx]) {
             ctx.fillStyle = "#848e9c";
-            ctx.fillText(fmtTime(item.klines[idx].t, activeTf), x, padTop + plotH + 4);
+            ctx.fillText(fmtUtcTime(item.klines[idx].t, activeTf), x, padTop + plotH + 4);
           }
         }
 
@@ -1812,7 +1924,7 @@
           ctx.font = "700 9.5px -apple-system, BlinkMacSystemFont, sans-serif";
           ctx.textAlign = "right";
           ctx.textBaseline = "middle";
-          ctx.fillText(fmtPrice(lv.p), w - 4, y + 0.5);
+          ctx.fillText(fmtPrice(lv.p, item.price), w - 4, y + 0.5);
         }
       }
 
@@ -1859,7 +1971,7 @@
 
               const pxEl = document.getElementById(`px-${item.symbol}`);
               if (pxEl) {
-                pxEl.textContent = "$" + fmtPrice(newPx);
+                pxEl.textContent = "$" + fmtPrice(newPx, newPx);
                 if (newPx !== oldPx) {
                   pxEl.classList.remove("flash-up", "flash-dn");
                   void pxEl.offsetWidth;
@@ -1961,8 +2073,8 @@
           takerRatio = takerRes.value.reduce((a, r) => a + parseFloat(r.buySellRatio), 0) / takerRes.value.length;
         }
 
-        let bigBid = { price: 0, usd: 0, dist: 0, mult: 0 };
-        let bigAsk = { price: 0, usd: 0, dist: 0, mult: 0 };
+        let bigBid = { price: 0, usd: 0, qty: 0, dist: 0, mult: 0 };
+        let bigAsk = { price: 0, usd: 0, qty: 0, dist: 0, mult: 0 };
         let highWalls = [];
         if (depthRes.status === "fulfilled" && depthRes.value.bids && depthRes.value.asks) {
           const bidInfo = extractHighDensityWalls(depthRes.value.bids, "bid", price, 2);
@@ -2156,7 +2268,7 @@
                 <div class="c-left">
                   <span class="sym">${i.symbol.replace("USDT", "")}</span>
                   <span class="open-ico">↗</span>
-                  <span id="px-${i.symbol}" class="live-px">$${fmtPrice(i.price)}</span>
+                  <span id="px-${i.symbol}" class="live-px">$${fmtPrice(i.price, i.price)}</span>
                   <span id="chg-${i.symbol}" class="chg ${i.chgPct >= 0 ? "pos" : "neg"}">${i.chgPct >= 0 ? "+" : ""}${i.chgPct.toFixed(2)}%</span>
                 </div>
                 <div class="c-right">
