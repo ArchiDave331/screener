@@ -430,7 +430,7 @@
     .ob-imb-bid {
       height: 100%;
       background: var(--green);
-      transition: width 0.08s linear;
+      transition: width 0.12s ease-out;
     }
 
     .ob-cols {
@@ -474,6 +474,15 @@
       font-variant-numeric: tabular-nums;
       line-height: 1.28;
     }
+    /* Faint outer shade across row */
+    .ob-row .ob-faint {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      right: 0;
+      pointer-events: none;
+    }
+    /* Stronger size block */
     .ob-row .ob-bar {
       position: absolute;
       top: 0;
@@ -482,12 +491,14 @@
       pointer-events: none;
     }
     .ob-row.ask .ob-px { color: var(--red); font-weight: 600; position: relative; z-index: 1; }
-    .ob-row.ask .ob-bar { background: rgba(239, 83, 80, 0.22); }
-    .ob-row.ask.wall-row .ob-bar { background: rgba(239, 83, 80, 0.44); }
+    .ob-row.ask .ob-faint { background: rgba(239, 83, 80, 0.08); }
+    .ob-row.ask .ob-bar { background: rgba(239, 83, 80, 0.24); border-left: 2px solid rgba(239, 83, 80, 0.45); }
+    .ob-row.ask.wall-row .ob-bar { background: rgba(239, 83, 80, 0.42); border-left: 2px solid var(--red); }
 
     .ob-row.bid .ob-px { color: var(--green); font-weight: 600; position: relative; z-index: 1; }
-    .ob-row.bid .ob-bar { background: rgba(38, 166, 154, 0.22); }
-    .ob-row.bid.wall-row .ob-bar { background: rgba(38, 166, 154, 0.44); }
+    .ob-row.bid .ob-faint { background: rgba(38, 166, 154, 0.08); }
+    .ob-row.bid .ob-bar { background: rgba(38, 166, 154, 0.24); border-left: 2px solid rgba(38, 166, 154, 0.45); }
+    .ob-row.bid.wall-row .ob-bar { background: rgba(38, 166, 154, 0.42); border-left: 2px solid var(--green); }
 
     .ob-sz { color: var(--text); position: relative; z-index: 1; font-weight: 500; }
 
@@ -731,6 +742,11 @@
       return 6;
     }
 
+    function getTickStepValue(refPrice) {
+      const decs = getPriceDecimals(refPrice);
+      return Number((1 / Math.pow(10, decs)).toFixed(decs));
+    }
+
     function getTickSizeString(refPrice) {
       const decs = getPriceDecimals(refPrice);
       if (decs === 0) return "1";
@@ -950,13 +966,12 @@
       let dWsReconnect = null;
       let dBookWsReconnect = null;
       let dBookResyncTimer = null;
-      let dBookRaf = null;
+      let dBookTimer = null;
       let dChartRaf = null;
 
-      // Differential Local Order Book State (@depth@100ms)
       const localBook = {
-        bids: new Map(), // priceNum -> qtyNum
-        asks: new Map(), // priceNum -> qtyNum
+        bids: new Map(),
+        asks: new Map(),
         lastUpdateId: 0,
         lastPu: null,
         synced: false,
@@ -1001,7 +1016,6 @@
       dSymEl.textContent = baseCoin + "/USDT";
       obSizeHeaderEl.textContent = `SIZE · ${baseCoin}`;
 
-      // Zero-Rebuild DOM Row Pool (24 asks + 24 bids)
       const MAX_POOL_ROWS = 24;
       const askPool = [];
       const bidPool = [];
@@ -1016,30 +1030,34 @@
           const row = document.createElement("div");
           row.className = "ob-row ask";
           row.style.display = "none";
+          const faint = document.createElement("div");
+          faint.className = "ob-faint";
           const bar = document.createElement("div");
           bar.className = "ob-bar";
           const px = document.createElement("span");
           px.className = "ob-px";
           const sz = document.createElement("span");
           sz.className = "ob-sz";
-          row.append(bar, px, sz);
+          row.append(faint, bar, px, sz);
           obAsksEl.appendChild(row);
-          askPool.push({ row, bar, px, sz });
+          askPool.push({ row, faint, bar, px, sz });
         }
 
         for (let i = 0; i < MAX_POOL_ROWS; i++) {
           const row = document.createElement("div");
           row.className = "ob-row bid";
           row.style.display = "none";
+          const faint = document.createElement("div");
+          faint.className = "ob-faint";
           const bar = document.createElement("div");
           bar.className = "ob-bar";
           const px = document.createElement("span");
           px.className = "ob-px";
           const sz = document.createElement("span");
           sz.className = "ob-sz";
-          row.append(bar, px, sz);
+          row.append(faint, bar, px, sz);
           obBidsEl.appendChild(row);
-          bidPool.push({ row, bar, px, sz });
+          bidPool.push({ row, faint, bar, px, sz });
         }
       }
       initOrderBookPools();
@@ -1057,12 +1075,13 @@
         });
       }
 
+      // Smoothly paced ~70ms render cadence for order book ladder
       function scheduleBookPaint() {
-        if (dBookRaf) return;
-        dBookRaf = requestAnimationFrame(() => {
-          dBookRaf = null;
-          renderOrderBookPanel();
-        });
+        if (dBookTimer) return;
+        dBookTimer = setTimeout(() => {
+          dBookTimer = null;
+          requestAnimationFrame(renderOrderBookPanel);
+        }, 70);
       }
 
       toggleBtcBtn.addEventListener("click", () => {
@@ -1075,7 +1094,7 @@
         const isHidden = obPanel.classList.toggle("hidden");
         toggleBookBtn.textContent = isHidden ? "Order Book: OFF" : "Order Book: ON";
         scheduleChartPaint();
-        if (!isHidden) scheduleBookPaint();
+        if (!isHidden) renderOrderBookPanel();
       });
 
       document.querySelectorAll("#detailTfGroup .tf-btn").forEach(btn => {
@@ -1091,11 +1110,10 @@
 
       window.addEventListener("resize", () => {
         scheduleChartPaint();
-        scheduleBookPaint();
+        renderOrderBookPanel();
         drawBtcMiniChart();
       });
 
-      // Sync localBook Map -> sorted arrays & high-density walls
       function rebuildBookViews(updateChartWalls = false) {
         const refPx = dState.price || 1;
         const bidsArr = [];
@@ -1110,7 +1128,6 @@
         bidsArr.sort((a, b) => parseFloat(b[0]) - parseFloat(a[0]));
         asksArr.sort((a, b) => parseFloat(a[0]) - parseFloat(b[0]));
 
-        // Keep top 120 levels per side so Map stays fast
         if (bidsArr.length > 140) {
           for (let i = 140; i < bidsArr.length; i++) localBook.bids.delete(parseFloat(bidsArr[i][0]));
           bidsArr.length = 140;
@@ -1152,7 +1169,6 @@
       let deltaTickCount = 0;
       function handleDiffDepthMessage(d) {
         if (!d || !Array.isArray(d.b) || !Array.isArray(d.a)) return;
-        const U = d.U;
         const u = d.u;
         const pu = d.pu;
 
@@ -1165,7 +1181,6 @@
         if (u < localBook.lastUpdateId) return;
 
         if (localBook.lastPu !== null && pu !== localBook.lastPu) {
-          // Sequence gap detected -> resync cleanly
           resyncOrderBookSnapshot();
           return;
         }
@@ -1175,7 +1190,7 @@
         applyDepthDeltaEvent(d);
 
         deltaTickCount++;
-        rebuildBookViews(deltaTickCount % 8 === 0);
+        rebuildBookViews(deltaTickCount % 10 === 0);
       }
 
       async function resyncOrderBookSnapshot() {
@@ -1197,7 +1212,6 @@
           }
           localBook.lastUpdateId = snap.lastUpdateId;
 
-          // Replay buffered diff events strictly after lastUpdateId
           for (const ev of localBook.buffer) {
             if (ev.u < localBook.lastUpdateId) continue;
             if (localBook.lastPu === null) {
@@ -1218,15 +1232,41 @@
         } catch (_) {}
       }
 
+      // Build tight tick-stepped ladder around best bid/ask (Osiris style)
+      function buildTightLadder(sideMap, anchorPrice, tickStep, maxRows, isAsk) {
+        if (!anchorPrice || anchorPrice <= 0) return [];
+        const decs = getPriceDecimals(anchorPrice);
+        const rows = [];
+        const dir = isAsk ? 1 : -1;
+
+        for (let stepIdx = 0; stepIdx < maxRows; stepIdx++) {
+          const p = Number((anchorPrice + dir * stepIdx * tickStep).toFixed(decs));
+          // Match exact or nearby bucket within half a tick
+          let qty = sideMap.get(p) || 0;
+          if (!qty) {
+            for (const [mapP, mapQ] of sideMap.entries()) {
+              if (Math.abs(mapP - p) <= tickStep * 0.49) {
+                qty += mapQ;
+              }
+            }
+          }
+          rows.push({ price: p, qty, usd: p * qty });
+        }
+        return isAsk ? rows.reverse() : rows;
+      }
+
       function renderOrderBookPanel() {
         if (obPanel.classList.contains("hidden")) return;
         const asksAsc = dState.rawAsks;
         const bidsDesc = dState.rawBids;
         if (!asksAsc.length && !bidsDesc.length) return;
 
-        obTickLabelEl.textContent = getTickSizeString(dState.price || asksAsc[0]?.price || bidsDesc[0]?.price || 1);
+        const refPx = dState.price || asksAsc[0]?.price || bidsDesc[0]?.price || 1;
+        const tickStr = getTickSizeString(refPx);
+        const tickStep = getTickStepValue(refPx);
+        obTickLabelEl.textContent = tickStr;
 
-        // Top Imbalance Bar (top 20 levels)
+        // Top Imbalance Bar
         let bidUsdTotal = 0, askUsdTotal = 0;
         const bLim = Math.min(20, bidsDesc.length);
         const aLim = Math.min(20, asksAsc.length);
@@ -1245,22 +1285,27 @@
         obImbMidEl.textContent = `${diffUsd >= 0 ? "+" : "-"}${fmtUsdShort(Math.abs(diffUsd))}`;
         obImbMidEl.style.color = diffUsd >= 0 ? "var(--green)" : "var(--red)";
 
-        // Middle Spread Bar
+        // Spread Bar
         const bestAsk = asksAsc.length ? asksAsc[0].price : 0;
         const bestBid = bidsDesc.length ? bidsDesc[0].price : 0;
         if (bestAsk > 0 && bestBid > 0) {
           const sprAbs = Math.max(0, bestAsk - bestBid);
           const sprBp = bestBid > 0 ? (sprAbs / bestBid) * 10000 : 0;
-          obSpreadTextEl.textContent = `Spread ${fmtPrice(sprAbs, dState.price)}`;
+          obSpreadTextEl.textContent = `Spread ${fmtPrice(sprAbs, refPx)}`;
           obSpreadBpEl.textContent = sprBp < 0.1 ? "<0.1 bp" : `${sprBp.toFixed(1)} bp`;
         }
 
-        // Update pooled DOM nodes in place (no innerHTML replacement)
         const halfH = obAsksEl.clientHeight || 220;
         const maxRows = Math.max(6, Math.min(MAX_POOL_ROWS, Math.floor(halfH / 18)));
 
-        const topAsks = asksAsc.slice(0, maxRows).reverse();
-        const topBids = bidsDesc.slice(0, maxRows);
+        // Tighter price ladder anchored to bestAsk / bestBid
+        const topAsks = bestAsk > 0
+          ? buildTightLadder(localBook.asks, bestAsk, tickStep, maxRows, true)
+          : asksAsc.slice(0, maxRows).reverse();
+
+        const topBids = bestBid > 0
+          ? buildTightLadder(localBook.bids, bestBid, tickStep, maxRows, false)
+          : bidsDesc.slice(0, maxRows);
 
         let maxQty = 0.0001;
         for (const a of topAsks) if (a.qty > maxQty) maxQty = a.qty;
@@ -1272,12 +1317,17 @@
           const slot = askPool[i];
           if (i < topAsks.length) {
             const a = topAsks[i];
-            const pct = Math.min(100, (a.qty / maxQty) * 100);
+            const ratio = a.qty > 0 ? Math.min(1, a.qty / maxQty) : 0;
+            const barPct = ratio > 0 ? Math.max(4, ratio * 100) : 0;
+            const faintPct = a.qty > 0 ? Math.min(100, 18 + ratio * 82) : 0;
+            const isWall = wallPriceSet.has(a.price);
+
             slot.row.style.display = "flex";
-            slot.row.className = wallPriceSet.has(a.price) ? "ob-row ask wall-row" : "ob-row ask";
-            slot.bar.style.width = `${pct.toFixed(1)}%`;
-            slot.px.textContent = fmtPrice(a.price, dState.price);
-            slot.sz.textContent = fmtCoinQty(a.qty);
+            slot.row.className = isWall ? "ob-row ask wall-row" : "ob-row ask";
+            slot.faint.style.width = `${faintPct.toFixed(0)}%`;
+            slot.bar.style.width = `${barPct.toFixed(1)}%`;
+            slot.px.textContent = fmtPrice(a.price, refPx);
+            slot.sz.textContent = a.qty > 0 ? fmtCoinQty(a.qty) : "—";
           } else {
             slot.row.style.display = "none";
           }
@@ -1287,12 +1337,17 @@
           const slot = bidPool[i];
           if (i < topBids.length) {
             const b = topBids[i];
-            const pct = Math.min(100, (b.qty / maxQty) * 100);
+            const ratio = b.qty > 0 ? Math.min(1, b.qty / maxQty) : 0;
+            const barPct = ratio > 0 ? Math.max(4, ratio * 100) : 0;
+            const faintPct = b.qty > 0 ? Math.min(100, 18 + ratio * 82) : 0;
+            const isWall = wallPriceSet.has(b.price);
+
             slot.row.style.display = "flex";
-            slot.row.className = wallPriceSet.has(b.price) ? "ob-row bid wall-row" : "ob-row bid";
-            slot.bar.style.width = `${pct.toFixed(1)}%`;
-            slot.px.textContent = fmtPrice(b.price, dState.price);
-            slot.sz.textContent = fmtCoinQty(b.qty);
+            slot.row.className = isWall ? "ob-row bid wall-row" : "ob-row bid";
+            slot.faint.style.width = `${faintPct.toFixed(0)}%`;
+            slot.bar.style.width = `${barPct.toFixed(1)}%`;
+            slot.px.textContent = fmtPrice(b.price, refPx);
+            slot.sz.textContent = b.qty > 0 ? fmtCoinQty(b.qty) : "—";
           } else {
             slot.row.style.display = "none";
           }
@@ -1637,7 +1692,6 @@
         }
       }
 
-      // Dedicated Public WebSocket for Differential Depth (@depth@100ms) + @bookTicker
       function openDetailBookWs() {
         if (dBookWsReconnect) { clearTimeout(dBookWsReconnect); dBookWsReconnect = null; }
         if (dBookWs) { dBookWs.onclose = dBookWs.onerror = dBookWs.onmessage = null; dBookWs.close(); dBookWs = null; }
@@ -1680,7 +1734,6 @@
         };
       }
 
-      // Market WebSocket for Candles & Tickers
       function openDetailMarketWs() {
         if (dWsReconnect) { clearTimeout(dWsReconnect); dWsReconnect = null; }
         if (dWs) { dWs.onclose = dWs.onerror = dWs.onmessage = null; dWs.close(); dWs = null; }
@@ -1773,6 +1826,7 @@
         if (dWs) { dWs.onclose = dWs.onerror = dWs.onmessage = null; dWs.close(); dWs = null; }
         if (dBookWs) { dBookWs.onclose = dBookWs.onerror = dBookWs.onmessage = null; dBookWs.close(); dBookWs = null; }
         if (dBookResyncTimer) { clearInterval(dBookResyncTimer); dBookResyncTimer = null; }
+        if (dBookTimer) { clearTimeout(dBookTimer); dBookTimer = null; }
 
         localBook.synced = false;
         localBook.buffer = [];
@@ -1781,7 +1835,6 @@
         dLivePill.classList.remove("on");
         dLiveText.textContent = "LOADING";
 
-        // Start differential depth stream FIRST so deltas buffer while REST snapshot loads
         openDetailBookWs();
 
         try {
@@ -1822,7 +1875,6 @@
           drawBtcMiniChart();
           openDetailMarketWs();
 
-          // Periodic snapshot health check every 20s in case a sequence gap went unnoticed
           dBookResyncTimer = setInterval(resyncOrderBookSnapshot, 20000);
         } catch (err) {
           dLiveText.textContent = "ERR";
