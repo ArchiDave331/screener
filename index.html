@@ -430,7 +430,7 @@
     .ob-imb-bid {
       height: 100%;
       background: var(--green);
-      transition: width 0.12s ease;
+      transition: width 0.08s linear;
     }
 
     .ob-cols {
@@ -947,7 +947,8 @@
       let dWs = null;
       let dWsReconnect = null;
       let dDepthTimer = null;
-      let dRenderRaf = null;
+      let dBookRaf = null;
+      let dChartRaf = null;
 
       const dState = {
         symbol: detailSymbol.toUpperCase(),
@@ -992,11 +993,18 @@
         toggleBtcBtn.textContent = "BTC Window: OFF";
       }
 
-      function scheduleDetailPaint() {
-        if (dRenderRaf) return;
-        dRenderRaf = requestAnimationFrame(() => {
-          dRenderRaf = null;
+      function scheduleChartPaint() {
+        if (dChartRaf) return;
+        dChartRaf = requestAnimationFrame(() => {
+          dChartRaf = null;
           drawDetailMainChart();
+        });
+      }
+
+      function scheduleBookPaint() {
+        if (dBookRaf) return;
+        dBookRaf = requestAnimationFrame(() => {
+          dBookRaf = null;
           renderOrderBookPanel();
         });
       }
@@ -1010,7 +1018,8 @@
       toggleBookBtn.addEventListener("click", () => {
         const isHidden = obPanel.classList.toggle("hidden");
         toggleBookBtn.textContent = isHidden ? "Order Book: OFF" : "Order Book: ON";
-        scheduleDetailPaint();
+        scheduleChartPaint();
+        if (!isHidden) scheduleBookPaint();
       });
 
       document.querySelectorAll("#detailTfGroup .tf-btn").forEach(btn => {
@@ -1025,7 +1034,8 @@
       });
 
       window.addEventListener("resize", () => {
-        scheduleDetailPaint();
+        scheduleChartPaint();
+        scheduleBookPaint();
         drawBtcMiniChart();
       });
 
@@ -1106,6 +1116,31 @@
         dState.bookLevels = [...dState.rawBids, ...dState.rawAsks];
         if (bidInfo.walls.length || askInfo.walls.length) {
           dState.highWalls = [...bidInfo.walls, ...askInfo.walls];
+        }
+      }
+
+      function applyBookTicker(bidPxStr, bidQtyStr, askPxStr, askQtyStr) {
+        const bPx = parseFloat(bidPxStr);
+        const bQty = parseFloat(bidQtyStr);
+        const aPx = parseFloat(askPxStr);
+        const aQty = parseFloat(askQtyStr);
+        if (!isNaN(bPx) && !isNaN(bQty) && dState.rawBids.length) {
+          const sortedBids = [...dState.rawBids].sort((x, y) => y.price - x.price);
+          if (Math.abs(sortedBids[0].price - bPx) <= getNiceTickStep(bPx * 0.002, 4)) {
+            sortedBids[0] = { ...sortedBids[0], price: bPx, qty: bQty, usd: bPx * bQty };
+          } else {
+            sortedBids.unshift({ price: bPx, qty: bQty, usd: bPx * bQty, side: "bid", dist: 0 });
+          }
+          dState.rawBids = sortedBids.slice(0, 50);
+        }
+        if (!isNaN(aPx) && !isNaN(aQty) && dState.rawAsks.length) {
+          const sortedAsks = [...dState.rawAsks].sort((x, y) => x.price - y.price);
+          if (Math.abs(sortedAsks[0].price - aPx) <= getNiceTickStep(aPx * 0.002, 4)) {
+            sortedAsks[0] = { ...sortedAsks[0], price: aPx, qty: aQty, usd: aPx * aQty };
+          } else {
+            sortedAsks.unshift({ price: aPx, qty: aQty, usd: aPx * aQty, side: "ask", dist: 0 });
+          }
+          dState.rawAsks = sortedAsks.slice(0, 50);
         }
       }
 
@@ -1452,7 +1487,8 @@
           const depth = await fetchJson(`${FAPI}/fapi/v1/depth?symbol=${dState.symbol}&limit=100`);
           if (depth.bids && depth.asks) {
             applyDepthArrays(depth.bids, depth.asks);
-            scheduleDetailPaint();
+            scheduleChartPaint();
+            scheduleBookPaint();
           }
         } catch (_) {}
       }
@@ -1466,6 +1502,7 @@
           `${low}@kline_${dTf}`,
           `${low}@ticker`,
           `${low}@depth20@100ms`,
+          `${low}@bookTicker`,
           `btcusdt@kline_${dTf}`,
           `btcusdt@ticker`
         ]);
@@ -1517,7 +1554,7 @@
                 }
                 dState.price = candle.c;
                 updateDetailHeaderBadges();
-                scheduleDetailPaint();
+                scheduleChartPaint();
               }
               if (d.s === "BTCUSDT") {
                 const lastB = dState.btcKlines[dState.btcKlines.length - 1];
@@ -1530,9 +1567,17 @@
               }
             }
 
-            if (Array.isArray(d.b) && Array.isArray(d.a)) {
-              applyDepthArrays(d.b, d.a);
-              scheduleDetailPaint();
+            if (d.e === "bookTicker" && d.s === dState.symbol) {
+              applyBookTicker(d.b, d.B, d.a, d.A);
+              scheduleBookPaint();
+            }
+
+            const bidsPayload = Array.isArray(d.bids) ? d.bids : (Array.isArray(d.b) ? d.b : null);
+            const asksPayload = Array.isArray(d.asks) ? d.asks : (Array.isArray(d.a) ? d.a : null);
+            if (bidsPayload && asksPayload) {
+              applyDepthArrays(bidsPayload, asksPayload);
+              scheduleChartPaint();
+              scheduleBookPaint();
             }
           } catch (_) {}
         };
@@ -1545,7 +1590,7 @@
         dWs.onclose = () => {
           dLivePill.classList.remove("on");
           dLiveText.textContent = "RECONNECT";
-          dWsReconnect = setTimeout(openDetailWs, 2000);
+          dWsReconnect = setTimeout(openDetailWs, 1500);
         };
       }
 
@@ -1595,11 +1640,12 @@
           }
 
           updateDetailHeaderBadges();
-          scheduleDetailPaint();
+          scheduleChartPaint();
+          scheduleBookPaint();
           drawBtcMiniChart();
           openDetailWs();
 
-          dDepthTimer = setInterval(refreshDetailDepth, 8000);
+          dDepthTimer = setInterval(refreshDetailDepth, 3000);
         } catch (err) {
           dLiveText.textContent = "ERR";
         }
