@@ -367,10 +367,20 @@
     }
     .d-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
+    .d-body {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+    }
+    @media (max-width: 820px) {
+      .d-body { flex-direction: column; }
+    }
+
     .d-stage {
       position: relative;
       flex: 1;
-      width: 100%;
+      min-width: 0;
       min-height: 0;
       background: #080a0d;
     }
@@ -380,12 +390,103 @@
       display: block;
     }
 
+    /* Right-Side Order Book Panel */
+    .ob-panel {
+      width: 248px;
+      flex-shrink: 0;
+      background: #0d1016;
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .ob-panel.hidden { display: none; }
+    @media (max-width: 820px) {
+      .ob-panel {
+        width: 100%;
+        height: 220px;
+        border-left: none;
+        border-top: 1px solid var(--border);
+      }
+    }
+    .ob-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 8px;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+    .ob-cols {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      padding: 4px 8px;
+      font-size: 0.65rem;
+      color: var(--muted);
+      border-bottom: 1px solid #171c24;
+    }
+    .ob-cols span:last-child { text-align: right; }
+    .ob-half {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+    }
+    .ob-asks { justify-content: flex-end; }
+    .ob-bids { justify-content: flex-start; }
+
+    .ob-row {
+      position: relative;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 2px 8px;
+      font-size: 0.7rem;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.25;
+    }
+    .ob-row .ob-bar {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      right: 0;
+      pointer-events: none;
+      opacity: 0.18;
+    }
+    .ob-row.ask .ob-px { color: var(--red); font-weight: 600; position: relative; z-index: 1; }
+    .ob-row.ask .ob-bar { background: var(--red); }
+    .ob-row.bid .ob-px { color: var(--green); font-weight: 600; position: relative; z-index: 1; }
+    .ob-row.bid .ob-bar { background: var(--green); }
+    .ob-sz { color: var(--text); position: relative; z-index: 1; }
+    .ob-wall-tag {
+      color: var(--yellow);
+      font-size: 0.6rem;
+      font-weight: 800;
+      margin-left: 4px;
+    }
+
+    .ob-spread {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 8px;
+      background: #121720;
+      border-top: 1px solid #1d2430;
+      border-bottom: 1px solid #1d2430;
+      font-size: 0.72rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
     .btc-float {
       position: absolute;
       top: 10px;
       left: 10px;
-      width: 310px;
-      height: 175px;
+      width: 300px;
+      height: 168px;
       background: rgba(11, 14, 17, 0.94);
       border: 1px solid #2b3442;
       border-radius: 10px;
@@ -396,7 +497,7 @@
       z-index: 10;
     }
     @media (max-width: 640px) {
-      .btc-float { width: 215px; height: 128px; top: 6px; left: 6px; }
+      .btc-float { width: 205px; height: 120px; top: 6px; left: 6px; }
     }
     .btc-float.hidden { display: none; }
     .btc-head {
@@ -527,21 +628,41 @@
           <button class="tf-btn" data-tf="1h">1h</button>
         </div>
         <button id="toggleBtcBtn" class="btn-ghost">BTC Window: ON</button>
+        <button id="toggleBookBtn" class="btn-ghost">Order Book: ON</button>
       </div>
     </div>
 
-    <div class="d-stage">
-      <canvas id="detailMainCanvas"></canvas>
-      <div id="btcFloat" class="btc-float">
-        <div class="btc-head">
-          <span>BTCUSDT <span id="dBtcTf" style="color:var(--muted)">5m</span></span>
-          <span>
-            <span id="dBtcPx">$0</span>
-            <span id="dBtcChg" style="margin-left:4px">0.00%</span>
-          </span>
+    <div class="d-body">
+      <div class="d-stage">
+        <canvas id="detailMainCanvas"></canvas>
+        <div id="btcFloat" class="btc-float">
+          <div class="btc-head">
+            <span>BTCUSDT <span id="dBtcTf" style="color:var(--muted)">5m</span></span>
+            <span>
+              <span id="dBtcPx">$0</span>
+              <span id="dBtcChg" style="margin-left:4px">0.00%</span>
+            </span>
+          </div>
+          <canvas id="detailBtcCanvas"></canvas>
         </div>
-        <canvas id="detailBtcCanvas"></canvas>
       </div>
+
+      <aside id="obPanel" class="ob-panel" aria-label="Order Book Panel">
+        <div class="ob-header">
+          <span>Order Book</span>
+          <span id="obSummary" style="color:var(--muted)">USDT</span>
+        </div>
+        <div class="ob-cols">
+          <span>Price</span>
+          <span>Size (USD)</span>
+        </div>
+        <div id="obAsks" class="ob-half ob-asks"></div>
+        <div id="obSpread" class="ob-spread">
+          <span id="obMidPrice">$0</span>
+          <span id="obSpreadVal" style="color:var(--muted);font-size:0.66rem">Spr --</span>
+        </div>
+        <div id="obBids" class="ob-half ob-bids"></div>
+      </aside>
     </div>
   </div>
 
@@ -755,6 +876,7 @@
         symbol: detailSymbol.toUpperCase(),
         price: 0, chgPct: 0, dMax: 0, dMin: 0,
         klines: [], btcKlines: [], btcPrice: 0, btcChg: 0,
+        rawBids: [], rawAsks: [],
         bookLevels: [], highWalls: [], sweep: null
       };
 
@@ -770,6 +892,13 @@
       const dBtcChg = document.getElementById("dBtcChg");
       const btcFloat = document.getElementById("btcFloat");
       const toggleBtcBtn = document.getElementById("toggleBtcBtn");
+      const obPanel = document.getElementById("obPanel");
+      const toggleBookBtn = document.getElementById("toggleBookBtn");
+      const obAsksEl = document.getElementById("obAsks");
+      const obBidsEl = document.getElementById("obBids");
+      const obMidPriceEl = document.getElementById("obMidPrice");
+      const obSpreadValEl = document.getElementById("obSpreadVal");
+      const obSummaryEl = document.getElementById("obSummary");
 
       dSymEl.textContent = dState.symbol.replace("USDT", "") + "/USDT";
       if (dState.symbol === "BTCUSDT") {
@@ -781,6 +910,12 @@
         const isHidden = btcFloat.classList.toggle("hidden");
         toggleBtcBtn.textContent = isHidden ? "BTC Window: OFF" : "BTC Window: ON";
         if (!isHidden) drawBtcMiniChart();
+      });
+
+      toggleBookBtn.addEventListener("click", () => {
+        const isHidden = obPanel.classList.toggle("hidden");
+        toggleBookBtn.textContent = isHidden ? "Order Book: OFF" : "Order Book: ON";
+        drawDetailMainChart();
       });
 
       document.querySelectorAll("#detailTfGroup .tf-btn").forEach(btn => {
@@ -798,6 +933,61 @@
         drawDetailMainChart();
         drawBtcMiniChart();
       });
+
+      function renderOrderBookPanel() {
+        if (obPanel.classList.contains("hidden")) return;
+        const asks = dState.rawAsks.slice(0, 14);
+        const bids = dState.rawBids.slice(0, 14);
+        if (!asks.length && !bids.length) return;
+
+        const maxUsd = Math.max(
+          ...asks.map(a => a.usd),
+          ...bids.map(b => b.usd),
+          1
+        );
+
+        const wallPriceSet = new Set(dState.highWalls.map(w => w.price));
+
+        // Asks rendered lowest-to-highest so best ask sits right above spread
+        const asksAsc = [...asks].sort((a, b) => a.price - b.price).slice(0, 14).reverse();
+        obAsksEl.innerHTML = asksAsc.map(a => {
+          const pct = Math.min(100, (a.usd / maxUsd) * 100);
+          const isWall = wallPriceSet.has(a.price);
+          return `
+            <div class="ob-row ask">
+              <div class="ob-bar" style="width:${pct.toFixed(0)}%"></div>
+              <span class="ob-px">${fmtPrice(a.price)}</span>
+              <span class="ob-sz">${fmtUsdShort(a.usd)}${isWall ? `<span class="ob-wall-tag">WALL</span>` : ""}</span>
+            </div>
+          `;
+        }).join("");
+
+        const bidsDesc = [...bids].sort((a, b) => b.price - a.price).slice(0, 14);
+        obBidsEl.innerHTML = bidsDesc.map(b => {
+          const pct = Math.min(100, (b.usd / maxUsd) * 100);
+          const isWall = wallPriceSet.has(b.price);
+          return `
+            <div class="ob-row bid">
+              <div class="ob-bar" style="width:${pct.toFixed(0)}%"></div>
+              <span class="ob-px">${fmtPrice(b.price)}</span>
+              <span class="ob-sz">${fmtUsdShort(b.usd)}${isWall ? `<span class="ob-wall-tag">WALL</span>` : ""}</span>
+            </div>
+          `;
+        }).join("");
+
+        const bestAsk = asksAsc.length ? asksAsc[asksAsc.length - 1].price : 0;
+        const bestBid = bidsDesc.length ? bidsDesc[0].price : 0;
+        obMidPriceEl.textContent = "$" + fmtPrice(dState.price || ((bestAsk + bestBid) / 2));
+
+        if (bestAsk > 0 && bestBid > 0 && bestBid > 0) {
+          const sprPct = ((bestAsk - bestBid) / bestBid) * 100;
+          obSpreadValEl.textContent = `Spr ${sprPct.toFixed(3)}%`;
+        }
+
+        const bidSum = bidsDesc.reduce((s, x) => s + x.usd, 0);
+        const askSum = asksAsc.reduce((s, x) => s + x.usd, 0);
+        obSummaryEl.textContent = `B ${fmtUsdShort(bidSum)} / A ${fmtUsdShort(askSum)}`;
+      }
 
       function updateDetailHeaderBadges() {
         const btcMap = buildReturnsMap(dState.btcKlines);
@@ -925,18 +1115,6 @@
         ctx.textBaseline = "middle";
         ctx.fillText(dState.symbol.replace("USDT", ""), plotW / 2, padTop + plotH / 2);
         ctx.restore();
-
-        if (dState.bookLevels.length) {
-          const maxBookUsd = Math.max(...dState.bookLevels.map(b => b.usd), 1);
-          for (const bl of dState.bookLevels) {
-            if (!inView(bl.price)) continue;
-            const y = yOf(bl.price);
-            const ratio = Math.min(1, bl.usd / maxBookUsd);
-            const barLen = Math.max(3, ratio * 55);
-            ctx.fillStyle = bl.side === "bid" ? "rgba(14, 203, 129, 0.28)" : "rgba(246, 70, 93, 0.28)";
-            ctx.fillRect(plotW - barLen, y - 1.5, barLen, 3);
-          }
-        }
 
         for (const wall of dState.highWalls) {
           if (!inView(wall.price)) continue;
@@ -1147,9 +1325,12 @@
           if (depth.bids && depth.asks && dState.price > 0) {
             const bidInfo = extractHighDensityWalls(depth.bids, "bid", dState.price, 3);
             const askInfo = extractHighDensityWalls(depth.asks, "ask", dState.price, 3);
+            dState.rawBids = bidInfo.all;
+            dState.rawAsks = askInfo.all;
             dState.bookLevels = [...bidInfo.all, ...askInfo.all];
             dState.highWalls = [...bidInfo.walls, ...askInfo.walls];
             drawDetailMainChart();
+            renderOrderBookPanel();
           }
         } catch (_) {}
       }
@@ -1197,6 +1378,8 @@
           if (depth.bids && depth.asks) {
             const bidInfo = extractHighDensityWalls(depth.bids, "bid", dState.price, 3);
             const askInfo = extractHighDensityWalls(depth.asks, "ask", dState.price, 3);
+            dState.rawBids = bidInfo.all;
+            dState.rawAsks = askInfo.all;
             dState.bookLevels = [...bidInfo.all, ...askInfo.all];
             dState.highWalls = [...bidInfo.walls, ...askInfo.walls];
           }
@@ -1204,6 +1387,7 @@
           updateDetailHeaderBadges();
           drawDetailMainChart();
           drawBtcMiniChart();
+          renderOrderBookPanel();
 
           const low = dState.symbol.toLowerCase();
           const streamSet = new Set([
@@ -1236,6 +1420,7 @@
                   dPxEl.textContent = "$" + fmtPrice(newPx);
                   dChgEl.textContent = `${dState.chgPct >= 0 ? "+" : ""}${dState.chgPct.toFixed(2)}%`;
                   dChgEl.className = `chg ${dState.chgPct >= 0 ? "pos" : "neg"}`;
+                  obMidPriceEl.textContent = "$" + fmtPrice(newPx);
                 }
                 if (d.s === "BTCUSDT") {
                   dState.btcPrice = parseFloat(d.c);
@@ -1277,11 +1462,14 @@
               if (stream.includes("@depth20") && d.b && d.a && dState.price > 0) {
                 const bidInfo = extractHighDensityWalls(d.b, "bid", dState.price, 3);
                 const askInfo = extractHighDensityWalls(d.a, "ask", dState.price, 3);
+                dState.rawBids = bidInfo.all;
+                dState.rawAsks = askInfo.all;
                 dState.bookLevels = [...bidInfo.all, ...askInfo.all];
                 if (bidInfo.walls.length || askInfo.walls.length) {
                   dState.highWalls = [...bidInfo.walls, ...askInfo.walls];
                 }
                 drawDetailMainChart();
+                renderOrderBookPanel();
               }
             } catch (_) {}
           };
@@ -1318,21 +1506,19 @@
         const utcH = now.getUTCHours();
         const utcM = now.getUTCMinutes();
         const utcS = now.getUTCSeconds();
-        const utcDay = now.getUTCDay(); // 0 = Sun, 6 = Sat
+        const utcDay = now.getUTCDay();
         const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
         const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
         taUtcTime.textContent = `${String(utcH).padStart(2, "0")}:${String(utcM).padStart(2, "0")}:${String(utcS).padStart(2, "0")}`;
         taUtcDate.textContent = `(${days[utcDay]}, ${now.getUTCDate()} ${months[now.getUTCMonth()]})`;
 
-        // Countdown to next 00:00 UTC (04:00 MUT)
         const secSinceUtcMidnight = utcH * 3600 + utcM * 60 + utcS;
         const secToReset = (24 * 3600 - secSinceUtcMidnight) % (24 * 3600);
         const remH = Math.floor(secToReset / 3600);
         const remM = Math.floor((secToReset % 3600) / 60);
         taReset.textContent = `Next Reset/Funding: 00:00 UTC (04:00 MUT) in ${remH}h ${remM}m`;
 
-        // Session & Liquidity Regime
         const isWeekend = (utcDay === 6) || (utcDay === 0 && utcH < 22);
         let regime = "";
         let tip = "";
