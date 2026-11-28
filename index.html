@@ -322,7 +322,7 @@
 
     let allItems = [];
     let activeMode = "coil";
-    let activeTf = "5m"; // 1m, 5m, 15m, 30m, 1h
+    let activeTf = "5m";
     let activeFilter = "all";
     let isScanning = false;
 
@@ -381,6 +381,12 @@
       return "$" + n.toFixed(0);
     };
 
+    const fmtUsdShort = (n) => {
+      if (n >= 1e6) return (n / 1e6).toFixed(1) + "M";
+      if (n >= 1e3) return (n / 1e3).toFixed(0) + "K";
+      return n.toFixed(0);
+    };
+
     const fmtPrice = (p) => {
       if (!p || isNaN(p)) return "0";
       if (p >= 1000) return p.toFixed(1);
@@ -405,10 +411,10 @@
     }
 
     function computeRecentLevels(klines) {
-      if (!klines || !klines.length) return { hi: 0, lo: 0, lblH: "30mH", lblL: "30mL" };
-      let count = 6, lblH = "30mH", lblL = "30mL";
-      if (activeTf === "1m") { count = 30; lblH = "30mH"; lblL = "30mL"; }
-      else if (activeTf === "5m") { count = 6; lblH = "30mH"; lblL = "30mL"; }
+      if (!klines || !klines.length) return { hi: 0, lo: 0, lblH: "30mH", lblL: "min" };
+      let count = 6, lblH = "30mH", lblL = "min";
+      if (activeTf === "1m") { count = 30; lblH = "30mH"; lblL = "min"; }
+      else if (activeTf === "5m") { count = 6; lblH = "30mH"; lblL = "min"; }
       else if (activeTf === "15m") { count = 4; lblH = "1hH"; lblL = "1hL"; }
       else if (activeTf === "30m") { count = 2; lblH = "1hH"; lblL = "1hL"; }
       else if (activeTf === "1h") { count = 4; lblH = "4hH"; lblL = "4hL"; }
@@ -443,7 +449,7 @@
       const padTop = 8;
       const plotW = w - axisW;
       const plotH = h - padTop - timeH;
-      const candleAreaW = plotW * 0.86;
+      const candleAreaW = plotW * 0.84;
 
       ctx.fillStyle = "#080a0d";
       ctx.fillRect(0, 0, w, h);
@@ -461,6 +467,7 @@
       lo -= span * 0.16;
 
       const yOf = (p) => padTop + ((hi - p) / (hi - lo)) * plotH;
+      const inView = (p) => p && p >= lo && p <= hi;
 
       // Grid + Right Price Axis
       ctx.strokeStyle = "#141921";
@@ -518,6 +525,44 @@
       ctx.fillText(item.symbol.replace("USDT", ""), plotW / 2, padTop + plotH / 2);
       ctx.restore();
 
+      // Right-Edge Order Book Depth Profile
+      if (item.depthLevels && item.depthLevels.length) {
+        const maxWallUsd = Math.max(item.bigBid.usd || 1, item.bigAsk.usd || 1);
+        for (const dl of item.depthLevels) {
+          if (!inView(dl.p)) continue;
+          const y = yOf(dl.p);
+          const ratio = Math.min(1, dl.usd / maxWallUsd);
+          const barLen = Math.max(2, ratio * 22);
+          ctx.fillStyle = dl.side === "bid" ? "rgba(14, 203, 129, 0.35)" : "rgba(246, 70, 93, 0.35)";
+          ctx.fillRect(plotW - barLen, y - 1.5, barLen, 3);
+        }
+      }
+
+      // Big Density Beams (Biggest Bid & Ask Walls in view)
+      const drawDensityBeam = (wall, isBid) => {
+        if (!wall || !wall.usd || !inView(wall.price)) return;
+        const y = Math.round(yOf(wall.price));
+        const beamW = Math.min(plotW * 0.42, 130);
+        const beamX = plotW - beamW;
+        const barCol = isBid ? "#0ecb81" : "#f6465d";
+        const glowCol = isBid ? "rgba(14, 203, 129, 0.14)" : "rgba(246, 70, 93, 0.14)";
+
+        ctx.fillStyle = glowCol;
+        ctx.fillRect(0, y - 2, plotW, 4);
+
+        ctx.fillStyle = barCol;
+        ctx.fillRect(beamX, y - 2, beamW, 4);
+
+        ctx.fillStyle = barCol;
+        ctx.font = "700 9.5px -apple-system, BlinkMacSystemFont, sans-serif";
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        ctx.fillText(fmtUsdShort(wall.usd), beamX - 5, y + 0.5);
+      };
+
+      drawDensityBeam(item.bigBid, true);
+      drawDensityBeam(item.bigAsk, false);
+
       // Volume Histogram
       const volMaxH = plotH * 0.22;
       const barW = Math.max(1.5, step * 0.58);
@@ -549,17 +594,18 @@
         ctx.fillRect(Math.round(xCenter - bodyW / 2), Math.min(yO, yC), bodyW, Math.max(1.5, Math.abs(yC - yO)));
       }
 
-      // Levels inside visible Y range
+      // Right-Axis Level Pills
       const levels = [];
-      const inView = (p) => p && p >= lo && p <= hi;
-      if (inView(item.dMax)) levels.push({ p: item.dMax, lbl: "dmax", col: "#c2185b", dash: false, prio: 2 });
-      if (inView(item.dMin)) levels.push({ p: item.dMin, lbl: "dmin", col: "#d97706", dash: false, prio: 2 });
-      if (inView(recentLv.hi)) levels.push({ p: recentLv.hi, lbl: recentLv.lblH, col: "#1f8a70", dash: false, prio: 1 });
-      if (inView(recentLv.lo)) levels.push({ p: recentLv.lo, lbl: recentLv.lblL, col: "#b91c1c", dash: false, prio: 1 });
+      if (inView(item.dMax)) levels.push({ p: item.dMax, lbl: "dmax", col: "#c2185b", dash: false, prio: 2, drawLine: true });
+      if (inView(item.dMin)) levels.push({ p: item.dMin, lbl: "dmin", col: "#d97706", dash: false, prio: 2, drawLine: true });
+      if (inView(recentLv.hi)) levels.push({ p: recentLv.hi, lbl: recentLv.lblH, col: "#1f8a70", dash: false, prio: 1, drawLine: true });
+      if (inView(recentLv.lo)) levels.push({ p: recentLv.lo, lbl: recentLv.lblL, col: "#b91c1c", dash: false, prio: 1, drawLine: true });
+      if (item.bigBid && inView(item.bigBid.price)) levels.push({ p: item.bigBid.price, lbl: "", col: "#0ecb81", dash: false, prio: 2.5, drawLine: false });
+      if (item.bigAsk && inView(item.bigAsk.price)) levels.push({ p: item.bigAsk.price, lbl: "", col: "#f6465d", dash: false, prio: 2.5, drawLine: false });
 
       const lastK = item.klines[item.klines.length - 1];
       const liveCol = lastK && lastK.c >= lastK.o ? "#26a69a" : "#ef5350";
-      levels.push({ p: item.price, lbl: "", col: liveCol, dash: true, prio: 3 });
+      levels.push({ p: item.price, lbl: "", col: liveCol, dash: true, prio: 3, drawLine: true });
 
       const usedY = [];
       levels.sort((a, b) => b.prio - a.prio);
@@ -568,15 +614,17 @@
         const y = Math.max(padTop + 7, Math.min(padTop + plotH - 7, yOf(lv.p)));
         const yLine = Math.round(y) + 0.5;
 
-        ctx.save();
-        ctx.strokeStyle = lv.col;
-        ctx.lineWidth = 1;
-        if (lv.dash) ctx.setLineDash([2, 2]);
-        ctx.beginPath();
-        ctx.moveTo(0, yLine);
-        ctx.lineTo(plotW, yLine);
-        ctx.stroke();
-        ctx.restore();
+        if (lv.drawLine) {
+          ctx.save();
+          ctx.strokeStyle = lv.col;
+          ctx.lineWidth = 1;
+          if (lv.dash) ctx.setLineDash([2, 2]);
+          ctx.beginPath();
+          ctx.moveTo(0, yLine);
+          ctx.lineTo(plotW, yLine);
+          ctx.stroke();
+          ctx.restore();
+        }
 
         if (usedY.some(uy => Math.abs(uy - y) < 14)) continue;
         usedY.push(y);
@@ -727,7 +775,7 @@
       const [oiRes, takerRes, depthRes, klineRes] = await Promise.allSettled([
         fetchJson(`${FAPI}/futures/data/openInterestHist?symbol=${sym}&period=1h&limit=24`),
         fetchJson(`${FAPI}/futures/data/takerlongshortRatio?symbol=${sym}&period=15m&limit=4`),
-        fetchJson(`${FAPI}/fapi/v1/depth?symbol=${sym}&limit=50`),
+        fetchJson(`${FAPI}/fapi/v1/depth?symbol=${sym}&limit=100`),
         fetchJson(`${FAPI}/fapi/v1/klines?symbol=${sym}&interval=${activeTf}&limit=${limit}`)
       ]);
 
@@ -745,13 +793,16 @@
 
       let bigBid = { price: 0, usd: 0, dist: 0 };
       let bigAsk = { price: 0, usd: 0, dist: 0 };
+      const depthLevels = [];
       if (depthRes.status === "fulfilled" && depthRes.value.bids && depthRes.value.asks) {
         for (const [pStr, qStr] of depthRes.value.bids) {
           const p = parseFloat(pStr), usd = p * parseFloat(qStr);
+          depthLevels.push({ p, usd, side: "bid" });
           if (usd > bigBid.usd) bigBid = { price: p, usd, dist: ((p - price) / price) * 100 };
         }
         for (const [pStr, qStr] of depthRes.value.asks) {
           const p = parseFloat(pStr), usd = p * parseFloat(qStr);
+          depthLevels.push({ p, usd, side: "ask" });
           if (usd > bigAsk.usd) bigAsk = { price: p, usd, dist: ((p - price) / price) * 100 };
         }
       }
@@ -815,7 +866,7 @@
 
       return {
         symbol: sym, price, chgPct, rangePct, volUsd, funding,
-        oiChange, takerRatio, bigBid, bigAsk, bias, score,
+        oiChange, takerRatio, bigBid, bigAsk, depthLevels, bias, score,
         dMax, dMin, klines, volSpike, recentMove
       };
     }
