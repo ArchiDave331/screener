@@ -18,6 +18,9 @@
       --red-bg: rgba(239, 83, 80, 0.16);
       --yellow: #f0b90b;
       --yellow-bg: rgba(240, 185, 11, 0.14);
+      --ema9: #38bdf8;
+      --ema12: #a855f7;
+      --ema50: #3b82f6;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -25,6 +28,10 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
+    }
+
+    /* ================= SCREENER VIEW ================= */
+    #screenerView {
       padding: 12px 10px 44px;
       max-width: 1260px;
       margin: 0 auto;
@@ -92,6 +99,17 @@
       cursor: pointer;
     }
     .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-ghost {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
 
     .modes {
       display: flex;
@@ -176,7 +194,10 @@
       display: flex;
       flex-direction: column;
       gap: 6px;
+      cursor: pointer;
+      transition: border-color 0.15s, transform 0.12s;
     }
+    .card:hover { border-color: var(--yellow); }
 
     .c-row1 {
       display: flex;
@@ -184,12 +205,25 @@
       align-items: center;
       gap: 6px;
     }
-    .c-left { display: flex; align-items: baseline; gap: 7px; min-width: 0; }
+    .c-left { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+    .c-right { display: flex; align-items: center; gap: 5px; }
     .sym { font-size: 0.96rem; font-weight: 800; letter-spacing: 0.2px; }
+    .open-ico { font-size: 0.72rem; color: var(--muted); }
     .live-px { font-size: 0.86rem; font-weight: 700; color: var(--text); transition: color 0.2s; }
-    .chg { font-size: 0.76rem; font-weight: 700; }
+    .chg { font-size: 0.75rem; font-weight: 700; }
     .flash-up { color: var(--green) !important; }
     .flash-dn { color: var(--red) !important; }
+
+    .corr-pill {
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      white-space: nowrap;
+    }
 
     .badge {
       font-size: 0.64rem;
@@ -249,132 +283,207 @@
       border-radius: 12px;
       font-size: 0.88rem;
     }
+
+    /* ================= FULLSCREEN DETAIL VIEW ================= */
+    #detailView {
+      display: none;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      background: #080a0d;
+    }
+    .d-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .d-left { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .d-sym { font-size: 1.08rem; font-weight: 800; }
+    .d-px { font-size: 1rem; font-weight: 700; }
+    .d-ema-legend {
+      display: inline-flex;
+      gap: 8px;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+    .d-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .d-stage {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      min-height: 0;
+      background: #080a0d;
+    }
+    #detailMainCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .btc-float {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      width: 310px;
+      height: 175px;
+      background: rgba(11, 14, 17, 0.94);
+      border: 1px solid #2b3442;
+      border-radius: 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      z-index: 10;
+    }
+    @media (max-width: 640px) {
+      .btc-float { width: 215px; height: 128px; top: 6px; left: 6px; }
+    }
+    .btc-float.hidden { display: none; }
+    .btc-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 8px;
+      background: #13171e;
+      border-bottom: 1px solid #222933;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+    #detailBtcCanvas {
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+      display: block;
+    }
   </style>
 </head>
 <body>
-  <header>
-    <h1>
-      Binance Perp Screener
-      <span id="livePill" class="live-pill"><span class="dot"></span><span id="liveText">IDLE</span></span>
-    </h1>
-    <div class="header-actions">
-      <div class="tf-group">
-        <button class="tf-btn" data-tf="1m">1m</button>
-        <button class="tf-btn active" data-tf="5m">5m</button>
-        <button class="tf-btn" data-tf="15m">15m</button>
-        <button class="tf-btn" data-tf="30m">30m</button>
-        <button class="tf-btn" data-tf="1h">1h</button>
+  <!-- ================= SCREENER VIEW ================= -->
+  <div id="screenerView">
+    <header>
+      <h1>
+        Binance Perp Screener
+        <span id="livePill" class="live-pill"><span class="dot"></span><span id="liveText">IDLE</span></span>
+      </h1>
+      <div class="header-actions">
+        <div class="tf-group" id="screenerTfGroup">
+          <button class="tf-btn" data-tf="1m">1m</button>
+          <button class="tf-btn active" data-tf="5m">5m</button>
+          <button class="tf-btn" data-tf="15m">15m</button>
+          <button class="tf-btn" data-tf="30m">30m</button>
+          <button class="tf-btn" data-tf="1h">1h</button>
+        </div>
+        <button id="scanBtn" class="btn">Scan Now</button>
       </div>
-      <button id="scanBtn" class="btn">Scan Now</button>
-    </div>
-  </header>
+    </header>
 
-  <nav class="modes">
-    <button class="mode-btn active" data-mode="coil">Coil</button>
-    <button class="mode-btn" data-mode="surge">Surge</button>
-    <button class="mode-btn" data-mode="volume">Vol Spike</button>
-    <button class="mode-btn" data-mode="trend">Trend</button>
-    <button class="mode-btn" data-mode="squeeze">Squeeze</button>
-  </nav>
+    <nav class="modes">
+      <button class="mode-btn active" data-mode="coil">Coil</button>
+      <button class="mode-btn" data-mode="surge">Surge</button>
+      <button class="mode-btn" data-mode="volume">Vol Spike</button>
+      <button class="mode-btn" data-mode="trend">Trend</button>
+      <button class="mode-btn" data-mode="squeeze">Squeeze</button>
+    </nav>
 
-  <section class="controls">
-    <div class="ctrl">
-      <label for="minVol">Min 24h Vol ($M)</label>
-      <input id="minVol" type="number" value="25" min="1" step="5" />
-    </div>
-    <div class="ctrl">
-      <label for="maxRange">Coil Max Range (%)</label>
-      <input id="maxRange" type="number" value="6" min="1" max="30" step="0.5" />
-    </div>
-    <div class="ctrl">
-      <label for="topN">Inspect Top N</label>
-      <input id="topN" type="number" value="18" min="5" max="30" step="1" />
-    </div>
-    <div class="ctrl">
-      <label for="autoInterval">Auto-Refresh</label>
-      <select id="autoInterval">
-        <option value="0">OFF (Manual)</option>
-        <option value="30">Every 30s</option>
-        <option value="60" selected>Every 60s</option>
-      </select>
-    </div>
-  </section>
+    <section class="controls">
+      <div class="ctrl">
+        <label for="minVol">Min 24h Vol ($M)</label>
+        <input id="minVol" type="number" value="25" min="1" step="5" />
+      </div>
+      <div class="ctrl">
+        <label for="maxRange">Coil Max Range (%)</label>
+        <input id="maxRange" type="number" value="6" min="1" max="30" step="0.5" />
+      </div>
+      <div class="ctrl">
+        <label for="topN">Inspect Top N</label>
+        <input id="topN" type="number" value="18" min="5" max="30" step="1" />
+      </div>
+      <div class="ctrl">
+        <label for="autoInterval">Auto-Refresh</label>
+        <select id="autoInterval">
+          <option value="0">OFF (Manual)</option>
+          <option value="30">Every 30s</option>
+          <option value="60" selected>Every 60s</option>
+        </select>
+      </div>
+    </section>
 
-  <div class="subbar">
-    <div class="tabs">
-      <button class="tab active" data-filter="all">All</button>
-      <button class="tab" data-filter="bull">Bull</button>
-      <button class="tab" data-filter="bear">Bear</button>
-      <button class="tab" data-filter="oi">OI (+)</button>
+    <div class="subbar">
+      <div class="tabs">
+        <button class="tab active" data-filter="all">All</button>
+        <button class="tab" data-filter="bull">Bull</button>
+        <button class="tab" data-filter="bear">Bear</button>
+        <button class="tab" data-filter="oi">OI (+)</button>
+      </div>
+      <div class="status">
+        <span id="statusText">Tap "Scan Now" to start.</span>
+        <span id="lastUpdated"></span>
+      </div>
     </div>
-    <div class="status">
-      <span id="statusText">Tap "Scan Now" to start.</span>
-      <span id="lastUpdated"></span>
-    </div>
+
+    <main id="results" class="grid">
+      <div class="empty">Select a mode above and tap <strong>Scan Now</strong>.</div>
+    </main>
   </div>
 
-  <main id="results" class="grid">
-    <div class="empty">Select a mode above and tap <strong>Scan Now</strong>.</div>
-  </main>
+  <!-- ================= FULLSCREEN DETAIL VIEW ================= -->
+  <div id="detailView">
+    <div class="d-topbar">
+      <div class="d-left">
+        <span id="dSym" class="d-sym">---</span>
+        <span id="dPx" class="d-px">$0</span>
+        <span id="dChg" class="chg">0.00%</span>
+        <span id="dCorr" class="corr-pill">BTC Corr: --</span>
+        <span class="d-ema-legend">
+          <span style="color:var(--ema9)">EMA 9</span>
+          <span style="color:var(--ema12)">EMA 12</span>
+          <span style="color:var(--ema50)">EMA 50</span>
+        </span>
+        <span id="dLivePill" class="live-pill"><span class="dot"></span><span id="dLiveText">CONNECTING</span></span>
+      </div>
+      <div class="d-right">
+        <div class="tf-group" id="detailTfGroup">
+          <button class="tf-btn" data-tf="1m">1m</button>
+          <button class="tf-btn" data-tf="5m">5m</button>
+          <button class="tf-btn" data-tf="15m">15m</button>
+          <button class="tf-btn" data-tf="30m">30m</button>
+          <button class="tf-btn" data-tf="1h">1h</button>
+        </div>
+        <button id="toggleBtcBtn" class="btn-ghost">BTC Window: ON</button>
+      </div>
+    </div>
+
+    <div class="d-stage">
+      <canvas id="detailMainCanvas"></canvas>
+      <div id="btcFloat" class="btc-float">
+        <div class="btc-head">
+          <span>BTCUSDT <span id="dBtcTf" style="color:var(--muted)">5m</span></span>
+          <span>
+            <span id="dBtcPx">$0</span>
+            <span id="dBtcChg" style="margin-left:4px">0.00%</span>
+          </span>
+        </div>
+        <canvas id="detailBtcCanvas"></canvas>
+      </div>
+    </div>
+  </div>
 
   <script>
     const FAPI = "https://fapi.binance.com";
     const WS_MARKET_STREAM = "wss://fstream.binance.com/market/stream?streams=";
     const WALL_MULTIPLIER = 4.0;
 
-    let allItems = [];
-    let activeMode = "coil";
-    let activeTf = "5m";
-    let activeFilter = "all";
-    let isScanning = false;
-
-    let ws = null;
-    let wsReconnectTimer = null;
-    let currentWsSymbols = [];
-
-    let autoTimer = null;
-    let countdownTimer = null;
-    let nextRefreshSec = 0;
-    let lastScanTimeStr = "";
-
-    const scanBtn = document.getElementById("scanBtn");
-    const autoSelect = document.getElementById("autoInterval");
-    const statusText = document.getElementById("statusText");
-    const lastUpdated = document.getElementById("lastUpdated");
-    const resultsEl = document.getElementById("results");
-    const livePill = document.getElementById("livePill");
-    const liveText = document.getElementById("liveText");
-
-    document.querySelectorAll(".mode-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".mode-btn").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        activeMode = btn.dataset.mode;
-        runScan(false);
-      });
-    });
-
-    document.querySelectorAll(".tf-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        if (activeTf === btn.dataset.tf) return;
-        document.querySelectorAll(".tf-btn").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        activeTf = btn.dataset.tf;
-        if (allItems.length > 0) runScan(false);
-      });
-    });
-
-    document.querySelectorAll(".tab").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        activeFilter = btn.dataset.filter;
-        render();
-      });
-    });
-
-    autoSelect.addEventListener("change", () => setupAutoRefresh());
-    window.addEventListener("resize", () => allItems.forEach(item => drawChart(item)));
+    const urlParams = new URLSearchParams(window.location.search);
+    const detailSymbol = urlParams.get("symbol");
+    const initialTf = urlParams.get("tf") || "5m";
 
     const fmtUsd = (n) => {
       if (n >= 1e9) return "$" + (n / 1e9).toFixed(1) + "B";
@@ -397,28 +506,28 @@
       return p.toFixed(5);
     };
 
-    const fmtTime = (ms) => {
+    const fmtTime = (ms, tf) => {
       const d = new Date(ms);
       const hh = String(d.getHours()).padStart(2, "0");
       const mm = String(d.getMinutes()).padStart(2, "0");
-      if (activeTf === "1h") {
-        const dd = String(d.getDate()).padStart(2, "0");
-        return `${dd} ${hh}:${mm}`;
-      }
+      if (tf === "1h") return `${String(d.getDate()).padStart(2, "0")} ${hh}:${mm}`;
       return `${hh}:${mm}`;
     };
 
-    function getCandleLimit() {
-      return activeTf === "1m" ? 60 : 48;
+    async function fetchJson(url) {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
     }
 
-    function buildReturnsMap(rawKlines) {
+    function buildReturnsMap(klines) {
       const map = {};
-      if (!Array.isArray(rawKlines) || rawKlines.length < 2) return map;
-      for (let i = 1; i < rawKlines.length; i++) {
-        const prevC = parseFloat(rawKlines[i - 1][4]);
-        const currC = parseFloat(rawKlines[i][4]);
-        if (prevC > 0) map[rawKlines[i][0]] = (currC - prevC) / prevC;
+      if (!Array.isArray(klines) || klines.length < 2) return map;
+      for (let i = 1; i < klines.length; i++) {
+        const prevC = Array.isArray(klines[i - 1]) ? parseFloat(klines[i - 1][4]) : klines[i - 1].c;
+        const currC = Array.isArray(klines[i]) ? parseFloat(klines[i][4]) : klines[i].c;
+        const t = Array.isArray(klines[i]) ? klines[i][0] : klines[i].t;
+        if (prevC > 0) map[t] = (currC - prevC) / prevC;
       }
       return map;
     }
@@ -453,365 +562,20 @@
       return den > 0 ? num / den : 0;
     }
 
-    function computeRecentLevels(klines) {
-      if (!klines || !klines.length) return { hi: 0, lo: 0, lblH: "30mH", lblL: "min" };
-      let count = 6, lblH = "30mH", lblL = "min";
-      if (activeTf === "1m") { count = 30; lblH = "30mH"; lblL = "min"; }
-      else if (activeTf === "5m") { count = 6; lblH = "30mH"; lblL = "min"; }
-      else if (activeTf === "15m") { count = 4; lblH = "1hH"; lblL = "1hL"; }
-      else if (activeTf === "30m") { count = 2; lblH = "1hH"; lblL = "1hL"; }
-      else if (activeTf === "1h") { count = 4; lblH = "4hH"; lblL = "4hL"; }
-
-      const recent = klines.slice(-count);
-      let hi = -Infinity, lo = Infinity;
-      for (const k of recent) {
-        if (k.h > hi) hi = k.h;
-        if (k.l < lo) lo = k.l;
+    function calcEMA(klines, period) {
+      const k = 2 / (period + 1);
+      const out = new Array(klines.length).fill(null);
+      let ema = null;
+      for (let i = 0; i < klines.length; i++) {
+        const c = klines[i].c;
+        ema = ema === null ? c : c * k + ema * (1 - k);
+        if (i >= period - 1) out[i] = ema;
       }
-      return { hi, lo, lblH, lblL };
+      return out;
     }
 
-    function drawChart(item) {
-      const canvas = document.getElementById(`chart-${item.symbol}`);
-      if (!canvas || !item.klines || !item.klines.length) return;
-
-      const dpr = window.devicePixelRatio || 1;
-      const rect = canvas.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-
-      canvas.width = Math.round(rect.width * dpr);
-      canvas.height = Math.round(rect.height * dpr);
-
-      const ctx = canvas.getContext("2d");
-      ctx.scale(dpr, dpr);
-
-      const w = rect.width;
-      const h = rect.height;
-      const axisW = 60;
-      const timeH = 18;
-      const padTop = 8;
-      const plotW = w - axisW;
-      const plotH = h - padTop - timeH;
-      const candleAreaW = plotW * 0.84;
-
-      ctx.fillStyle = "#080a0d";
-      ctx.fillRect(0, 0, w, h);
-
-      const recentLv = computeRecentLevels(item.klines);
-
-      let hi = -Infinity, lo = Infinity, maxVol = 0;
-      for (const k of item.klines) {
-        if (k.h > hi) hi = k.h;
-        if (k.l < lo) lo = k.l;
-        if (k.v > maxVol) maxVol = k.v;
-      }
-      const span = hi - lo || 1e-8;
-      hi += span * 0.08;
-      lo -= span * 0.16;
-
-      const yOf = (p) => padTop + ((hi - p) / (hi - lo)) * plotH;
-      const inView = (p) => p && p >= lo && p <= hi;
-
-      // Grid + Right Price Axis
-      ctx.strokeStyle = "#141921";
-      ctx.lineWidth = 1;
-      ctx.fillStyle = "#848e9c";
-      ctx.font = "10px -apple-system, BlinkMacSystemFont, sans-serif";
-      ctx.textAlign = "right";
-      ctx.textBaseline = "middle";
-
-      const gridRows = 4;
-      for (let r = 0; r <= gridRows; r++) {
-        const y = Math.round(padTop + (plotH / gridRows) * r) + 0.5;
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(plotW, y);
-        ctx.stroke();
-
-        const pVal = hi - ((hi - lo) / gridRows) * r;
-        ctx.fillText(fmtPrice(pVal), w - 5, y);
-      }
-
-      // Time Axis
-      const n = item.klines.length;
-      const step = candleAreaW / n;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "top";
-      for (let c = 1; c <= 3; c++) {
-        const idx = Math.floor((n / 4) * c);
-        const x = Math.round(idx * step + step / 2) + 0.5;
-        ctx.beginPath();
-        ctx.moveTo(x, padTop);
-        ctx.lineTo(x, padTop + plotH);
-        ctx.stroke();
-        if (item.klines[idx]) {
-          ctx.fillStyle = "#848e9c";
-          ctx.fillText(fmtTime(item.klines[idx].t), x, padTop + plotH + 4);
-        }
-      }
-
-      // Axis borders
-      ctx.strokeStyle = "#1e242e";
-      ctx.beginPath();
-      ctx.moveTo(plotW + 0.5, 0);
-      ctx.lineTo(plotW + 0.5, padTop + plotH);
-      ctx.moveTo(0, padTop + plotH + 0.5);
-      ctx.lineTo(w, padTop + plotH + 0.5);
-      ctx.stroke();
-
-      // Faint Watermark
-      ctx.save();
-      ctx.fillStyle = "rgba(255, 255, 255, 0.05)";
-      ctx.font = "700 36px -apple-system, BlinkMacSystemFont, sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(item.symbol.replace("USDT", ""), plotW / 2, padTop + plotH / 2);
-      ctx.restore();
-
-      // High-Density Walls only (>= 4x average level size)
-      if (item.highWalls && item.highWalls.length) {
-        for (const wall of item.highWalls) {
-          if (!inView(wall.price)) continue;
-          const y = Math.round(yOf(wall.price));
-          const isBid = wall.side === "bid";
-          const beamW = Math.min(plotW * 0.42, 130);
-          const beamX = plotW - beamW;
-          const barCol = isBid ? "#0ecb81" : "#f6465d";
-          const glowCol = isBid ? "rgba(14, 203, 129, 0.14)" : "rgba(246, 70, 93, 0.14)";
-
-          ctx.fillStyle = glowCol;
-          ctx.fillRect(0, y - 2, plotW, 4);
-
-          ctx.fillStyle = barCol;
-          ctx.fillRect(beamX, y - 2, beamW, 4);
-
-          ctx.fillStyle = barCol;
-          ctx.font = "700 9.5px -apple-system, BlinkMacSystemFont, sans-serif";
-          ctx.textAlign = "right";
-          ctx.textBaseline = "middle";
-          ctx.fillText(fmtUsdShort(wall.usd), beamX - 5, y + 0.5);
-        }
-      }
-
-      // Volume Histogram
-      const volMaxH = plotH * 0.22;
-      const barW = Math.max(1.5, step * 0.58);
-      for (let i = 0; i < n; i++) {
-        const k = item.klines[i];
-        if (!maxVol) break;
-        const vh = (k.v / maxVol) * volMaxH;
-        const x = i * step + (step - barW) / 2;
-        ctx.fillStyle = k.c >= k.o ? "rgba(38, 166, 154, 0.3)" : "rgba(239, 83, 80, 0.3)";
-        ctx.fillRect(x, padTop + plotH - vh, barW, vh);
-      }
-
-      // Candlesticks
-      const bodyW = Math.max(2, Math.floor(step * 0.65));
-      for (let i = 0; i < n; i++) {
-        const k = item.klines[i];
-        const xCenter = i * step + step / 2;
-        const col = k.c >= k.o ? "#26a69a" : "#ef5350";
-
-        ctx.strokeStyle = col;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(Math.round(xCenter) + 0.5, yOf(k.h));
-        ctx.lineTo(Math.round(xCenter) + 0.5, yOf(k.l));
-        ctx.stroke();
-
-        ctx.fillStyle = col;
-        const yO = yOf(k.o), yC = yOf(k.c);
-        ctx.fillRect(Math.round(xCenter - bodyW / 2), Math.min(yO, yC), bodyW, Math.max(1.5, Math.abs(yC - yO)));
-      }
-
-      // Right-Axis Level Pills
-      const levels = [];
-      if (inView(item.dMax)) levels.push({ p: item.dMax, lbl: "dmax", col: "#c2185b", dash: false, prio: 2, drawLine: true });
-      if (inView(item.dMin)) levels.push({ p: item.dMin, lbl: "dmin", col: "#d97706", dash: false, prio: 2, drawLine: true });
-      if (inView(recentLv.hi)) levels.push({ p: recentLv.hi, lbl: recentLv.lblH, col: "#1f8a70", dash: false, prio: 1, drawLine: true });
-      if (inView(recentLv.lo)) levels.push({ p: recentLv.lo, lbl: recentLv.lblL, col: "#b91c1c", dash: false, prio: 1, drawLine: true });
-
-      if (item.highWalls && item.highWalls.length) {
-        for (const wall of item.highWalls) {
-          if (inView(wall.price)) {
-            levels.push({
-              p: wall.price,
-              lbl: "",
-              col: wall.side === "bid" ? "#0ecb81" : "#f6465d",
-              dash: false,
-              prio: 2.5,
-              drawLine: false
-            });
-          }
-        }
-      }
-
-      const lastK = item.klines[item.klines.length - 1];
-      const liveCol = lastK && lastK.c >= lastK.o ? "#26a69a" : "#ef5350";
-      levels.push({ p: item.price, lbl: "", col: liveCol, dash: true, prio: 3, drawLine: true });
-
-      const usedY = [];
-      levels.sort((a, b) => b.prio - a.prio);
-
-      for (const lv of levels) {
-        const y = Math.max(padTop + 7, Math.min(padTop + plotH - 7, yOf(lv.p)));
-        const yLine = Math.round(y) + 0.5;
-
-        if (lv.drawLine) {
-          ctx.save();
-          ctx.strokeStyle = lv.col;
-          ctx.lineWidth = 1;
-          if (lv.dash) ctx.setLineDash([2, 2]);
-          ctx.beginPath();
-          ctx.moveTo(0, yLine);
-          ctx.lineTo(plotW, yLine);
-          ctx.stroke();
-          ctx.restore();
-        }
-
-        if (usedY.some(uy => Math.abs(uy - y) < 14)) continue;
-        usedY.push(y);
-
-        const boxH = 14;
-        const boxY = Math.round(y - boxH / 2);
-
-        if (lv.lbl) {
-          ctx.font = "700 9px -apple-system, BlinkMacSystemFont, sans-serif";
-          const lblW = ctx.measureText(lv.lbl).width + 8;
-          ctx.fillStyle = lv.col;
-          ctx.fillRect(plotW - lblW, boxY, lblW, boxH);
-          ctx.fillStyle = "#fff";
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText(lv.lbl, plotW - lblW / 2, y + 0.5);
-        }
-
-        ctx.fillStyle = lv.col;
-        ctx.fillRect(plotW + 1, boxY, axisW - 1, boxH);
-        ctx.fillStyle = "#fff";
-        ctx.font = "700 9.5px -apple-system, BlinkMacSystemFont, sans-serif";
-        ctx.textAlign = "right";
-        ctx.textBaseline = "middle";
-        ctx.fillText(fmtPrice(lv.p), w - 4, y + 0.5);
-      }
-    }
-
-    function setLiveBadge(connected, label) {
-      livePill.classList.toggle("on", connected);
-      liveText.textContent = label;
-    }
-
-    function closeWs() {
-      if (wsReconnectTimer) { clearTimeout(wsReconnectTimer); wsReconnectTimer = null; }
-      if (ws) { ws.onclose = ws.onerror = ws.onmessage = null; ws.close(); ws = null; }
-    }
-
-    function connectWs(symbols) {
-      closeWs();
-      currentWsSymbols = symbols;
-      if (!symbols.length) { setLiveBadge(false, "IDLE"); return; }
-
-      const streams = symbols.flatMap(s => {
-        const low = s.toLowerCase();
-        return [`${low}@ticker`, `${low}@kline_${activeTf}`];
-      }).join("/");
-
-      ws = new WebSocket(WS_MARKET_STREAM + streams);
-      ws.onopen = () => setLiveBadge(true, `LIVE ${activeTf.toUpperCase()}`);
-
-      ws.onmessage = (evt) => {
-        try {
-          const msg = JSON.parse(evt.data);
-          const d = msg.data || msg;
-          if (!d || !d.s) return;
-          const item = allItems.find(x => x.symbol === d.s);
-          if (!item) return;
-
-          if (d.e === "24hrTicker") {
-            const newPx = parseFloat(d.c);
-            const newChg = parseFloat(d.P);
-            const oldPx = item.price;
-            item.price = newPx;
-            item.chgPct = newChg;
-            item.dMax = parseFloat(d.h);
-            item.dMin = parseFloat(d.l);
-            if (item.dMin > 0) item.rangePct = ((item.dMax - item.dMin) / item.dMin) * 100;
-
-            const pxEl = document.getElementById(`px-${item.symbol}`);
-            if (pxEl) {
-              pxEl.textContent = "$" + fmtPrice(newPx);
-              if (newPx !== oldPx) {
-                pxEl.classList.remove("flash-up", "flash-dn");
-                void pxEl.offsetWidth;
-                pxEl.classList.add(newPx > oldPx ? "flash-up" : "flash-dn");
-              }
-            }
-            const chgEl = document.getElementById(`chg-${item.symbol}`);
-            if (chgEl) {
-              chgEl.textContent = `${newChg >= 0 ? "+" : ""}${newChg.toFixed(2)}%`;
-              chgEl.className = `chg ${newChg >= 0 ? "pos" : "neg"}`;
-            }
-          }
-
-          if (d.e === "kline" && d.k) {
-            const k = d.k;
-            const candle = {
-              t: k.t, o: parseFloat(k.o), h: parseFloat(k.h),
-              l: parseFloat(k.l), c: parseFloat(k.c), v: parseFloat(k.v)
-            };
-            const limit = getCandleLimit();
-            if (!item.klines) item.klines = [];
-            const last = item.klines[item.klines.length - 1];
-            if (last && last.t === candle.t) item.klines[item.klines.length - 1] = candle;
-            else {
-              item.klines.push(candle);
-              if (item.klines.length > limit) item.klines.shift();
-            }
-            item.price = candle.c;
-            drawChart(item);
-          }
-        } catch (_) {}
-      };
-
-      ws.onerror = () => setLiveBadge(false, "WS ERR");
-      ws.onclose = () => {
-        setLiveBadge(false, "RECONNECT");
-        if (currentWsSymbols.length) wsReconnectTimer = setTimeout(() => connectWs(currentWsSymbols), 3000);
-      };
-    }
-
-    function setupAutoRefresh() {
-      if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
-      if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
-      const sec = parseInt(autoSelect.value, 10) || 0;
-      if (sec <= 0 || allItems.length === 0) { updateTimestampLabel(); return; }
-
-      nextRefreshSec = sec;
-      updateTimestampLabel();
-      countdownTimer = setInterval(() => {
-        if (nextRefreshSec > 0) nextRefreshSec--;
-        updateTimestampLabel();
-      }, 1000);
-      autoTimer = setInterval(() => {
-        if (!isScanning && !document.hidden) runScan(true);
-        nextRefreshSec = sec;
-      }, sec * 1000);
-    }
-
-    function updateTimestampLabel() {
-      const sec = parseInt(autoSelect.value, 10) || 0;
-      if (!lastScanTimeStr) { lastUpdated.textContent = ""; return; }
-      lastUpdated.textContent = sec > 0 ? `• ${lastScanTimeStr} (${nextRefreshSec}s)` : `• ${lastScanTimeStr}`;
-    }
-
-    async function fetchJson(url) {
-      const res = await fetch(url);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return res.json();
-    }
-
-    function extractHighDensityWalls(levels, side, refPrice) {
-      if (!levels || !levels.length) return { biggest: { price: 0, usd: 0, dist: 0, mult: 0 }, walls: [] };
+    function extractHighDensityWalls(levels, side, refPrice, maxWalls = 2) {
+      if (!levels || !levels.length) return { biggest: { price: 0, usd: 0, dist: 0, mult: 0 }, walls: [], all: [] };
       const parsed = levels.map(([pStr, qStr]) => {
         const price = parseFloat(pStr);
         const usd = price * parseFloat(qStr);
@@ -824,256 +588,1219 @@
       const sorted = [...parsed].sort((a, b) => b.usd - a.usd);
       const top = sorted[0] || { price: 0, usd: 0, dist: 0 };
       const biggest = { ...top, mult: avgUsd > 0 ? top.usd / avgUsd : 0 };
+      const walls = sorted.filter(x => x.usd >= threshold).slice(0, maxWalls);
 
-      const walls = sorted.filter(x => x.usd >= threshold).slice(0, 2);
-      return { biggest, walls };
+      return { biggest, walls, all: parsed };
     }
 
-    async function inspectPair(ticker, fundingMap, btcReturnsMap) {
-      const sym = ticker.symbol;
-      const price = parseFloat(ticker.lastPrice);
-      const limit = getCandleLimit();
+    function computeRecentLevels(klines, tf) {
+      if (!klines || !klines.length) return { hi: 0, lo: 0, lblH: "30mH", lblL: "min" };
+      let count = 6, lblH = "30mH", lblL = "min";
+      if (tf === "1m") { count = 30; lblH = "30mH"; lblL = "min"; }
+      else if (tf === "5m") { count = 6; lblH = "30mH"; lblL = "min"; }
+      else if (tf === "15m") { count = 4; lblH = "1hH"; lblL = "1hL"; }
+      else if (tf === "30m") { count = 2; lblH = "1hH"; lblL = "1hL"; }
+      else if (tf === "1h") { count = 4; lblH = "4hH"; lblL = "4hL"; }
 
-      const [oiRes, takerRes, depthRes, klineRes] = await Promise.allSettled([
-        fetchJson(`${FAPI}/futures/data/openInterestHist?symbol=${sym}&period=1h&limit=24`),
-        fetchJson(`${FAPI}/futures/data/takerlongshortRatio?symbol=${sym}&period=15m&limit=4`),
-        fetchJson(`${FAPI}/fapi/v1/depth?symbol=${sym}&limit=100`),
-        fetchJson(`${FAPI}/fapi/v1/klines?symbol=${sym}&interval=${activeTf}&limit=${limit}`)
-      ]);
-
-      let oiChange = null;
-      if (oiRes.status === "fulfilled" && Array.isArray(oiRes.value) && oiRes.value.length >= 2) {
-        const first = parseFloat(oiRes.value[0].sumOpenInterestValue);
-        const last = parseFloat(oiRes.value[oiRes.value.length - 1].sumOpenInterestValue);
-        if (first > 0) oiChange = ((last - first) / first) * 100;
+      const recent = klines.slice(-count);
+      let hi = -Infinity, lo = Infinity;
+      for (const k of recent) {
+        if (k.h > hi) hi = k.h;
+        if (k.l < lo) lo = k.l;
       }
+      return { hi, lo, lblH, lblL };
+    }
 
-      let takerRatio = null;
-      if (takerRes.status === "fulfilled" && Array.isArray(takerRes.value) && takerRes.value.length > 0) {
-        takerRatio = takerRes.value.reduce((a, r) => a + parseFloat(r.buySellRatio), 0) / takerRes.value.length;
-      }
+    /* =====================================================================
+       MODE 1: FULLSCREEN DETAIL TERMINAL (?symbol=XXXUSDT&tf=5m)
+       ===================================================================== */
+    if (detailSymbol) {
+      document.getElementById("screenerView").style.display = "none";
+      document.getElementById("detailView").style.display = "flex";
+      document.title = `${detailSymbol.replace("USDT", "")} • Live Chart`;
 
-      let bigBid = { price: 0, usd: 0, dist: 0, mult: 0 };
-      let bigAsk = { price: 0, usd: 0, dist: 0, mult: 0 };
-      let highWalls = [];
-      if (depthRes.status === "fulfilled" && depthRes.value.bids && depthRes.value.asks) {
-        const bidInfo = extractHighDensityWalls(depthRes.value.bids, "bid", price);
-        const askInfo = extractHighDensityWalls(depthRes.value.asks, "ask", price);
-        bigBid = bidInfo.biggest;
-        bigAsk = askInfo.biggest;
-        highWalls = [...bidInfo.walls, ...askInfo.walls];
-      }
+      let dTf = ["1m", "5m", "15m", "30m", "1h"].includes(initialTf) ? initialTf : "5m";
+      let dWs = null;
+      let dDepthTimer = null;
 
-      let klines = [];
-      if (klineRes.status === "fulfilled" && Array.isArray(klineRes.value)) {
-        klines = klineRes.value.map(k => ({
-          t: k[0], o: parseFloat(k[1]), h: parseFloat(k[2]),
-          l: parseFloat(k[3]), c: parseFloat(k[4]), v: parseFloat(k[5])
-        }));
-      }
-
-      const btcCorr = calcBtcCorr(sym, klines, btcReturnsMap);
-
-      let volSpike = 1;
-      if (klines.length >= 10) {
-        const recentAvg = klines.slice(-3).reduce((s, k) => s + k.v, 0) / 3;
-        const baseAvg = klines.slice(0, -3).reduce((s, k) => s + k.v, 0) / (klines.length - 3);
-        if (baseAvg > 0) volSpike = recentAvg / baseAvg;
-      }
-
-      let recentMove = 0;
-      if (klines.length >= 4) {
-        const ref = klines[klines.length - 4].c;
-        if (ref > 0) recentMove = Math.abs(((price - ref) / ref) * 100);
-      }
-
-      const funding = fundingMap[sym] !== undefined ? fundingMap[sym] * 100 : null;
-      const dMax = parseFloat(ticker.highPrice);
-      const dMin = parseFloat(ticker.lowPrice);
-      const rangePct = dMin > 0 ? ((dMax - dMin) / dMin) * 100 : 0;
-      const chgPct = parseFloat(ticker.priceChangePercent);
-      const volUsd = parseFloat(ticker.quoteVolume);
-
-      let bullPts = 0, bearPts = 0;
-      if (takerRatio !== null) {
-        if (takerRatio >= 1.08) bullPts += 2;
-        else if (takerRatio <= 0.92) bearPts += 2;
-      }
-      if (funding !== null) {
-        if (funding <= -0.01) bullPts += 1;
-        else if (funding >= 0.03) bearPts += 1;
-      }
-      if (bigBid.usd > bigAsk.usd * 1.35) bullPts += 1;
-      if (bigAsk.usd > bigBid.usd * 1.35) bearPts += 1;
-
-      let bias = "neutral";
-      if (bullPts >= 2 && bullPts > bearPts) bias = "bull";
-      else if (bearPts >= 2 && bearPts > bullPts) bias = "bear";
-
-      let score = 0;
-      if (activeMode === "coil") {
-        score = Math.max(0, (12 - rangePct) * 6) + (oiChange && oiChange > 0 ? Math.min(oiChange * 2, 30) : 0);
-      } else if (activeMode === "surge") {
-        score = recentMove * 25 + rangePct;
-      } else if (activeMode === "volume") {
-        score = volSpike * 20 + Math.log10(volUsd);
-      } else if (activeMode === "trend") {
-        score = Math.abs(chgPct) * 5 + (takerRatio ? Math.abs(takerRatio - 1) * 20 : 0);
-      } else if (activeMode === "squeeze") {
-        score = (funding !== null ? Math.abs(funding) * 800 : 0) + (oiChange && oiChange > 0 ? oiChange * 2 : 0);
-      }
-
-      return {
-        symbol: sym, price, chgPct, rangePct, volUsd, funding,
-        oiChange, takerRatio, btcCorr, bigBid, bigAsk, highWalls, bias, score,
-        dMax, dMin, klines, volSpike, recentMove
+      const dState = {
+        symbol: detailSymbol.toUpperCase(),
+        price: 0,
+        chgPct: 0,
+        dMax: 0,
+        dMin: 0,
+        klines: [],
+        btcKlines: [],
+        btcPrice: 0,
+        btcChg: 0,
+        bookLevels: [],
+        highWalls: []
       };
-    }
 
-    async function runScan(silent = false) {
-      if (isScanning) return;
-      isScanning = true;
-      scanBtn.disabled = true;
-      scanBtn.textContent = "Scanning...";
+      const dSymEl = document.getElementById("dSym");
+      const dPxEl = document.getElementById("dPx");
+      const dChgEl = document.getElementById("dChg");
+      const dCorrEl = document.getElementById("dCorr");
+      const dLivePill = document.getElementById("dLivePill");
+      const dLiveText = document.getElementById("dLiveText");
+      const dBtcTf = document.getElementById("dBtcTf");
+      const dBtcPx = document.getElementById("dBtcPx");
+      const dBtcChg = document.getElementById("dBtcChg");
+      const btcFloat = document.getElementById("btcFloat");
+      const toggleBtcBtn = document.getElementById("toggleBtcBtn");
 
-      if (!silent) {
-        statusText.textContent = `Scanning Binance Futures (${activeMode.toUpperCase()})...`;
-        resultsEl.innerHTML = `<div class="empty">Loading ${activeMode.toUpperCase()} setups...</div>`;
+      dSymEl.textContent = dState.symbol.replace("USDT", "") + "/USDT";
+      if (dState.symbol === "BTCUSDT") {
+        btcFloat.classList.add("hidden");
+        toggleBtcBtn.textContent = "BTC Window: OFF";
       }
 
-      try {
-        const minVol = (parseFloat(document.getElementById("minVol").value) || 25) * 1e6;
-        const maxRange = parseFloat(document.getElementById("maxRange").value) || 6;
-        const topN = Math.min(30, Math.max(5, parseInt(document.getElementById("topN").value, 10) || 18));
-        const limit = getCandleLimit();
+      toggleBtcBtn.addEventListener("click", () => {
+        const isHidden = btcFloat.classList.toggle("hidden");
+        toggleBtcBtn.textContent = isHidden ? "BTC Window: OFF" : "BTC Window: ON";
+        if (!isHidden) drawBtcMiniChart();
+      });
 
-        const [tickers, premiums, btcRaw] = await Promise.all([
-          fetchJson(`${FAPI}/fapi/v1/ticker/24hr`),
-          fetchJson(`${FAPI}/fapi/v1/premiumIndex`),
-          fetchJson(`${FAPI}/fapi/v1/klines?symbol=BTCUSDT&interval=${activeTf}&limit=${limit}`)
-        ]);
+      document.querySelectorAll("#detailTfGroup .tf-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tf === dTf);
+        btn.addEventListener("click", () => {
+          if (dTf === btn.dataset.tf) return;
+          dTf = btn.dataset.tf;
+          document.querySelectorAll("#detailTfGroup .tf-btn").forEach(b => b.classList.toggle("active", b.dataset.tf === dTf));
+          dBtcTf.textContent = dTf;
+          loadDetailData();
+        });
+      });
 
-        const btcReturnsMap = buildReturnsMap(btcRaw);
-        const fundingMap = {};
-        premiums.forEach(p => { fundingMap[p.symbol] = parseFloat(p.lastFundingRate); });
+      window.addEventListener("resize", () => {
+        drawDetailMainChart();
+        drawBtcMiniChart();
+      });
 
-        let pool = tickers
-          .filter(t => /^[A-Z0-9]+USDT$/.test(t.symbol))
-          .map(t => {
-            const h = parseFloat(t.highPrice), l = parseFloat(t.lowPrice);
-            return {
-              ...t,
-              _range: l > 0 ? ((h - l) / l) * 100 : 999,
-              _vol: parseFloat(t.quoteVolume),
-              _chg: Math.abs(parseFloat(t.priceChangePercent)),
-              _fund: Math.abs((fundingMap[t.symbol] || 0) * 100)
-            };
-          })
-          .filter(t => t._vol >= minVol && t._range > 0.1);
+      function updateDetailCorr() {
+        const btcMap = buildReturnsMap(dState.btcKlines);
+        const corr = calcBtcCorr(dState.symbol, dState.klines.slice(-60), btcMap);
+        if (corr === null) {
+          dCorrEl.textContent = "BTC Corr: N/A";
+          dCorrEl.className = "corr-pill";
+        } else {
+          dCorrEl.textContent = `BTC Corr: ${corr.toFixed(2)}`;
+          const cls = corr >= 0.7 ? "pos" : corr <= -0.3 ? "neg" : Math.abs(corr) < 0.3 ? "warn" : "";
+          dCorrEl.className = `corr-pill ${cls}`;
+        }
+      }
 
-        if (activeMode === "coil") {
-          pool = pool.filter(t => t._range <= maxRange).sort((a, b) => a._range - b._range);
-        } else if (activeMode === "surge") {
-          pool.sort((a, b) => b._range - a._range);
-        } else if (activeMode === "volume") {
-          pool.sort((a, b) => b._vol - a._vol);
-        } else if (activeMode === "trend") {
-          pool.sort((a, b) => b._chg - a._chg);
-        } else if (activeMode === "squeeze") {
-          pool.sort((a, b) => b._fund - a._fund);
+      function drawDetailMainChart() {
+        const canvas = document.getElementById("detailMainCanvas");
+        if (!canvas || !dState.klines.length) return;
+
+        const dpr = window.devicePixelRatio || 1;
+        const rect = canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+
+        canvas.width = Math.round(rect.width * dpr);
+        canvas.height = Math.round(rect.height * dpr);
+
+        const ctx = canvas.getContext("2d");
+        ctx.scale(dpr, dpr);
+
+        const w = rect.width;
+        const h = rect.height;
+        const axisW = 72;
+        const timeH = 22;
+        const padTop = 14;
+        const plotW = w - axisW;
+        const plotH = h - padTop - timeH;
+        const candleAreaW = plotW * 0.86;
+
+        ctx.fillStyle = "#080a0d";
+        ctx.fillRect(0, 0, w, h);
+
+        // Compute EMAs on full history (up to 180 candles), display last 110
+        const ema9All = calcEMA(dState.klines, 9);
+        const ema12All = calcEMA(dState.klines, 12);
+        const ema50All = calcEMA(dState.klines, 50);
+
+        const visCount = Math.min(110, dState.klines.length);
+        const startIdx = dState.klines.length - visCount;
+        const visKlines = dState.klines.slice(startIdx);
+        const visEma9 = ema9All.slice(startIdx);
+        const visEma12 = ema12All.slice(startIdx);
+        const visEma50 = ema50All.slice(startIdx);
+
+        const recentLv = computeRecentLevels(visKlines, dTf);
+
+        let hi = -Infinity, lo = Infinity, maxVol = 0;
+        for (const k of visKlines) {
+          if (k.h > hi) hi = k.h;
+          if (k.l < lo) lo = k.l;
+          if (k.v > maxVol) maxVol = k.v;
+        }
+        const span = hi - lo || 1e-8;
+        hi += span * 0.08;
+        lo -= span * 0.16;
+
+        const yOf = (p) => padTop + ((hi - p) / (hi - lo)) * plotH;
+        const inView = (p) => p && p >= lo && p <= hi;
+
+        // Grid + Price Axis
+        ctx.strokeStyle = "#141921";
+        ctx.lineWidth = 1;
+        ctx.fillStyle = "#848e9c";
+        ctx.font = "11px -apple-system, BlinkMacSystemFont, sans-serif";
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+
+        const gridRows = 6;
+        for (let r = 0; r <= gridRows; r++) {
+          const y = Math.round(padTop + (plotH / gridRows) * r) + 0.5;
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(plotW, y);
+          ctx.stroke();
+
+          const pVal = hi - ((hi - lo) / gridRows) * r;
+          ctx.fillText(fmtPrice(pVal), w - 6, y);
         }
 
-        const candidates = pool.slice(0, topN);
-        if (!candidates.length) {
-          allItems = [];
-          closeWs();
-          setLiveBadge(false, "IDLE");
-          statusText.textContent = "0 pairs matched. Adjust Min Vol or Max Range.";
+        // Time Axis
+        const n = visKlines.length;
+        const step = candleAreaW / n;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        const timeCols = 6;
+        for (let c = 1; c < timeCols; c++) {
+          const idx = Math.floor((n / timeCols) * c);
+          const x = Math.round(idx * step + step / 2) + 0.5;
+          ctx.beginPath();
+          ctx.moveTo(x, padTop);
+          ctx.lineTo(x, padTop + plotH);
+          ctx.stroke();
+          if (visKlines[idx]) {
+            ctx.fillStyle = "#848e9c";
+            ctx.fillText(fmtTime(visKlines[idx].t, dTf), x, padTop + plotH + 5);
+          }
+        }
+
+        // Borders
+        ctx.strokeStyle = "#1e242e";
+        ctx.beginPath();
+        ctx.moveTo(plotW + 0.5, 0);
+        ctx.lineTo(plotW + 0.5, padTop + plotH);
+        ctx.moveTo(0, padTop + plotH + 0.5);
+        ctx.lineTo(w, padTop + plotH + 0.5);
+        ctx.stroke();
+
+        // Watermark
+        ctx.save();
+        ctx.fillStyle = "rgba(255, 255, 255, 0.04)";
+        ctx.font = "800 68px -apple-system, BlinkMacSystemFont, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(dState.symbol.replace("USDT", ""), plotW / 2, padTop + plotH / 2);
+        ctx.restore();
+
+        // Live Order Book Depth Profile on Right Edge of Chart
+        if (dState.bookLevels.length) {
+          const maxBookUsd = Math.max(...dState.bookLevels.map(b => b.usd), 1);
+          for (const bl of dState.bookLevels) {
+            if (!inView(bl.price)) continue;
+            const y = yOf(bl.price);
+            const ratio = Math.min(1, bl.usd / maxBookUsd);
+            const barLen = Math.max(3, ratio * 55);
+            ctx.fillStyle = bl.side === "bid" ? "rgba(14, 203, 129, 0.28)" : "rgba(246, 70, 93, 0.28)";
+            ctx.fillRect(plotW - barLen, y - 1.5, barLen, 3);
+          }
+        }
+
+        // High-Density Wall Beams (>= 4x average)
+        for (const wall of dState.highWalls) {
+          if (!inView(wall.price)) continue;
+          const y = Math.round(yOf(wall.price));
+          const isBid = wall.side === "bid";
+          const beamW = Math.min(plotW * 0.35, 220);
+          const beamX = plotW - beamW;
+          const barCol = isBid ? "#0ecb81" : "#f6465d";
+          const glowCol = isBid ? "rgba(14, 203, 129, 0.14)" : "rgba(246, 70, 93, 0.14)";
+
+          ctx.fillStyle = glowCol;
+          ctx.fillRect(0, y - 2.5, plotW, 5);
+          ctx.fillStyle = barCol;
+          ctx.fillRect(beamX, y - 2.5, beamW, 5);
+
+          ctx.fillStyle = barCol;
+          ctx.font = "700 10.5px -apple-system, BlinkMacSystemFont, sans-serif";
+          ctx.textAlign = "right";
+          ctx.textBaseline = "middle";
+          ctx.fillText(fmtUsdShort(wall.usd), beamX - 6, y + 0.5);
+        }
+
+        // Volume Histogram
+        const volMaxH = plotH * 0.18;
+        const barW = Math.max(1.5, step * 0.58);
+        for (let i = 0; i < n; i++) {
+          const k = visKlines[i];
+          if (!maxVol) break;
+          const vh = (k.v / maxVol) * volMaxH;
+          const x = i * step + (step - barW) / 2;
+          ctx.fillStyle = k.c >= k.o ? "rgba(38, 166, 154, 0.28)" : "rgba(239, 83, 80, 0.28)";
+          ctx.fillRect(x, padTop + plotH - vh, barW, vh);
+        }
+
+        // Candlesticks
+        const bodyW = Math.max(2, Math.floor(step * 0.65));
+        for (let i = 0; i < n; i++) {
+          const k = visKlines[i];
+          const xCenter = i * step + step / 2;
+          const col = k.c >= k.o ? "#26a69a" : "#ef5350";
+
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(Math.round(xCenter) + 0.5, yOf(k.h));
+          ctx.lineTo(Math.round(xCenter) + 0.5, yOf(k.l));
+          ctx.stroke();
+
+          ctx.fillStyle = col;
+          const yO = yOf(k.o), yC = yOf(k.c);
+          ctx.fillRect(Math.round(xCenter - bodyW / 2), Math.min(yO, yC), bodyW, Math.max(1.5, Math.abs(yC - yO)));
+        }
+
+        // Draw EMA 9, 12, 50
+        const drawEmaLine = (arr, color, width) => {
+          ctx.save();
+          ctx.strokeStyle = color;
+          ctx.lineWidth = width;
+          ctx.beginPath();
+          let started = false;
+          for (let i = 0; i < arr.length; i++) {
+            if (arr[i] === null) continue;
+            const x = i * step + step / 2;
+            const y = yOf(arr[i]);
+            if (!started) { ctx.moveTo(x, y); started = true; }
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+          ctx.restore();
+        };
+
+        drawEmaLine(visEma50, "#3b82f6", 1.5);
+        drawEmaLine(visEma12, "#a855f7", 1.3);
+        drawEmaLine(visEma9, "#38bdf8", 1.3);
+
+        // Right-Axis Level Pills
+        const levels = [];
+        if (inView(dState.dMax)) levels.push({ p: dState.dMax, lbl: "dmax", col: "#c2185b", dash: false, prio: 2, drawLine: true });
+        if (inView(dState.dMin)) levels.push({ p: dState.dMin, lbl: "dmin", col: "#d97706", dash: false, prio: 2, drawLine: true });
+        if (inView(recentLv.hi)) levels.push({ p: recentLv.hi, lbl: recentLv.lblH, col: "#1f8a70", dash: false, prio: 1, drawLine: true });
+        if (inView(recentLv.lo)) levels.push({ p: recentLv.lo, lbl: recentLv.lblL, col: "#b91c1c", dash: false, prio: 1, drawLine: true });
+
+        for (const wall of dState.highWalls) {
+          if (inView(wall.price)) {
+            levels.push({ p: wall.price, lbl: "", col: wall.side === "bid" ? "#0ecb81" : "#f6465d", dash: false, prio: 2.5, drawLine: false });
+          }
+        }
+
+        const lastK = visKlines[visKlines.length - 1];
+        const liveCol = lastK && lastK.c >= lastK.o ? "#26a69a" : "#ef5350";
+        levels.push({ p: dState.price, lbl: "", col: liveCol, dash: true, prio: 3, drawLine: true });
+
+        const usedY = [];
+        levels.sort((a, b) => b.prio - a.prio);
+
+        for (const lv of levels) {
+          const y = Math.max(padTop + 8, Math.min(padTop + plotH - 8, yOf(lv.p)));
+          const yLine = Math.round(y) + 0.5;
+
+          if (lv.drawLine) {
+            ctx.save();
+            ctx.strokeStyle = lv.col;
+            ctx.lineWidth = 1;
+            if (lv.dash) ctx.setLineDash([2, 2]);
+            ctx.beginPath();
+            ctx.moveTo(0, yLine);
+            ctx.lineTo(plotW, yLine);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          if (usedY.some(uy => Math.abs(uy - y) < 16)) continue;
+          usedY.push(y);
+
+          const boxH = 16;
+          const boxY = Math.round(y - boxH / 2);
+
+          if (lv.lbl) {
+            ctx.font = "700 10px -apple-system, BlinkMacSystemFont, sans-serif";
+            const lblW = ctx.measureText(lv.lbl).width + 10;
+            ctx.fillStyle = lv.col;
+            ctx.fillRect(plotW - lblW, boxY, lblW, boxH);
+            ctx.fillStyle = "#fff";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(lv.lbl, plotW - lblW / 2, y + 0.5);
+          }
+
+          ctx.fillStyle = lv.col;
+          ctx.fillRect(plotW + 1, boxY, axisW - 1, boxH);
+          ctx.fillStyle = "#fff";
+          ctx.font = "700 10.5px -apple-system, BlinkMacSystemFont, sans-serif";
+          ctx.textAlign = "right";
+          ctx.textBaseline = "middle";
+          ctx.fillText(fmtPrice(lv.p), w - 5, y + 0.5);
+        }
+      }
+
+      function drawBtcMiniChart() {
+        if (btcFloat.classList.contains("hidden")) return;
+        const canvas = document.getElementById("detailBtcCanvas");
+        if (!canvas || !dState.btcKlines.length) return;
+
+        const dpr = window.devicePixelRatio || 1;
+        const rect = canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+
+        canvas.width = Math.round(rect.width * dpr);
+        canvas.height = Math.round(rect.height * dpr);
+
+        const ctx = canvas.getContext("2d");
+        ctx.scale(dpr, dpr);
+
+        const w = rect.width;
+        const h = rect.height;
+        const padTop = 6, padBot = 6;
+        const plotH = h - padTop - padBot;
+
+        ctx.fillStyle = "#080a0d";
+        ctx.fillRect(0, 0, w, h);
+
+        const vis = dState.btcKlines.slice(-48);
+        let hi = -Infinity, lo = Infinity;
+        for (const k of vis) {
+          if (k.h > hi) hi = k.h;
+          if (k.l < lo) lo = k.l;
+        }
+        const span = hi - lo || 1e-8;
+        hi += span * 0.08;
+        lo -= span * 0.08;
+        const yOf = (p) => padTop + ((hi - p) / (hi - lo)) * plotH;
+
+        const step = (w * 0.94) / vis.length;
+        const bodyW = Math.max(1.5, Math.floor(step * 0.62));
+
+        for (let i = 0; i < vis.length; i++) {
+          const k = vis[i];
+          const xCenter = i * step + step / 2;
+          const col = k.c >= k.o ? "#26a69a" : "#ef5350";
+
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(Math.round(xCenter) + 0.5, yOf(k.h));
+          ctx.lineTo(Math.round(xCenter) + 0.5, yOf(k.l));
+          ctx.stroke();
+
+          ctx.fillStyle = col;
+          const yO = yOf(k.o), yC = yOf(k.c);
+          ctx.fillRect(Math.round(xCenter - bodyW / 2), Math.min(yO, yC), bodyW, Math.max(1.2, Math.abs(yC - yO)));
+        }
+
+        // Live BTC price dotted line
+        const lastBtc = vis[vis.length - 1];
+        if (lastBtc) {
+          const y = Math.round(yOf(lastBtc.c)) + 0.5;
+          ctx.save();
+          ctx.strokeStyle = lastBtc.c >= lastBtc.o ? "#26a69a" : "#ef5350";
+          ctx.setLineDash([2, 2]);
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(w, y);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      async function refreshDetailDepth() {
+        try {
+          const depth = await fetchJson(`${FAPI}/fapi/v1/depth?symbol=${dState.symbol}&limit=100`);
+          if (depth.bids && depth.asks && dState.price > 0) {
+            const bidInfo = extractHighDensityWalls(depth.bids, "bid", dState.price, 3);
+            const askInfo = extractHighDensityWalls(depth.asks, "ask", dState.price, 3);
+            dState.bookLevels = [...bidInfo.all, ...askInfo.all];
+            dState.highWalls = [...bidInfo.walls, ...askInfo.walls];
+            drawDetailMainChart();
+          }
+        } catch (_) {}
+      }
+
+      async function loadDetailData() {
+        if (dWs) { dWs.onclose = dWs.onerror = dWs.onmessage = null; dWs.close(); dWs = null; }
+        if (dDepthTimer) { clearInterval(dDepthTimer); dDepthTimer = null; }
+
+        dLivePill.classList.remove("on");
+        dLiveText.textContent = "LOADING";
+
+        try {
+          const [tkr, btcTkr, kRaw, btcKRaw, depth] = await Promise.all([
+            fetchJson(`${FAPI}/fapi/v1/ticker/24hr?symbol=${dState.symbol}`),
+            fetchJson(`${FAPI}/fapi/v1/ticker/24hr?symbol=BTCUSDT`),
+            fetchJson(`${FAPI}/fapi/v1/klines?symbol=${dState.symbol}&interval=${dTf}&limit=180`),
+            fetchJson(`${FAPI}/fapi/v1/klines?symbol=BTCUSDT&interval=${dTf}&limit=100`),
+            fetchJson(`${FAPI}/fapi/v1/depth?symbol=${dState.symbol}&limit=100`)
+          ]);
+
+          dState.price = parseFloat(tkr.lastPrice);
+          dState.chgPct = parseFloat(tkr.priceChangePercent);
+          dState.dMax = parseFloat(tkr.highPrice);
+          dState.dMin = parseFloat(tkr.lowPrice);
+          dState.btcPrice = parseFloat(btcTkr.lastPrice);
+          dState.btcChg = parseFloat(btcTkr.priceChangePercent);
+
+          dPxEl.textContent = "$" + fmtPrice(dState.price);
+          dChgEl.textContent = `${dState.chgPct >= 0 ? "+" : ""}${dState.chgPct.toFixed(2)}%`;
+          dChgEl.className = `chg ${dState.chgPct >= 0 ? "pos" : "neg"}`;
+
+          dBtcPx.textContent = "$" + fmtPrice(dState.btcPrice);
+          dBtcChg.textContent = `${dState.btcChg >= 0 ? "+" : ""}${dState.btcChg.toFixed(2)}%`;
+          dBtcChg.className = dState.btcChg >= 0 ? "pos" : "neg";
+
+          dState.klines = kRaw.map(k => ({
+            t: k[0], o: parseFloat(k[1]), h: parseFloat(k[2]),
+            l: parseFloat(k[3]), c: parseFloat(k[4]), v: parseFloat(k[5])
+          }));
+          dState.btcKlines = btcKRaw.map(k => ({
+            t: k[0], o: parseFloat(k[1]), h: parseFloat(k[2]),
+            l: parseFloat(k[3]), c: parseFloat(k[4]), v: parseFloat(k[5])
+          }));
+
+          if (depth.bids && depth.asks) {
+            const bidInfo = extractHighDensityWalls(depth.bids, "bid", dState.price, 3);
+            const askInfo = extractHighDensityWalls(depth.asks, "ask", dState.price, 3);
+            dState.bookLevels = [...bidInfo.all, ...askInfo.all];
+            dState.highWalls = [...bidInfo.walls, ...askInfo.walls];
+          }
+
+          updateDetailCorr();
+          drawDetailMainChart();
+          drawBtcMiniChart();
+
+          // Stream live asset kline, ticker, depth20 + live BTC kline & ticker
+          const low = dState.symbol.toLowerCase();
+          const streamSet = new Set([
+            `${low}@kline_${dTf}`,
+            `${low}@ticker`,
+            `${low}@depth20@500ms`,
+            `btcusdt@kline_${dTf}`,
+            `btcusdt@ticker`
+          ]);
+
+          dWs = new WebSocket(WS_MARKET_STREAM + [...streamSet].join("/"));
+          dWs.onopen = () => {
+            dLivePill.classList.add("on");
+            dLiveText.textContent = `LIVE ${dTf.toUpperCase()}`;
+          };
+
+          dWs.onmessage = (evt) => {
+            try {
+              const msg = JSON.parse(evt.data);
+              const d = msg.data || msg;
+              const stream = msg.stream || "";
+
+              if (d.e === "24hrTicker") {
+                if (d.s === dState.symbol) {
+                  const newPx = parseFloat(d.c);
+                  dState.price = newPx;
+                  dState.chgPct = parseFloat(d.P);
+                  dState.dMax = parseFloat(d.h);
+                  dState.dMin = parseFloat(d.l);
+                  dPxEl.textContent = "$" + fmtPrice(newPx);
+                  dChgEl.textContent = `${dState.chgPct >= 0 ? "+" : ""}${dState.chgPct.toFixed(2)}%`;
+                  dChgEl.className = `chg ${dState.chgPct >= 0 ? "pos" : "neg"}`;
+                }
+                if (d.s === "BTCUSDT") {
+                  dState.btcPrice = parseFloat(d.c);
+                  dState.btcChg = parseFloat(d.P);
+                  dBtcPx.textContent = "$" + fmtPrice(dState.btcPrice);
+                  dBtcChg.textContent = `${dState.btcChg >= 0 ? "+" : ""}${dState.btcChg.toFixed(2)}%`;
+                  dBtcChg.className = dState.btcChg >= 0 ? "pos" : "neg";
+                }
+              }
+
+              if (d.e === "kline" && d.k) {
+                const k = d.k;
+                const candle = {
+                  t: k.t, o: parseFloat(k.o), h: parseFloat(k.h),
+                  l: parseFloat(k.l), c: parseFloat(k.c), v: parseFloat(k.v)
+                };
+                if (d.s === dState.symbol) {
+                  const last = dState.klines[dState.klines.length - 1];
+                  if (last && last.t === candle.t) dState.klines[dState.klines.length - 1] = candle;
+                  else {
+                    dState.klines.push(candle);
+                    if (dState.klines.length > 180) dState.klines.shift();
+                  }
+                  dState.price = candle.c;
+                  drawDetailMainChart();
+                }
+                if (d.s === "BTCUSDT") {
+                  const lastB = dState.btcKlines[dState.btcKlines.length - 1];
+                  if (lastB && lastB.t === candle.t) dState.btcKlines[dState.btcKlines.length - 1] = candle;
+                  else {
+                    dState.btcKlines.push(candle);
+                    if (dState.btcKlines.length > 100) dState.btcKlines.shift();
+                  }
+                  drawBtcMiniChart();
+                }
+              }
+
+              if (stream.includes("@depth20") && d.b && d.a && dState.price > 0) {
+                const bidInfo = extractHighDensityWalls(d.b, "bid", dState.price, 3);
+                const askInfo = extractHighDensityWalls(d.a, "ask", dState.price, 3);
+                dState.bookLevels = [...bidInfo.all, ...askInfo.all];
+                if (bidInfo.walls.length || askInfo.walls.length) {
+                  dState.highWalls = [...bidInfo.walls, ...askInfo.walls];
+                }
+                drawDetailMainChart();
+              }
+            } catch (_) {}
+          };
+
+          dDepthTimer = setInterval(refreshDetailDepth, 15000);
+        } catch (err) {
+          dLiveText.textContent = "ERR";
+        }
+      }
+
+      loadDetailData();
+
+    /* =====================================================================
+       MODE 2: MAIN SCREENER DASHBOARD
+       ===================================================================== */
+    } else {
+      let allItems = [];
+      let activeMode = "coil";
+      let activeTf = "5m";
+      let activeFilter = "all";
+      let isScanning = false;
+
+      let ws = null;
+      let wsReconnectTimer = null;
+      let currentWsSymbols = [];
+
+      let autoTimer = null;
+      let countdownTimer = null;
+      let nextRefreshSec = 0;
+      let lastScanTimeStr = "";
+
+      const scanBtn = document.getElementById("scanBtn");
+      const autoSelect = document.getElementById("autoInterval");
+      const statusText = document.getElementById("statusText");
+      const lastUpdated = document.getElementById("lastUpdated");
+      const resultsEl = document.getElementById("results");
+      const livePill = document.getElementById("livePill");
+      const liveText = document.getElementById("liveText");
+
+      document.querySelectorAll(".mode-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".mode-btn").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          activeMode = btn.dataset.mode;
+          runScan(false);
+        });
+      });
+
+      document.querySelectorAll("#screenerTfGroup .tf-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          if (activeTf === btn.dataset.tf) return;
+          document.querySelectorAll("#screenerTfGroup .tf-btn").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          activeTf = btn.dataset.tf;
+          if (allItems.length > 0) runScan(false);
+        });
+      });
+
+      document.querySelectorAll(".tab").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          activeFilter = btn.dataset.filter;
           render();
+        });
+      });
+
+      autoSelect.addEventListener("change", () => setupAutoRefresh());
+      window.addEventListener("resize", () => allItems.forEach(item => drawCardChart(item)));
+
+      function getCandleLimit() {
+        return activeTf === "1m" ? 60 : 48;
+      }
+
+      function drawCardChart(item) {
+        const canvas = document.getElementById(`chart-${item.symbol}`);
+        if (!canvas || !item.klines || !item.klines.length) return;
+
+        const dpr = window.devicePixelRatio || 1;
+        const rect = canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+
+        canvas.width = Math.round(rect.width * dpr);
+        canvas.height = Math.round(rect.height * dpr);
+
+        const ctx = canvas.getContext("2d");
+        ctx.scale(dpr, dpr);
+
+        const w = rect.width;
+        const h = rect.height;
+        const axisW = 60;
+        const timeH = 18;
+        const padTop = 8;
+        const plotW = w - axisW;
+        const plotH = h - padTop - timeH;
+        const candleAreaW = plotW * 0.84;
+
+        ctx.fillStyle = "#080a0d";
+        ctx.fillRect(0, 0, w, h);
+
+        const recentLv = computeRecentLevels(item.klines, activeTf);
+
+        let hi = -Infinity, lo = Infinity, maxVol = 0;
+        for (const k of item.klines) {
+          if (k.h > hi) hi = k.h;
+          if (k.l < lo) lo = k.l;
+          if (k.v > maxVol) maxVol = k.v;
+        }
+        const span = hi - lo || 1e-8;
+        hi += span * 0.08;
+        lo -= span * 0.16;
+
+        const yOf = (p) => padTop + ((hi - p) / (hi - lo)) * plotH;
+        const inView = (p) => p && p >= lo && p <= hi;
+
+        ctx.strokeStyle = "#141921";
+        ctx.lineWidth = 1;
+        ctx.fillStyle = "#848e9c";
+        ctx.font = "10px -apple-system, BlinkMacSystemFont, sans-serif";
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+
+        const gridRows = 4;
+        for (let r = 0; r <= gridRows; r++) {
+          const y = Math.round(padTop + (plotH / gridRows) * r) + 0.5;
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(plotW, y);
+          ctx.stroke();
+
+          const pVal = hi - ((hi - lo) / gridRows) * r;
+          ctx.fillText(fmtPrice(pVal), w - 5, y);
+        }
+
+        const n = item.klines.length;
+        const step = candleAreaW / n;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        for (let c = 1; c <= 3; c++) {
+          const idx = Math.floor((n / 4) * c);
+          const x = Math.round(idx * step + step / 2) + 0.5;
+          ctx.beginPath();
+          ctx.moveTo(x, padTop);
+          ctx.lineTo(x, padTop + plotH);
+          ctx.stroke();
+          if (item.klines[idx]) {
+            ctx.fillStyle = "#848e9c";
+            ctx.fillText(fmtTime(item.klines[idx].t, activeTf), x, padTop + plotH + 4);
+          }
+        }
+
+        ctx.strokeStyle = "#1e242e";
+        ctx.beginPath();
+        ctx.moveTo(plotW + 0.5, 0);
+        ctx.lineTo(plotW + 0.5, padTop + plotH);
+        ctx.moveTo(0, padTop + plotH + 0.5);
+        ctx.lineTo(w, padTop + plotH + 0.5);
+        ctx.stroke();
+
+        ctx.save();
+        ctx.fillStyle = "rgba(255, 255, 255, 0.05)";
+        ctx.font = "700 36px -apple-system, BlinkMacSystemFont, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(item.symbol.replace("USDT", ""), plotW / 2, padTop + plotH / 2);
+        ctx.restore();
+
+        if (item.highWalls && item.highWalls.length) {
+          for (const wall of item.highWalls) {
+            if (!inView(wall.price)) continue;
+            const y = Math.round(yOf(wall.price));
+            const isBid = wall.side === "bid";
+            const beamW = Math.min(plotW * 0.42, 130);
+            const beamX = plotW - beamW;
+            const barCol = isBid ? "#0ecb81" : "#f6465d";
+            const glowCol = isBid ? "rgba(14, 203, 129, 0.14)" : "rgba(246, 70, 93, 0.14)";
+
+            ctx.fillStyle = glowCol;
+            ctx.fillRect(0, y - 2, plotW, 4);
+            ctx.fillStyle = barCol;
+            ctx.fillRect(beamX, y - 2, beamW, 4);
+
+            ctx.fillStyle = barCol;
+            ctx.font = "700 9.5px -apple-system, BlinkMacSystemFont, sans-serif";
+            ctx.textAlign = "right";
+            ctx.textBaseline = "middle";
+            ctx.fillText(fmtUsdShort(wall.usd), beamX - 5, y + 0.5);
+          }
+        }
+
+        const volMaxH = plotH * 0.22;
+        const barW = Math.max(1.5, step * 0.58);
+        for (let i = 0; i < n; i++) {
+          const k = item.klines[i];
+          if (!maxVol) break;
+          const vh = (k.v / maxVol) * volMaxH;
+          const x = i * step + (step - barW) / 2;
+          ctx.fillStyle = k.c >= k.o ? "rgba(38, 166, 154, 0.3)" : "rgba(239, 83, 80, 0.3)";
+          ctx.fillRect(x, padTop + plotH - vh, barW, vh);
+        }
+
+        const bodyW = Math.max(2, Math.floor(step * 0.65));
+        for (let i = 0; i < n; i++) {
+          const k = item.klines[i];
+          const xCenter = i * step + step / 2;
+          const col = k.c >= k.o ? "#26a69a" : "#ef5350";
+
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(Math.round(xCenter) + 0.5, yOf(k.h));
+          ctx.lineTo(Math.round(xCenter) + 0.5, yOf(k.l));
+          ctx.stroke();
+
+          ctx.fillStyle = col;
+          const yO = yOf(k.o), yC = yOf(k.c);
+          ctx.fillRect(Math.round(xCenter - bodyW / 2), Math.min(yO, yC), bodyW, Math.max(1.5, Math.abs(yC - yO)));
+        }
+
+        const levels = [];
+        if (inView(item.dMax)) levels.push({ p: item.dMax, lbl: "dmax", col: "#c2185b", dash: false, prio: 2, drawLine: true });
+        if (inView(item.dMin)) levels.push({ p: item.dMin, lbl: "dmin", col: "#d97706", dash: false, prio: 2, drawLine: true });
+        if (inView(recentLv.hi)) levels.push({ p: recentLv.hi, lbl: recentLv.lblH, col: "#1f8a70", dash: false, prio: 1, drawLine: true });
+        if (inView(recentLv.lo)) levels.push({ p: recentLv.lo, lbl: recentLv.lblL, col: "#b91c1c", dash: false, prio: 1, drawLine: true });
+
+        if (item.highWalls && item.highWalls.length) {
+          for (const wall of item.highWalls) {
+            if (inView(wall.price)) {
+              levels.push({ p: wall.price, lbl: "", col: wall.side === "bid" ? "#0ecb81" : "#f6465d", dash: false, prio: 2.5, drawLine: false });
+            }
+          }
+        }
+
+        const lastK = item.klines[item.klines.length - 1];
+        const liveCol = lastK && lastK.c >= lastK.o ? "#26a69a" : "#ef5350";
+        levels.push({ p: item.price, lbl: "", col: liveCol, dash: true, prio: 3, drawLine: true });
+
+        const usedY = [];
+        levels.sort((a, b) => b.prio - a.prio);
+
+        for (const lv of levels) {
+          const y = Math.max(padTop + 7, Math.min(padTop + plotH - 7, yOf(lv.p)));
+          const yLine = Math.round(y) + 0.5;
+
+          if (lv.drawLine) {
+            ctx.save();
+            ctx.strokeStyle = lv.col;
+            ctx.lineWidth = 1;
+            if (lv.dash) ctx.setLineDash([2, 2]);
+            ctx.beginPath();
+            ctx.moveTo(0, yLine);
+            ctx.lineTo(plotW, yLine);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          if (usedY.some(uy => Math.abs(uy - y) < 14)) continue;
+          usedY.push(y);
+
+          const boxH = 14;
+          const boxY = Math.round(y - boxH / 2);
+
+          if (lv.lbl) {
+            ctx.font = "700 9px -apple-system, BlinkMacSystemFont, sans-serif";
+            const lblW = ctx.measureText(lv.lbl).width + 8;
+            ctx.fillStyle = lv.col;
+            ctx.fillRect(plotW - lblW, boxY, lblW, boxH);
+            ctx.fillStyle = "#fff";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(lv.lbl, plotW - lblW / 2, y + 0.5);
+          }
+
+          ctx.fillStyle = lv.col;
+          ctx.fillRect(plotW + 1, boxY, axisW - 1, boxH);
+          ctx.fillStyle = "#fff";
+          ctx.font = "700 9.5px -apple-system, BlinkMacSystemFont, sans-serif";
+          ctx.textAlign = "right";
+          ctx.textBaseline = "middle";
+          ctx.fillText(fmtPrice(lv.p), w - 4, y + 0.5);
+        }
+      }
+
+      function setLiveBadge(connected, label) {
+        livePill.classList.toggle("on", connected);
+        liveText.textContent = label;
+      }
+
+      function closeWs() {
+        if (wsReconnectTimer) { clearTimeout(wsReconnectTimer); wsReconnectTimer = null; }
+        if (ws) { ws.onclose = ws.onerror = ws.onmessage = null; ws.close(); ws = null; }
+      }
+
+      function connectWs(symbols) {
+        closeWs();
+        currentWsSymbols = symbols;
+        if (!symbols.length) { setLiveBadge(false, "IDLE"); return; }
+
+        const streams = symbols.flatMap(s => {
+          const low = s.toLowerCase();
+          return [`${low}@ticker`, `${low}@kline_${activeTf}`];
+        }).join("/");
+
+        ws = new WebSocket(WS_MARKET_STREAM + streams);
+        ws.onopen = () => setLiveBadge(true, `LIVE ${activeTf.toUpperCase()}`);
+
+        ws.onmessage = (evt) => {
+          try {
+            const msg = JSON.parse(evt.data);
+            const d = msg.data || msg;
+            if (!d || !d.s) return;
+            const item = allItems.find(x => x.symbol === d.s);
+            if (!item) return;
+
+            if (d.e === "24hrTicker") {
+              const newPx = parseFloat(d.c);
+              const newChg = parseFloat(d.P);
+              const oldPx = item.price;
+              item.price = newPx;
+              item.chgPct = newChg;
+              item.dMax = parseFloat(d.h);
+              item.dMin = parseFloat(d.l);
+              if (item.dMin > 0) item.rangePct = ((item.dMax - item.dMin) / item.dMin) * 100;
+
+              const pxEl = document.getElementById(`px-${item.symbol}`);
+              if (pxEl) {
+                pxEl.textContent = "$" + fmtPrice(newPx);
+                if (newPx !== oldPx) {
+                  pxEl.classList.remove("flash-up", "flash-dn");
+                  void pxEl.offsetWidth;
+                  pxEl.classList.add(newPx > oldPx ? "flash-up" : "flash-dn");
+                }
+              }
+              const chgEl = document.getElementById(`chg-${item.symbol}`);
+              if (chgEl) {
+                chgEl.textContent = `${newChg >= 0 ? "+" : ""}${newChg.toFixed(2)}%`;
+                chgEl.className = `chg ${newChg >= 0 ? "pos" : "neg"}`;
+              }
+            }
+
+            if (d.e === "kline" && d.k) {
+              const k = d.k;
+              const candle = {
+                t: k.t, o: parseFloat(k.o), h: parseFloat(k.h),
+                l: parseFloat(k.l), c: parseFloat(k.c), v: parseFloat(k.v)
+              };
+              const limit = getCandleLimit();
+              if (!item.klines) item.klines = [];
+              const last = item.klines[item.klines.length - 1];
+              if (last && last.t === candle.t) item.klines[item.klines.length - 1] = candle;
+              else {
+                item.klines.push(candle);
+                if (item.klines.length > limit) item.klines.shift();
+              }
+              item.price = candle.c;
+              drawCardChart(item);
+            }
+          } catch (_) {}
+        };
+
+        ws.onerror = () => setLiveBadge(false, "WS ERR");
+        ws.onclose = () => {
+          setLiveBadge(false, "RECONNECT");
+          if (currentWsSymbols.length) wsReconnectTimer = setTimeout(() => connectWs(currentWsSymbols), 3000);
+        };
+      }
+
+      function setupAutoRefresh() {
+        if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+        if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
+        const sec = parseInt(autoSelect.value, 10) || 0;
+        if (sec <= 0 || allItems.length === 0) { updateTimestampLabel(); return; }
+
+        nextRefreshSec = sec;
+        updateTimestampLabel();
+        countdownTimer = setInterval(() => {
+          if (nextRefreshSec > 0) nextRefreshSec--;
+          updateTimestampLabel();
+        }, 1000);
+        autoTimer = setInterval(() => {
+          if (!isScanning && !document.hidden) runScan(true);
+          nextRefreshSec = sec;
+        }, sec * 1000);
+      }
+
+      function updateTimestampLabel() {
+        const sec = parseInt(autoSelect.value, 10) || 0;
+        if (!lastScanTimeStr) { lastUpdated.textContent = ""; return; }
+        lastUpdated.textContent = sec > 0 ? `• ${lastScanTimeStr} (${nextRefreshSec}s)` : `• ${lastScanTimeStr}`;
+      }
+
+      async function inspectPair(ticker, fundingMap, btcReturnsMap) {
+        const sym = ticker.symbol;
+        const price = parseFloat(ticker.lastPrice);
+        const limit = getCandleLimit();
+
+        const [oiRes, takerRes, depthRes, klineRes] = await Promise.allSettled([
+          fetchJson(`${FAPI}/futures/data/openInterestHist?symbol=${sym}&period=1h&limit=24`),
+          fetchJson(`${FAPI}/futures/data/takerlongshortRatio?symbol=${sym}&period=15m&limit=4`),
+          fetchJson(`${FAPI}/fapi/v1/depth?symbol=${sym}&limit=100`),
+          fetchJson(`${FAPI}/fapi/v1/klines?symbol=${sym}&interval=${activeTf}&limit=${limit}`)
+        ]);
+
+        let oiChange = null;
+        if (oiRes.status === "fulfilled" && Array.isArray(oiRes.value) && oiRes.value.length >= 2) {
+          const first = parseFloat(oiRes.value[0].sumOpenInterestValue);
+          const last = parseFloat(oiRes.value[oiRes.value.length - 1].sumOpenInterestValue);
+          if (first > 0) oiChange = ((last - first) / first) * 100;
+        }
+
+        let takerRatio = null;
+        if (takerRes.status === "fulfilled" && Array.isArray(takerRes.value) && takerRes.value.length > 0) {
+          takerRatio = takerRes.value.reduce((a, r) => a + parseFloat(r.buySellRatio), 0) / takerRes.value.length;
+        }
+
+        let bigBid = { price: 0, usd: 0, dist: 0, mult: 0 };
+        let bigAsk = { price: 0, usd: 0, dist: 0, mult: 0 };
+        let highWalls = [];
+        if (depthRes.status === "fulfilled" && depthRes.value.bids && depthRes.value.asks) {
+          const bidInfo = extractHighDensityWalls(depthRes.value.bids, "bid", price, 2);
+          const askInfo = extractHighDensityWalls(depthRes.value.asks, "ask", price, 2);
+          bigBid = bidInfo.biggest;
+          bigAsk = askInfo.biggest;
+          highWalls = [...bidInfo.walls, ...askInfo.walls];
+        }
+
+        let klines = [];
+        if (klineRes.status === "fulfilled" && Array.isArray(klineRes.value)) {
+          klines = klineRes.value.map(k => ({
+            t: k[0], o: parseFloat(k[1]), h: parseFloat(k[2]),
+            l: parseFloat(k[3]), c: parseFloat(k[4]), v: parseFloat(k[5])
+          }));
+        }
+
+        const btcCorr = calcBtcCorr(sym, klines, btcReturnsMap);
+
+        let volSpike = 1;
+        if (klines.length >= 10) {
+          const recentAvg = klines.slice(-3).reduce((s, k) => s + k.v, 0) / 3;
+          const baseAvg = klines.slice(0, -3).reduce((s, k) => s + k.v, 0) / (klines.length - 3);
+          if (baseAvg > 0) volSpike = recentAvg / baseAvg;
+        }
+
+        let recentMove = 0;
+        if (klines.length >= 4) {
+          const ref = klines[klines.length - 4].c;
+          if (ref > 0) recentMove = Math.abs(((price - ref) / ref) * 100);
+        }
+
+        const funding = fundingMap[sym] !== undefined ? fundingMap[sym] * 100 : null;
+        const dMax = parseFloat(ticker.highPrice);
+        const dMin = parseFloat(ticker.lowPrice);
+        const rangePct = dMin > 0 ? ((dMax - dMin) / dMin) * 100 : 0;
+        const chgPct = parseFloat(ticker.priceChangePercent);
+        const volUsd = parseFloat(ticker.quoteVolume);
+
+        let bullPts = 0, bearPts = 0;
+        if (takerRatio !== null) {
+          if (takerRatio >= 1.08) bullPts += 2;
+          else if (takerRatio <= 0.92) bearPts += 2;
+        }
+        if (funding !== null) {
+          if (funding <= -0.01) bullPts += 1;
+          else if (funding >= 0.03) bearPts += 1;
+        }
+        if (bigBid.usd > bigAsk.usd * 1.35) bullPts += 1;
+        if (bigAsk.usd > bigBid.usd * 1.35) bearPts += 1;
+
+        let bias = "neutral";
+        if (bullPts >= 2 && bullPts > bearPts) bias = "bull";
+        else if (bearPts >= 2 && bearPts > bullPts) bias = "bear";
+
+        let score = 0;
+        if (activeMode === "coil") {
+          score = Math.max(0, (12 - rangePct) * 6) + (oiChange && oiChange > 0 ? Math.min(oiChange * 2, 30) : 0);
+        } else if (activeMode === "surge") {
+          score = recentMove * 25 + rangePct;
+        } else if (activeMode === "volume") {
+          score = volSpike * 20 + Math.log10(volUsd);
+        } else if (activeMode === "trend") {
+          score = Math.abs(chgPct) * 5 + (takerRatio ? Math.abs(takerRatio - 1) * 20 : 0);
+        } else if (activeMode === "squeeze") {
+          score = (funding !== null ? Math.abs(funding) * 800 : 0) + (oiChange && oiChange > 0 ? oiChange * 2 : 0);
+        }
+
+        return {
+          symbol: sym, price, chgPct, rangePct, volUsd, funding,
+          oiChange, takerRatio, btcCorr, bigBid, bigAsk, highWalls, bias, score,
+          dMax, dMin, klines, volSpike, recentMove
+        };
+      }
+
+      async function runScan(silent = false) {
+        if (isScanning) return;
+        isScanning = true;
+        scanBtn.disabled = true;
+        scanBtn.textContent = "Scanning...";
+
+        if (!silent) {
+          statusText.textContent = `Scanning Binance Futures (${activeMode.toUpperCase()})...`;
+          resultsEl.innerHTML = `<div class="empty">Loading ${activeMode.toUpperCase()} setups...</div>`;
+        }
+
+        try {
+          const minVol = (parseFloat(document.getElementById("minVol").value) || 25) * 1e6;
+          const maxRange = parseFloat(document.getElementById("maxRange").value) || 6;
+          const topN = Math.min(30, Math.max(5, parseInt(document.getElementById("topN").value, 10) || 18));
+          const limit = getCandleLimit();
+
+          const [tickers, premiums, btcRaw] = await Promise.all([
+            fetchJson(`${FAPI}/fapi/v1/ticker/24hr`),
+            fetchJson(`${FAPI}/fapi/v1/premiumIndex`),
+            fetchJson(`${FAPI}/fapi/v1/klines?symbol=BTCUSDT&interval=${activeTf}&limit=${limit}`)
+          ]);
+
+          const btcReturnsMap = buildReturnsMap(btcRaw);
+          const fundingMap = {};
+          premiums.forEach(p => { fundingMap[p.symbol] = parseFloat(p.lastFundingRate); });
+
+          let pool = tickers
+            .filter(t => /^[A-Z0-9]+USDT$/.test(t.symbol))
+            .map(t => {
+              const h = parseFloat(t.highPrice), l = parseFloat(t.lowPrice);
+              return {
+                ...t,
+                _range: l > 0 ? ((h - l) / l) * 100 : 999,
+                _vol: parseFloat(t.quoteVolume),
+                _chg: Math.abs(parseFloat(t.priceChangePercent)),
+                _fund: Math.abs((fundingMap[t.symbol] || 0) * 100)
+              };
+            })
+            .filter(t => t._vol >= minVol && t._range > 0.1);
+
+          if (activeMode === "coil") {
+            pool = pool.filter(t => t._range <= maxRange).sort((a, b) => a._range - b._range);
+          } else if (activeMode === "surge") {
+            pool.sort((a, b) => b._range - a._range);
+          } else if (activeMode === "volume") {
+            pool.sort((a, b) => b._vol - a._vol);
+          } else if (activeMode === "trend") {
+            pool.sort((a, b) => b._chg - a._chg);
+          } else if (activeMode === "squeeze") {
+            pool.sort((a, b) => b._fund - a._fund);
+          }
+
+          const candidates = pool.slice(0, topN);
+          if (!candidates.length) {
+            allItems = [];
+            closeWs();
+            setLiveBadge(false, "IDLE");
+            statusText.textContent = "0 pairs matched. Adjust Min Vol or Max Range.";
+            render();
+            return;
+          }
+
+          const inspected = await Promise.all(candidates.map(c => inspectPair(c, fundingMap, btcReturnsMap)));
+          allItems = inspected.sort((a, b) => b.score - a.score);
+
+          lastScanTimeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+          statusText.textContent = `${allItems.length} ${activeMode.toUpperCase()} pairs (${activeTf}) • Tap any card for full screen`;
+          render();
+
+          connectWs(allItems.map(i => i.symbol));
+          if (!silent) setupAutoRefresh();
+        } catch (err) {
+          statusText.textContent = "API Error: " + err.message;
+          if (!silent) resultsEl.innerHTML = `<div class="empty">Error reaching Binance API (${err.message}).</div>`;
+        } finally {
+          isScanning = false;
+          scanBtn.disabled = false;
+          scanBtn.textContent = "Scan Now";
+        }
+      }
+
+      function render() {
+        const list = allItems.filter(item => {
+          if (activeFilter === "bull") return item.bias === "bull";
+          if (activeFilter === "bear") return item.bias === "bear";
+          if (activeFilter === "oi") return item.oiChange !== null && item.oiChange > 2;
+          return true;
+        });
+
+        if (!list.length) {
+          resultsEl.innerHTML = `<div class="empty">No pairs match this filter.</div>`;
           return;
         }
 
-        const inspected = await Promise.all(candidates.map(c => inspectPair(c, fundingMap, btcReturnsMap)));
-        allItems = inspected.sort((a, b) => b.score - a.score);
+        resultsEl.innerHTML = list.map(i => {
+          const badgeText = i.bias === "bull" ? "Bull" : i.bias === "bear" ? "Bear" : "Neutral";
+          const oiText = i.oiChange !== null ? `${i.oiChange >= 0 ? "+" : ""}${i.oiChange.toFixed(1)}%` : "N/A";
+          const oiCls = i.oiChange !== null ? (i.oiChange >= 0 ? "pos" : "neg") : "";
+          const tkrText = i.takerRatio !== null ? i.takerRatio.toFixed(2) : "N/A";
+          const tkrCls = i.takerRatio !== null ? (i.takerRatio >= 1.05 ? "pos" : i.takerRatio <= 0.95 ? "neg" : "") : "";
+          const fndText = i.funding !== null ? `${i.funding >= 0 ? "+" : ""}${i.funding.toFixed(3)}%` : "N/A";
+          const corrText = i.btcCorr !== null ? i.btcCorr.toFixed(2) : "N/A";
+          const corrCls = i.btcCorr === null ? "" : (i.btcCorr >= 0.7 ? "pos" : i.btcCorr <= -0.3 ? "neg" : Math.abs(i.btcCorr) < 0.3 ? "warn" : "");
+          const bidTag = i.bigBid.mult >= WALL_MULTIPLIER ? ` 🔥${i.bigBid.mult.toFixed(0)}x` : "";
+          const askTag = i.bigAsk.mult >= WALL_MULTIPLIER ? ` 🔥${i.bigAsk.mult.toFixed(0)}x` : "";
 
-        lastScanTimeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-        statusText.textContent = `${allItems.length} ${activeMode.toUpperCase()} pairs (${activeTf})`;
-        render();
-
-        connectWs(allItems.map(i => i.symbol));
-        if (!silent) setupAutoRefresh();
-      } catch (err) {
-        statusText.textContent = "API Error: " + err.message;
-        if (!silent) resultsEl.innerHTML = `<div class="empty">Error reaching Binance API (${err.message}).</div>`;
-      } finally {
-        isScanning = false;
-        scanBtn.disabled = false;
-        scanBtn.textContent = "Scan Now";
-      }
-    }
-
-    function render() {
-      const list = allItems.filter(item => {
-        if (activeFilter === "bull") return item.bias === "bull";
-        if (activeFilter === "bear") return item.bias === "bear";
-        if (activeFilter === "oi") return item.oiChange !== null && item.oiChange > 2;
-        return true;
-      });
-
-      if (!list.length) {
-        resultsEl.innerHTML = `<div class="empty">No pairs match this filter.</div>`;
-        return;
-      }
-
-      resultsEl.innerHTML = list.map(i => {
-        const badgeText = i.bias === "bull" ? "Bull" : i.bias === "bear" ? "Bear" : "Neutral";
-        const oiText = i.oiChange !== null ? `${i.oiChange >= 0 ? "+" : ""}${i.oiChange.toFixed(1)}%` : "N/A";
-        const oiCls = i.oiChange !== null ? (i.oiChange >= 0 ? "pos" : "neg") : "";
-        const tkrText = i.takerRatio !== null ? i.takerRatio.toFixed(2) : "N/A";
-        const tkrCls = i.takerRatio !== null ? (i.takerRatio >= 1.05 ? "pos" : i.takerRatio <= 0.95 ? "neg" : "") : "";
-        const fndText = i.funding !== null ? `${i.funding >= 0 ? "+" : ""}${i.funding.toFixed(3)}%` : "N/A";
-        const corrText = i.btcCorr !== null ? i.btcCorr.toFixed(2) : "N/A";
-        const corrCls = i.btcCorr === null ? "" : (i.btcCorr >= 0.7 ? "pos" : i.btcCorr <= -0.3 ? "neg" : Math.abs(i.btcCorr) < 0.3 ? "warn" : "");
-        const bidTag = i.bigBid.mult >= WALL_MULTIPLIER ? ` 🔥${i.bigBid.mult.toFixed(0)}x` : "";
-        const askTag = i.bigAsk.mult >= WALL_MULTIPLIER ? ` 🔥${i.bigAsk.mult.toFixed(0)}x` : "";
-
-        return `
-          <article class="card">
-            <div class="c-row1">
-              <div class="c-left">
-                <span class="sym">${i.symbol.replace("USDT", "")}</span>
-                <span id="px-${i.symbol}" class="live-px">$${fmtPrice(i.price)}</span>
-                <span id="chg-${i.symbol}" class="chg ${i.chgPct >= 0 ? "pos" : "neg"}">${i.chgPct >= 0 ? "+" : ""}${i.chgPct.toFixed(2)}%</span>
+          return `
+            <article class="card" onclick="window.open('?symbol=${i.symbol}&tf=${activeTf}', '_blank')">
+              <div class="c-row1">
+                <div class="c-left">
+                  <span class="sym">${i.symbol.replace("USDT", "")}</span>
+                  <span class="open-ico">↗</span>
+                  <span id="px-${i.symbol}" class="live-px">$${fmtPrice(i.price)}</span>
+                  <span id="chg-${i.symbol}" class="chg ${i.chgPct >= 0 ? "pos" : "neg"}">${i.chgPct >= 0 ? "+" : ""}${i.chgPct.toFixed(2)}%</span>
+                </div>
+                <div class="c-right">
+                  <span class="corr-pill ${corrCls}">BTC ${corrText}</span>
+                  <span class="badge ${i.bias}">${badgeText}</span>
+                </div>
               </div>
-              <span class="badge ${i.bias}">${badgeText}</span>
-            </div>
 
-            <div class="c-strip">
-              <span>Rng <b>${i.rangePct.toFixed(1)}%</b></span>
-              <span>OI <b class="${oiCls}">${oiText}</b></span>
-              <span>Tkr <b class="${tkrCls}">${tkrText}</b></span>
-              <span>BTC <b class="${corrCls}">${corrText}</b></span>
-              <span>Fnd <b>${fndText}</b></span>
-              <span>Vol <b>${fmtUsd(i.volUsd)}</b></span>
-              ${activeMode === "volume" ? `<span>Spk <b class="pos">${i.volSpike.toFixed(1)}x</b></span>` : ""}
-            </div>
+              <div class="c-strip">
+                <span>Rng <b>${i.rangePct.toFixed(1)}%</b></span>
+                <span>OI <b class="${oiCls}">${oiText}</b></span>
+                <span>Tkr <b class="${tkrCls}">${tkrText}</b></span>
+                <span>Fnd <b>${fndText}</b></span>
+                <span>Vol <b>${fmtUsd(i.volUsd)}</b></span>
+                ${activeMode === "volume" ? `<span>Spk <b class="pos">${i.volSpike.toFixed(1)}x</b></span>` : ""}
+              </div>
 
-            <div class="c-walls">
-              <span class="pos">Bid ${fmtUsd(i.bigBid.usd)} (${i.bigBid.dist.toFixed(2)}%)${bidTag}</span>
-              <span class="neg">Ask ${fmtUsd(i.bigAsk.usd)} (+${i.bigAsk.dist.toFixed(2)}%)${askTag}</span>
-            </div>
+              <div class="c-walls">
+                <span class="pos">Bid ${fmtUsd(i.bigBid.usd)} (${i.bigBid.dist.toFixed(2)}%)${bidTag}</span>
+                <span class="neg">Ask ${fmtUsd(i.bigAsk.usd)} (+${i.bigAsk.dist.toFixed(2)}%)${askTag}</span>
+              </div>
 
-            <div class="chart-box">
-              <canvas id="chart-${i.symbol}" class="chart-canvas"></canvas>
-            </div>
-          </article>
-        `;
-      }).join("");
+              <div class="chart-box">
+                <canvas id="chart-${i.symbol}" class="chart-canvas"></canvas>
+              </div>
+            </article>
+          `;
+        }).join("");
 
-      requestAnimationFrame(() => list.forEach(item => drawChart(item)));
+        requestAnimationFrame(() => list.forEach(item => drawCardChart(item)));
+      }
+
+      scanBtn.addEventListener("click", () => runScan(false));
     }
-
-    scanBtn.addEventListener("click", () => runScan(false));
   </script>
 </body>
 </html>
