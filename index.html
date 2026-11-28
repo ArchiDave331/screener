@@ -12,14 +12,12 @@
       --border: #232a35;
       --text: #eaecef;
       --muted: #848e9c;
-      --green: #0ecb81;
-      --green-bg: rgba(14, 203, 129, 0.14);
-      --red: #f6465d;
-      --red-bg: rgba(246, 70, 93, 0.14);
+      --green: #26a69a;
+      --green-bg: rgba(38, 166, 154, 0.15);
+      --red: #ef5350;
+      --red-bg: rgba(239, 83, 80, 0.15);
       --yellow: #f0b90b;
       --yellow-bg: rgba(240, 185, 11, 0.14);
-      --cyan: #38bdf8;
-      --orange: #fb923c;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -28,7 +26,7 @@
       background: var(--bg);
       color: var(--text);
       padding: 14px 12px 48px;
-      max-width: 1120px;
+      max-width: 1180px;
       margin: 0 auto;
     }
 
@@ -58,43 +56,24 @@
     .live-pill.on {
       background: var(--green-bg);
       color: var(--green);
-      border-color: rgba(14, 203, 129, 0.4);
+      border-color: rgba(38, 166, 154, 0.45);
     }
     .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
     .live-pill.on .dot { animation: pulse 1.6s infinite; }
     @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
-
-    .header-actions { display: flex; align-items: center; gap: 8px; }
 
     .btn {
       background: var(--yellow);
       color: #0b0e11;
       border: none;
       border-radius: 10px;
-      padding: 9px 15px;
+      padding: 9px 16px;
       font-weight: 700;
       font-size: 0.86rem;
       cursor: pointer;
       white-space: nowrap;
     }
     .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-
-    .btn-ghost {
-      background: var(--card);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px 12px;
-      font-weight: 600;
-      font-size: 0.8rem;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .btn-ghost.active {
-      background: var(--green-bg);
-      color: var(--green);
-      border-color: rgba(14, 203, 129, 0.45);
-    }
 
     .controls {
       display: grid;
@@ -121,15 +100,7 @@
       font-weight: 600;
     }
 
-    .tabs-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-    .tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+    .tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; margin-bottom: 12px; }
     .tab {
       background: var(--card);
       color: var(--muted);
@@ -157,15 +128,15 @@
       gap: 6px;
     }
 
-    .grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
-    @media (min-width: 720px) { .grid { grid-template-columns: repeat(2, 1fr); } }
-    @media (min-width: 1020px) { .grid { grid-template-columns: repeat(3, 1fr); } }
+    .grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 760px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 1120px) { .grid { grid-template-columns: repeat(3, 1fr); } }
 
     .card {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 13px;
+      padding: 12px;
       display: flex;
       flex-direction: column;
       gap: 9px;
@@ -177,13 +148,13 @@
       gap: 8px;
     }
     .sym { font-size: 1.05rem; font-weight: 700; }
-    .price { font-size: 0.84rem; color: var(--muted); margin-top: 2px; }
+    .price { font-size: 0.83rem; color: var(--muted); margin-top: 2px; }
     .live-px { color: var(--text); font-weight: 600; transition: color 0.25s; }
     .flash-up { color: var(--green) !important; }
     .flash-dn { color: var(--red) !important; }
 
     .badge {
-      font-size: 0.7rem;
+      font-size: 0.68rem;
       font-weight: 700;
       padding: 4px 8px;
       border-radius: 8px;
@@ -194,49 +165,33 @@
     .bear { background: var(--red-bg); color: var(--red); }
     .neutral { background: var(--yellow-bg); color: var(--yellow); }
 
-    .metrics { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
-    .m { background: var(--bg); border-radius: 8px; padding: 7px 9px; }
-    .m-label { font-size: 0.68rem; color: var(--muted); }
-    .m-val { font-size: 0.86rem; font-weight: 700; margin-top: 2px; }
+    .metrics { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+    .m { background: var(--bg); border-radius: 8px; padding: 6px 8px; }
+    .m-label { font-size: 0.67rem; color: var(--muted); }
+    .m-val { font-size: 0.84rem; font-weight: 700; margin-top: 2px; }
     .pos { color: var(--green); }
     .neg { color: var(--red); }
 
     .walls {
       background: var(--bg);
       border-radius: 8px;
-      padding: 7px 9px;
-      font-size: 0.75rem;
+      padding: 6px 8px;
+      font-size: 0.74rem;
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 3px;
     }
     .wall-row { display: flex; justify-content: space-between; gap: 6px; }
 
     .chart-box {
-      background: var(--bg);
-      border: 1px solid var(--border);
+      background: #080a0d;
+      border: 1px solid #1c222b;
       border-radius: 10px;
-      padding: 8px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
+      overflow: hidden;
     }
-    .chart-legend {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 4px 8px;
-      font-size: 0.68rem;
-      color: var(--muted);
-    }
-    .leg-item { display: flex; justify-content: space-between; gap: 4px; }
-    .c-dmax { color: var(--cyan); font-weight: 600; }
-    .c-dmin { color: var(--orange); font-weight: 600; }
-    .c-30max { color: var(--green); font-weight: 600; }
-    .c-30min { color: var(--red); font-weight: 600; }
-
     .chart-canvas {
       width: 100%;
-      height: 120px;
+      height: 185px;
       display: block;
     }
 
@@ -260,10 +215,7 @@
       </h1>
       <div class="sub">Sideways compression • OI buildup • Liquidity walls • Live 5m Chart</div>
     </div>
-    <div class="header-actions">
-      <button id="cryptoBtn" class="btn-ghost active" title="Hide stocks, gold, oil & forex">Crypto Only: ON</button>
-      <button id="scanBtn" class="btn">Scan Now</button>
-    </div>
+    <button id="scanBtn" class="btn">Scan Now</button>
   </header>
 
   <section class="controls">
@@ -289,13 +241,11 @@
     </div>
   </section>
 
-  <div class="tabs-row">
-    <div class="tabs">
-      <button class="tab active" data-filter="all">All Coiled</button>
-      <button class="tab" data-filter="bull">Bull Bias</button>
-      <button class="tab" data-filter="bear">Bear Bias</button>
-      <button class="tab" data-filter="oi">Rising OI (+)</button>
-    </div>
+  <div class="tabs">
+    <button class="tab active" data-filter="all">All Coiled</button>
+    <button class="tab" data-filter="bull">Bull Bias</button>
+    <button class="tab" data-filter="bear">Bear Bias</button>
+    <button class="tab" data-filter="oi">Rising OI (+)</button>
   </div>
 
   <div class="status">
@@ -310,18 +260,10 @@
   <script>
     const FAPI = "https://fapi.binance.com";
     const WS_MARKET_STREAM = "wss://fstream.binance.com/market/stream?streams=";
-
-    const NON_CRYPTO = new Set([
-      "SPY", "QQQ", "DIA", "IWM", "SPX", "NDX", "DJI",
-      "AAPL", "GOOGL", "GOOG", "MSFT", "AMZN", "NVDA", "TSLA", "META", "NFLX",
-      "AMD", "INTC", "PLTR", "COIN", "MSTR", "BABA", "HOOD", "ORCL", "CRM",
-      "XAU", "XAG", "PAXG", "XAUT", "BZ", "CL", "WTI", "NG", "USOIL", "UKOIL", "COPPER",
-      "EUR", "GBP", "JPY", "AUD", "CAD", "CHF", "NZD", "USDC", "FDUSD", "TUSD", "USDP", "DAI", "BUSD"
-    ]);
+    const KLINE_LIMIT = 72; // 72 x 5m = 6 hours
 
     let allItems = [];
     let activeFilter = "all";
-    let cryptoOnly = true;
     let isScanning = false;
 
     let ws = null;
@@ -334,7 +276,6 @@
     let lastScanTimeStr = "";
 
     const scanBtn = document.getElementById("scanBtn");
-    const cryptoBtn = document.getElementById("cryptoBtn");
     const autoSelect = document.getElementById("autoInterval");
     const statusText = document.getElementById("statusText");
     const lastUpdated = document.getElementById("lastUpdated");
@@ -349,13 +290,6 @@
         activeFilter = btn.dataset.filter;
         render();
       });
-    });
-
-    cryptoBtn.addEventListener("click", () => {
-      cryptoOnly = !cryptoOnly;
-      cryptoBtn.classList.toggle("active", cryptoOnly);
-      cryptoBtn.textContent = cryptoOnly ? "Crypto Only: ON" : "Crypto Only: OFF";
-      if (allItems.length > 0) runScan();
     });
 
     autoSelect.addEventListener("change", () => setupAutoRefresh());
@@ -374,13 +308,19 @@
     const fmtPrice = (p) => {
       if (!p || isNaN(p)) return "0";
       if (p >= 1000) return p.toFixed(1);
+      if (p >= 100) return p.toFixed(2);
       if (p >= 1) return p.toFixed(4);
-      return p.toFixed(6);
+      return p.toFixed(5);
+    };
+
+    const fmtTime = (ms) => {
+      const d = new Date(ms);
+      return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
     };
 
     function compute30mLevels(klines) {
       if (!klines || !klines.length) return { max30m: 0, min30m: 0 };
-      const recent = klines.slice(-6); // 6 x 5m = 30 minutes
+      const recent = klines.slice(-6); // 6 x 5m = 30m
       let max30m = -Infinity, min30m = Infinity;
       for (const k of recent) {
         if (k.h > max30m) max30m = k.h;
@@ -405,77 +345,118 @@
 
       const w = rect.width;
       const h = rect.height;
-      const padTop = 8, padBot = 8, padLeft = 2, padRight = 2;
-      const plotW = w - padLeft - padRight;
-      const plotH = h - padTop - padBot;
+      const axisW = 62;
+      const timeH = 18;
+      const padTop = 8;
+      const plotW = w - axisW;
+      const plotH = h - padTop - timeH;
 
-      ctx.clearRect(0, 0, w, h);
+      // Background
+      ctx.fillStyle = "#080a0d";
+      ctx.fillRect(0, 0, w, h);
 
       const { max30m, min30m } = compute30mLevels(item.klines);
       item.max30m = max30m;
       item.min30m = min30m;
 
-      // Update legend labels live
-      const dmaxEl = document.getElementById(`dmax-${item.symbol}`);
-      const dminEl = document.getElementById(`dmin-${item.symbol}`);
-      const m30maxEl = document.getElementById(`m30max-${item.symbol}`);
-      const m30minEl = document.getElementById(`m30min-${item.symbol}`);
-      if (dmaxEl) dmaxEl.textContent = "$" + fmtPrice(item.dMax);
-      if (dminEl) dminEl.textContent = "$" + fmtPrice(item.dMin);
-      if (m30maxEl) m30maxEl.textContent = "$" + fmtPrice(max30m);
-      if (m30minEl) m30minEl.textContent = "$" + fmtPrice(min30m);
-
-      // Compute Y-axis bounds including D-Max, D-Min, and all 5m candles
+      // Y-axis bounds (include D-Max, D-Min, and all 5m candles)
       let hi = Math.max(item.dMax, max30m);
       let lo = Math.min(item.dMin, min30m);
+      let maxVol = 0;
       for (const k of item.klines) {
         if (k.h > hi) hi = k.h;
         if (k.l < lo) lo = k.l;
+        if (k.v > maxVol) maxVol = k.v;
       }
       const span = hi - lo || 1e-8;
-      hi += span * 0.06;
-      lo -= span * 0.06;
+      hi += span * 0.08;
+      lo -= span * 0.14; // extra room at bottom for volume histogram
 
       const yOf = (p) => padTop + ((hi - p) / (hi - lo)) * plotH;
 
-      // Helper for horizontal reference lines
-      const drawLine = (price, color, dashed) => {
-        if (!price) return;
-        const y = Math.round(yOf(price)) + 0.5;
-        ctx.save();
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 1;
-        if (dashed) ctx.setLineDash([4, 3]);
+      // Subtle Grid Lines & Right Axis Price Ticks
+      ctx.strokeStyle = "#151a22";
+      ctx.lineWidth = 1;
+      ctx.fillStyle = "#848e9c";
+      ctx.font = "10px -apple-system, BlinkMacSystemFont, sans-serif";
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+
+      const gridRows = 4;
+      for (let r = 0; r <= gridRows; r++) {
+        const y = Math.round(padTop + (plotH / gridRows) * r) + 0.5;
         ctx.beginPath();
-        ctx.moveTo(padLeft, y);
-        ctx.lineTo(w - padRight, y);
+        ctx.moveTo(0, y);
+        ctx.lineTo(plotW, y);
         ctx.stroke();
-        ctx.restore();
-      };
 
-      // Draw D-Max / D-Min (dashed) and 30m Max / Min (solid)
-      drawLine(item.dMax, "rgba(56, 189, 248, 0.75)", true);
-      drawLine(item.dMin, "rgba(251, 146, 60, 0.75)", true);
-      drawLine(max30m, "rgba(14, 203, 129, 0.7)", false);
-      drawLine(min30m, "rgba(246, 70, 93, 0.7)", false);
+        const pVal = hi - ((hi - lo) / gridRows) * r;
+        ctx.fillText(fmtPrice(pVal), w - 5, y);
+      }
 
-      // Draw 5m candlesticks
+      // Vertical Grid Lines & Bottom Time Axis
       const n = item.klines.length;
       const step = plotW / n;
-      const bodyW = Math.max(2, Math.floor(step * 0.62));
+      const timeSteps = 4;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      for (let c = 1; c < timeSteps; c++) {
+        const idx = Math.floor((n / timeSteps) * c);
+        const x = Math.round(idx * step + step / 2) + 0.5;
+        ctx.beginPath();
+        ctx.moveTo(x, padTop);
+        ctx.lineTo(x, padTop + plotH);
+        ctx.stroke();
 
+        if (item.klines[idx]) {
+          ctx.fillStyle = "#848e9c";
+          ctx.fillText(fmtTime(item.klines[idx].t), x, padTop + plotH + 4);
+        }
+      }
+
+      // Separator lines for axes
+      ctx.strokeStyle = "#1e242e";
+      ctx.beginPath();
+      ctx.moveTo(plotW + 0.5, 0);
+      ctx.lineTo(plotW + 0.5, padTop + plotH);
+      ctx.moveTo(0, padTop + plotH + 0.5);
+      ctx.lineTo(w, padTop + plotH + 0.5);
+      ctx.stroke();
+
+      // Faint Centered Watermark (like BTW in reference)
+      ctx.save();
+      ctx.fillStyle = "rgba(255, 255, 255, 0.055)";
+      ctx.font = "700 34px -apple-system, BlinkMacSystemFont, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(item.symbol.replace("USDT", ""), plotW / 2, padTop + plotH / 2);
+      ctx.restore();
+
+      // Volume Histogram at bottom
+      const volMaxH = plotH * 0.24;
+      const barW = Math.max(1.2, step * 0.55);
       for (let i = 0; i < n; i++) {
         const k = item.klines[i];
-        const xCenter = padLeft + i * step + step / 2;
+        if (!maxVol) break;
+        const vh = (k.v / maxVol) * volMaxH;
+        const x = i * step + (step - barW) / 2;
+        ctx.fillStyle = k.c >= k.o ? "rgba(38, 166, 154, 0.32)" : "rgba(239, 83, 80, 0.32)";
+        ctx.fillRect(x, padTop + plotH - vh, barW, vh);
+      }
+
+      // Candlesticks
+      const bodyW = Math.max(1.5, Math.floor(step * 0.62));
+      for (let i = 0; i < n; i++) {
+        const k = item.klines[i];
+        const xCenter = i * step + step / 2;
         const isUp = k.c >= k.o;
-        const col = isUp ? "#0ecb81" : "#f6465d";
+        const col = isUp ? "#26a69a" : "#ef5350";
 
         const yH = yOf(k.h);
         const yL = yOf(k.l);
         const yO = yOf(k.o);
         const yC = yOf(k.c);
 
-        // Wick
         ctx.strokeStyle = col;
         ctx.lineWidth = 1;
         ctx.beginPath();
@@ -483,12 +464,63 @@
         ctx.lineTo(Math.round(xCenter) + 0.5, yL);
         ctx.stroke();
 
-        // Body
         ctx.fillStyle = col;
         const top = Math.min(yO, yC);
-        const bodyH = Math.max(1.5, Math.abs(yC - yO));
+        const bodyH = Math.max(1.2, Math.abs(yC - yO));
         ctx.fillRect(Math.round(xCenter - bodyW / 2), top, bodyW, bodyH);
       }
+
+      // Helper to draw horizontal level + right-side tag pill
+      const drawLevelTag = (price, label, color, dashed = false) => {
+        if (!price) return;
+        const y = Math.max(padTop + 6, Math.min(padTop + plotH - 6, yOf(price)));
+        const yLine = Math.round(y) + 0.5;
+
+        // Horizontal line across chart
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1;
+        if (dashed) ctx.setLineDash([2, 2]);
+        ctx.beginPath();
+        ctx.moveTo(0, yLine);
+        ctx.lineTo(plotW, yLine);
+        ctx.stroke();
+        ctx.restore();
+
+        // Tag box on right price axis
+        const boxH = 14;
+        const boxY = Math.round(y - boxH / 2);
+
+        if (label) {
+          ctx.font = "700 9px -apple-system, BlinkMacSystemFont, sans-serif";
+          const lblW = ctx.measureText(label).width + 8;
+          ctx.fillStyle = color;
+          ctx.fillRect(plotW - lblW, boxY, lblW, boxH);
+          ctx.fillStyle = "#ffffff";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(label, plotW - lblW / 2, y + 0.5);
+        }
+
+        // Price pill on right axis
+        ctx.fillStyle = color;
+        ctx.fillRect(plotW + 1, boxY, axisW - 1, boxH);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "700 9.5px -apple-system, BlinkMacSystemFont, sans-serif";
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        ctx.fillText(fmtPrice(price), w - 4, y + 0.5);
+      };
+
+      // Draw levels: dmax, dmin, 30mH, 30mL, and live current price on top
+      drawLevelTag(item.dMax, "dmax", "#c2185b", false);
+      drawLevelTag(item.dMin, "dmin", "#d97706", false);
+      drawLevelTag(max30m, "30mH", "#1f8a70", false);
+      drawLevelTag(min30m, "30mL", "#b91c1c", false);
+
+      const lastK = item.klines[item.klines.length - 1];
+      const liveCol = lastK && lastK.c >= lastK.o ? "#26a69a" : "#ef5350";
+      drawLevelTag(item.price, "", liveCol, true);
     }
 
     function setLiveBadge(connected, label) {
@@ -515,7 +547,6 @@
         return;
       }
 
-      // Subscribe to both 24h ticker (D-Max/D-Min/price) and 5m klines
       const streams = symbols.flatMap(s => {
         const low = s.toLowerCase();
         return [`${low}@ticker`, `${low}@kline_5m`];
@@ -533,352 +564,3 @@
           const sym = d.s;
           const item = allItems.find(x => x.symbol === sym);
           if (!item) return;
-
-          // Handle 24h ticker update
-          if (d.e === "24hrTicker") {
-            const newPx = parseFloat(d.c);
-            const newChg = parseFloat(d.P);
-            const newHigh = parseFloat(d.h);
-            const newLow = parseFloat(d.l);
-            const newRange = newLow > 0 ? ((newHigh - newLow) / newLow) * 100 : null;
-
-            const oldPx = item.price;
-            item.price = newPx;
-            item.chgPct = newChg;
-            item.dMax = newHigh;
-            item.dMin = newLow;
-            if (newRange !== null) item.rangePct = newRange;
-
-            const pxEl = document.getElementById(`px-${sym}`);
-            if (pxEl) {
-              pxEl.textContent = "$" + fmtPrice(newPx);
-              if (newPx !== oldPx) {
-                pxEl.classList.remove("flash-up", "flash-dn");
-                void pxEl.offsetWidth;
-                pxEl.classList.add(newPx > oldPx ? "flash-up" : "flash-dn");
-              }
-            }
-
-            const chgEl = document.getElementById(`chg-${sym}`);
-            if (chgEl) {
-              chgEl.textContent = `${newChg >= 0 ? "+" : ""}${newChg.toFixed(2)}%`;
-              chgEl.className = newChg >= 0 ? "pos" : "neg";
-            }
-
-            const rngEl = document.getElementById(`rng-${sym}`);
-            if (rngEl && newRange !== null) rngEl.textContent = `${newRange.toFixed(2)}%`;
-          }
-
-          // Handle live 5m kline update
-          if (d.e === "kline" && d.k) {
-            const k = d.k;
-            const candle = {
-              t: k.t,
-              o: parseFloat(k.o),
-              h: parseFloat(k.h),
-              l: parseFloat(k.l),
-              c: parseFloat(k.c)
-            };
-            if (!item.klines) item.klines = [];
-            const last = item.klines[item.klines.length - 1];
-            if (last && last.t === candle.t) {
-              item.klines[item.klines.length - 1] = candle;
-            } else {
-              item.klines.push(candle);
-              if (item.klines.length > 36) item.klines.shift();
-            }
-            drawChart(item);
-          }
-        } catch (_) {}
-      };
-
-      ws.onerror = () => setLiveBadge(false, "WS ERR");
-      ws.onclose = () => {
-        setLiveBadge(false, "RECONNECT");
-        if (currentWsSymbols.length) {
-          wsReconnectTimer = setTimeout(() => connectWs(currentWsSymbols), 3000);
-        }
-      };
-    }
-
-    function setupAutoRefresh() {
-      if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
-      if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
-
-      const sec = parseInt(autoSelect.value, 10) || 0;
-      if (sec <= 0 || allItems.length === 0) {
-        updateTimestampLabel();
-        return;
-      }
-
-      nextRefreshSec = sec;
-      updateTimestampLabel();
-
-      countdownTimer = setInterval(() => {
-        if (nextRefreshSec > 0) nextRefreshSec--;
-        updateTimestampLabel();
-      }, 1000);
-
-      autoTimer = setInterval(() => {
-        if (!isScanning && !document.hidden) runScan(true);
-        nextRefreshSec = sec;
-      }, sec * 1000);
-    }
-
-    function updateTimestampLabel() {
-      const sec = parseInt(autoSelect.value, 10) || 0;
-      if (!lastScanTimeStr) { lastUpdated.textContent = ""; return; }
-      lastUpdated.textContent = sec > 0
-        ? `Updated ${lastScanTimeStr} • Next scan in ${nextRefreshSec}s`
-        : `Updated ${lastScanTimeStr}`;
-    }
-
-    async function fetchJson(url) {
-      const res = await fetch(url);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return res.json();
-    }
-
-    async function inspectPair(ticker, fundingMap) {
-      const sym = ticker.symbol;
-      const price = parseFloat(ticker.lastPrice);
-
-      const [oiRes, takerRes, depthRes, klineRes] = await Promise.allSettled([
-        fetchJson(`${FAPI}/futures/data/openInterestHist?symbol=${sym}&period=1h&limit=24`),
-        fetchJson(`${FAPI}/futures/data/takerlongshortRatio?symbol=${sym}&period=15m&limit=4`),
-        fetchJson(`${FAPI}/fapi/v1/depth?symbol=${sym}&limit=50`),
-        fetchJson(`${FAPI}/fapi/v1/klines?symbol=${sym}&interval=5m&limit=36`)
-      ]);
-
-      let oiChange = null;
-      if (oiRes.status === "fulfilled" && Array.isArray(oiRes.value) && oiRes.value.length >= 2) {
-        const first = parseFloat(oiRes.value[0].sumOpenInterestValue);
-        const last = parseFloat(oiRes.value[oiRes.value.length - 1].sumOpenInterestValue);
-        if (first > 0) oiChange = ((last - first) / first) * 100;
-      }
-
-      let takerRatio = null;
-      if (takerRes.status === "fulfilled" && Array.isArray(takerRes.value) && takerRes.value.length > 0) {
-        const sum = takerRes.value.reduce((acc, r) => acc + parseFloat(r.buySellRatio), 0);
-        takerRatio = sum / takerRes.value.length;
-      }
-
-      let bigBid = { price: 0, usd: 0, dist: 0 };
-      let bigAsk = { price: 0, usd: 0, dist: 0 };
-      if (depthRes.status === "fulfilled" && depthRes.value.bids && depthRes.value.asks) {
-        for (const [pStr, qStr] of depthRes.value.bids) {
-          const p = parseFloat(pStr), usd = p * parseFloat(qStr);
-          if (usd > bigBid.usd) bigBid = { price: p, usd, dist: ((p - price) / price) * 100 };
-        }
-        for (const [pStr, qStr] of depthRes.value.asks) {
-          const p = parseFloat(pStr), usd = p * parseFloat(qStr);
-          if (usd > bigAsk.usd) bigAsk = { price: p, usd, dist: ((p - price) / price) * 100 };
-        }
-      }
-
-      let klines = [];
-      if (klineRes.status === "fulfilled" && Array.isArray(klineRes.value)) {
-        klines = klineRes.value.map(k => ({
-          t: k[0],
-          o: parseFloat(k[1]),
-          h: parseFloat(k[2]),
-          l: parseFloat(k[3]),
-          c: parseFloat(k[4])
-        }));
-      }
-
-      const funding = fundingMap[sym] !== undefined ? fundingMap[sym] * 100 : null;
-      const dMax = parseFloat(ticker.highPrice);
-      const dMin = parseFloat(ticker.lowPrice);
-      const rangePct = dMin > 0 ? ((dMax - dMin) / dMin) * 100 : 0;
-      const chgPct = parseFloat(ticker.priceChangePercent);
-      const volUsd = parseFloat(ticker.quoteVolume);
-      const { max30m, min30m } = compute30mLevels(klines);
-
-      let bullPts = 0, bearPts = 0;
-      if (takerRatio !== null) {
-        if (takerRatio >= 1.08) bullPts += 2;
-        else if (takerRatio <= 0.92) bearPts += 2;
-      }
-      if (funding !== null) {
-        if (funding <= -0.01) bullPts += 1;
-        else if (funding >= 0.03) bearPts += 1;
-      }
-      if (bigBid.usd > bigAsk.usd * 1.35) bullPts += 1;
-      if (bigAsk.usd > bigBid.usd * 1.35) bearPts += 1;
-
-      let bias = "neutral";
-      if (bullPts >= 2 && bullPts > bearPts) bias = "bull";
-      else if (bearPts >= 2 && bearPts > bullPts) bias = "bear";
-
-      const coilScore = Math.max(0, (12 - rangePct) * 6) + (oiChange && oiChange > 0 ? Math.min(oiChange * 2, 30) : 0);
-
-      return {
-        symbol: sym, price, chgPct, rangePct, volUsd, funding,
-        oiChange, takerRatio, bigBid, bigAsk, bias, coilScore,
-        dMax, dMin, max30m, min30m, klines
-      };
-    }
-
-    async function runScan(silent = false) {
-      if (isScanning) return;
-      isScanning = true;
-      scanBtn.disabled = true;
-      scanBtn.textContent = "Scanning...";
-
-      if (!silent) {
-        statusText.textContent = "Fetching Binance USD-M Futures tickers & funding...";
-        resultsEl.innerHTML = `<div class="empty">Scanning Binance Futures...</div>`;
-      } else {
-        statusText.textContent = "Auto-refreshing OI, Taker Delta, Order Book & 5m charts...";
-      }
-
-      try {
-        const minVol = (parseFloat(document.getElementById("minVol").value) || 25) * 1e6;
-        const maxRange = parseFloat(document.getElementById("maxRange").value) || 6;
-        const topN = Math.min(35, Math.max(5, parseInt(document.getElementById("topN").value, 10) || 18));
-
-        const [tickers, premiums] = await Promise.all([
-          fetchJson(`${FAPI}/fapi/v1/ticker/24hr`),
-          fetchJson(`${FAPI}/fapi/v1/premiumIndex`)
-        ]);
-
-        const fundingMap = {};
-        premiums.forEach(p => { fundingMap[p.symbol] = parseFloat(p.lastFundingRate); });
-
-        const candidates = tickers
-          .filter(t => {
-            if (!t.symbol.endsWith("USDT") || t.symbol.includes("_")) return false;
-            if (cryptoOnly) {
-              const base = t.symbol.slice(0, -4);
-              if (NON_CRYPTO.has(base)) return false;
-            }
-            return true;
-          })
-          .map(t => {
-            const high = parseFloat(t.highPrice);
-            const low = parseFloat(t.lowPrice);
-            const rangePct = low > 0 ? ((high - low) / low) * 100 : 999;
-            return { ...t, _rangePct: rangePct, _vol: parseFloat(t.quoteVolume) };
-          })
-          .filter(t => t._vol >= minVol && t._rangePct <= maxRange && t._rangePct > 0.1)
-          .sort((a, b) => a._rangePct - b._rangePct)
-          .slice(0, topN);
-
-        if (candidates.length === 0) {
-          allItems = [];
-          closeWs();
-          setLiveBadge(false, "IDLE");
-          statusText.textContent = "0 pairs matched. Try raising Max 24h Range (%) or lowering Min Vol.";
-          render();
-          return;
-        }
-
-        statusText.textContent = `Loading 5m charts, OI, Taker Delta & Order Book for ${candidates.length} pairs...`;
-        const inspected = await Promise.all(candidates.map(c => inspectPair(c, fundingMap)));
-        allItems = inspected.sort((a, b) => b.coilScore - a.coilScore);
-
-        lastScanTimeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-        statusText.textContent = `Tracking ${allItems.length} compressed ${cryptoOnly ? "crypto " : ""}pairs with live 5m charts.`;
-        render();
-
-        connectWs(allItems.map(i => i.symbol));
-        if (!silent) setupAutoRefresh();
-      } catch (err) {
-        statusText.textContent = "Error fetching Binance data: " + err.message;
-        if (!silent) {
-          resultsEl.innerHTML = `<div class="empty">Could not reach Binance API (${err.message}). Check your connection and try again.</div>`;
-        }
-      } finally {
-        isScanning = false;
-        scanBtn.disabled = false;
-        scanBtn.textContent = "Scan Now";
-      }
-    }
-
-    function render() {
-      const list = allItems.filter(item => {
-        if (activeFilter === "bull") return item.bias === "bull";
-        if (activeFilter === "bear") return item.bias === "bear";
-        if (activeFilter === "oi") return item.oiChange !== null && item.oiChange > 2;
-        return true;
-      });
-
-      if (list.length === 0) {
-        resultsEl.innerHTML = `<div class="empty">No pairs match this filter. Try "All Coiled" or adjust thresholds.</div>`;
-        return;
-      }
-
-      resultsEl.innerHTML = list.map(i => {
-        const badgeText = i.bias === "bull" ? "Bullish Coil" : i.bias === "bear" ? "Bearish Coil" : "Neutral Coil";
-        const oiText = i.oiChange !== null ? `${i.oiChange >= 0 ? "+" : ""}${i.oiChange.toFixed(1)}%` : "N/A";
-        const oiClass = i.oiChange !== null ? (i.oiChange >= 0 ? "pos" : "neg") : "";
-        const takerText = i.takerRatio !== null ? i.takerRatio.toFixed(2) : "N/A";
-        const takerClass = i.takerRatio !== null ? (i.takerRatio >= 1.05 ? "pos" : i.takerRatio <= 0.95 ? "neg" : "") : "";
-        const fundText = i.funding !== null ? `${i.funding >= 0 ? "+" : ""}${i.funding.toFixed(4)}%` : "N/A";
-
-        return `
-          <article class="card">
-            <div class="card-top">
-              <div>
-                <div class="sym">${i.symbol.replace("USDT", "")}<span style="color:var(--muted);font-weight:500">/USDT</span></div>
-                <div class="price">
-                  <span id="px-${i.symbol}" class="live-px">$${fmtPrice(i.price)}</span> • 24h:
-                  <span id="chg-${i.symbol}" class="${i.chgPct >= 0 ? "pos" : "neg"}">${i.chgPct >= 0 ? "+" : ""}${i.chgPct.toFixed(2)}%</span>
-                </div>
-              </div>
-              <span class="badge ${i.bias}">${badgeText}</span>
-            </div>
-
-            <div class="metrics">
-              <div class="m">
-                <div class="m-label">24h Range (Coil)</div>
-                <div id="rng-${i.symbol}" class="m-val">${i.rangePct.toFixed(2)}%</div>
-              </div>
-              <div class="m">
-                <div class="m-label">24h OI Change</div>
-                <div class="m-val ${oiClass}">${oiText}</div>
-              </div>
-              <div class="m">
-                <div class="m-label">Taker Buy/Sell (1h)</div>
-                <div class="m-val ${takerClass}">${takerText}</div>
-              </div>
-              <div class="m">
-                <div class="m-label">Funding / Vol</div>
-                <div class="m-val">${fundText} • ${fmtUsd(i.volUsd)}</div>
-              </div>
-            </div>
-
-            <div class="walls">
-              <div class="wall-row">
-                <span class="pos">Bid Wall: ${fmtUsd(i.bigBid.usd)}</span>
-                <span>$${fmtPrice(i.bigBid.price)} (${i.bigBid.dist.toFixed(2)}%)</span>
-              </div>
-              <div class="wall-row">
-                <span class="neg">Ask Wall: ${fmtUsd(i.bigAsk.usd)}</span>
-                <span>$${fmtPrice(i.bigAsk.price)} (+${i.bigAsk.dist.toFixed(2)}%)</span>
-              </div>
-            </div>
-
-            <div class="chart-box">
-              <div class="chart-legend">
-                <div class="leg-item"><span class="c-dmax">D-Max</span><span id="dmax-${i.symbol}">$${fmtPrice(i.dMax)}</span></div>
-                <div class="leg-item"><span class="c-dmin">D-Min</span><span id="dmin-${i.symbol}">$${fmtPrice(i.dMin)}</span></div>
-                <div class="leg-item"><span class="c-30max">30m Max</span><span id="m30max-${i.symbol}">$${fmtPrice(i.max30m)}</span></div>
-                <div class="leg-item"><span class="c-30min">30m Min</span><span id="m30min-${i.symbol}">$${fmtPrice(i.min30m)}</span></div>
-              </div>
-              <canvas id="chart-${i.symbol}" class="chart-canvas"></canvas>
-            </div>
-          </article>
-        `;
-      }).join("");
-
-      requestAnimationFrame(() => {
-        list.forEach(item => drawChart(item));
-      });
-    }
-
-    scanBtn.addEventListener("click", () => runScan(false));
-  </script>
-</body>
-</html>
