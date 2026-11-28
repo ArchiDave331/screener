@@ -319,6 +319,7 @@
   <script>
     const FAPI = "https://fapi.binance.com";
     const WS_MARKET_STREAM = "wss://fstream.binance.com/market/stream?streams=";
+    const WALL_MULTIPLIER = 4.0; // Only plot levels >= 4x average level size
 
     let allItems = [];
     let activeMode = "coil";
@@ -525,43 +526,30 @@
       ctx.fillText(item.symbol.replace("USDT", ""), plotW / 2, padTop + plotH / 2);
       ctx.restore();
 
-      // Right-Edge Order Book Depth Profile
-      if (item.depthLevels && item.depthLevels.length) {
-        const maxWallUsd = Math.max(item.bigBid.usd || 1, item.bigAsk.usd || 1);
-        for (const dl of item.depthLevels) {
-          if (!inView(dl.p)) continue;
-          const y = yOf(dl.p);
-          const ratio = Math.min(1, dl.usd / maxWallUsd);
-          const barLen = Math.max(2, ratio * 22);
-          ctx.fillStyle = dl.side === "bid" ? "rgba(14, 203, 129, 0.35)" : "rgba(246, 70, 93, 0.35)";
-          ctx.fillRect(plotW - barLen, y - 1.5, barLen, 3);
+      // Plot ONLY High-Density Walls (anomalous walls >= 4x average level size)
+      if (item.highWalls && item.highWalls.length) {
+        for (const wall of item.highWalls) {
+          if (!inView(wall.price)) continue;
+          const y = Math.round(yOf(wall.price));
+          const isBid = wall.side === "bid";
+          const beamW = Math.min(plotW * 0.42, 130);
+          const beamX = plotW - beamW;
+          const barCol = isBid ? "#0ecb81" : "#f6465d";
+          const glowCol = isBid ? "rgba(14, 203, 129, 0.14)" : "rgba(246, 70, 93, 0.14)";
+
+          ctx.fillStyle = glowCol;
+          ctx.fillRect(0, y - 2, plotW, 4);
+
+          ctx.fillStyle = barCol;
+          ctx.fillRect(beamX, y - 2, beamW, 4);
+
+          ctx.fillStyle = barCol;
+          ctx.font = "700 9.5px -apple-system, BlinkMacSystemFont, sans-serif";
+          ctx.textAlign = "right";
+          ctx.textBaseline = "middle";
+          ctx.fillText(fmtUsdShort(wall.usd), beamX - 5, y + 0.5);
         }
       }
-
-      // Big Density Beams (Biggest Bid & Ask Walls in view)
-      const drawDensityBeam = (wall, isBid) => {
-        if (!wall || !wall.usd || !inView(wall.price)) return;
-        const y = Math.round(yOf(wall.price));
-        const beamW = Math.min(plotW * 0.42, 130);
-        const beamX = plotW - beamW;
-        const barCol = isBid ? "#0ecb81" : "#f6465d";
-        const glowCol = isBid ? "rgba(14, 203, 129, 0.14)" : "rgba(246, 70, 93, 0.14)";
-
-        ctx.fillStyle = glowCol;
-        ctx.fillRect(0, y - 2, plotW, 4);
-
-        ctx.fillStyle = barCol;
-        ctx.fillRect(beamX, y - 2, beamW, 4);
-
-        ctx.fillStyle = barCol;
-        ctx.font = "700 9.5px -apple-system, BlinkMacSystemFont, sans-serif";
-        ctx.textAlign = "right";
-        ctx.textBaseline = "middle";
-        ctx.fillText(fmtUsdShort(wall.usd), beamX - 5, y + 0.5);
-      };
-
-      drawDensityBeam(item.bigBid, true);
-      drawDensityBeam(item.bigAsk, false);
 
       // Volume Histogram
       const volMaxH = plotH * 0.22;
@@ -600,8 +588,21 @@
       if (inView(item.dMin)) levels.push({ p: item.dMin, lbl: "dmin", col: "#d97706", dash: false, prio: 2, drawLine: true });
       if (inView(recentLv.hi)) levels.push({ p: recentLv.hi, lbl: recentLv.lblH, col: "#1f8a70", dash: false, prio: 1, drawLine: true });
       if (inView(recentLv.lo)) levels.push({ p: recentLv.lo, lbl: recentLv.lblL, col: "#b91c1c", dash: false, prio: 1, drawLine: true });
-      if (item.bigBid && inView(item.bigBid.price)) levels.push({ p: item.bigBid.price, lbl: "", col: "#0ecb81", dash: false, prio: 2.5, drawLine: false });
-      if (item.bigAsk && inView(item.bigAsk.price)) levels.push({ p: item.bigAsk.price, lbl: "", col: "#f6465d", dash: false, prio: 2.5, drawLine: false });
+
+      if (item.highWalls && item.highWalls.length) {
+        for (const wall of item.highWalls) {
+          if (inView(wall.price)) {
+            levels.push({
+              p: wall.price,
+              lbl: "",
+              col: wall.side === "bid" ? "#0ecb81" : "#f6465d",
+              dash: false,
+              prio: 2.5,
+              drawLine: false
+            });
+          }
+        }
+      }
 
       const lastK = item.klines[item.klines.length - 1];
       const liveCol = lastK && lastK.c >= lastK.o ? "#26a69a" : "#ef5350";
@@ -767,6 +768,29 @@
       return res.json();
     }
 
+    function extractHighDensityWalls(levels, side, refPrice) {
+      if (!levels || !levels.length) return { biggest: { price: 0, usd: 0, dist: 0, mult: 0 }, walls: [] };
+      const parsed = levels.map(([pStr, qStr]) => {
+        const price = parseFloat(pStr);
+        const usd = price * parseFloat(qStr);
+        return { price, usd, side, dist: ((price - refPrice) / refPrice) * 100 };
+      });
+
+      const avgUsd = parsed.reduce((s, x) => s + x.usd, 0) / parsed.length;
+      const threshold = Math.max(avgUsd * WALL_MULTIPLIER, 10000);
+
+      const sorted = [...parsed].sort((a, b) => b.usd - a.usd);
+      const top = sorted[0] || { price: 0, usd: 0, dist: 0 };
+      const biggest = { ...top, mult: avgUsd > 0 ? top.usd / avgUsd : 0 };
+
+      // Keep only standout walls >= 4x average (max 2 per side)
+      const walls = sorted
+        .filter(x => x.usd >= threshold)
+        .slice(0, 2);
+
+      return { biggest, walls };
+    }
+
     async function inspectPair(ticker, fundingMap) {
       const sym = ticker.symbol;
       const price = parseFloat(ticker.lastPrice);
@@ -791,20 +815,15 @@
         takerRatio = takerRes.value.reduce((a, r) => a + parseFloat(r.buySellRatio), 0) / takerRes.value.length;
       }
 
-      let bigBid = { price: 0, usd: 0, dist: 0 };
-      let bigAsk = { price: 0, usd: 0, dist: 0 };
-      const depthLevels = [];
+      let bigBid = { price: 0, usd: 0, dist: 0, mult: 0 };
+      let bigAsk = { price: 0, usd: 0, dist: 0, mult: 0 };
+      let highWalls = [];
       if (depthRes.status === "fulfilled" && depthRes.value.bids && depthRes.value.asks) {
-        for (const [pStr, qStr] of depthRes.value.bids) {
-          const p = parseFloat(pStr), usd = p * parseFloat(qStr);
-          depthLevels.push({ p, usd, side: "bid" });
-          if (usd > bigBid.usd) bigBid = { price: p, usd, dist: ((p - price) / price) * 100 };
-        }
-        for (const [pStr, qStr] of depthRes.value.asks) {
-          const p = parseFloat(pStr), usd = p * parseFloat(qStr);
-          depthLevels.push({ p, usd, side: "ask" });
-          if (usd > bigAsk.usd) bigAsk = { price: p, usd, dist: ((p - price) / price) * 100 };
-        }
+        const bidInfo = extractHighDensityWalls(depthRes.value.bids, "bid", price);
+        const askInfo = extractHighDensityWalls(depthRes.value.asks, "ask", price);
+        bigBid = bidInfo.biggest;
+        bigAsk = askInfo.biggest;
+        highWalls = [...bidInfo.walls, ...askInfo.walls];
       }
 
       let klines = [];
@@ -866,7 +885,7 @@
 
       return {
         symbol: sym, price, chgPct, rangePct, volUsd, funding,
-        oiChange, takerRatio, bigBid, bigAsk, depthLevels, bias, score,
+        oiChange, takerRatio, bigBid, bigAsk, highWalls, bias, score,
         dMax, dMin, klines, volSpike, recentMove
       };
     }
@@ -970,6 +989,8 @@
         const tkrText = i.takerRatio !== null ? i.takerRatio.toFixed(2) : "N/A";
         const tkrCls = i.takerRatio !== null ? (i.takerRatio >= 1.05 ? "pos" : i.takerRatio <= 0.95 ? "neg" : "") : "";
         const fndText = i.funding !== null ? `${i.funding >= 0 ? "+" : ""}${i.funding.toFixed(3)}%` : "N/A";
+        const bidTag = i.bigBid.mult >= WALL_MULTIPLIER ? ` 🔥${i.bigBid.mult.toFixed(0)}x` : "";
+        const askTag = i.bigAsk.mult >= WALL_MULTIPLIER ? ` 🔥${i.bigAsk.mult.toFixed(0)}x` : "";
 
         return `
           <article class="card">
@@ -992,8 +1013,8 @@
             </div>
 
             <div class="c-walls">
-              <span class="pos">Bid ${fmtUsd(i.bigBid.usd)} (${i.bigBid.dist.toFixed(2)}%)</span>
-              <span class="neg">Ask ${fmtUsd(i.bigAsk.usd)} (+${i.bigAsk.dist.toFixed(2)}%)</span>
+              <span class="pos">Bid ${fmtUsd(i.bigBid.usd)} (${i.bigBid.dist.toFixed(2)}%)${bidTag}</span>
+              <span class="neg">Ask ${fmtUsd(i.bigAsk.usd)} (+${i.bigAsk.dist.toFixed(2)}%)${askTag}</span>
             </div>
 
             <div class="chart-box">
