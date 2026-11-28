@@ -32,6 +32,79 @@
       color: var(--text);
     }
 
+    /* ================= SEARCH PICKER ================= */
+    .search-box {
+      position: relative;
+      width: 240px;
+    }
+    @media (max-width: 640px) {
+      .search-box { width: 100%; }
+    }
+    .search-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #14171c;
+      border: 1px solid #262b34;
+      border-radius: 10px;
+      padding: 6px 11px;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .search-input-wrap:focus-within {
+      border-color: #424b5c;
+      box-shadow: 0 0 0 2px rgba(240, 185, 11, 0.12);
+    }
+    .search-ico {
+      width: 15px;
+      height: 15px;
+      color: #7c8594;
+      flex-shrink: 0;
+    }
+    .search-input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-size: 0.84rem;
+      font-weight: 500;
+    }
+    .search-input::placeholder {
+      color: #7c8594;
+    }
+    .search-dropdown {
+      display: none;
+      position: absolute;
+      top: calc(100% + 5px);
+      left: 0;
+      right: 0;
+      max-height: 260px;
+      overflow-y: auto;
+      background: #12161d;
+      border: 1px solid #2a313e;
+      border-radius: 10px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
+      z-index: 60;
+    }
+    .search-dropdown.open {
+      display: block;
+    }
+    .search-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 11px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      border-bottom: 1px solid #191f29;
+    }
+    .search-item:last-child { border-bottom: none; }
+    .search-item:hover, .search-item.active {
+      background: #1c2330;
+    }
+    .search-sym { font-weight: 700; color: var(--text); }
+    .search-tag { font-size: 0.68rem; color: var(--muted); }
+
     /* ================= SCREENER VIEW ================= */
     #screenerView {
       padding: 12px 10px 44px;
@@ -474,7 +547,6 @@
       font-variant-numeric: tabular-nums;
       line-height: 1.28;
     }
-    /* Faint outer shade across row */
     .ob-row .ob-faint {
       position: absolute;
       top: 0;
@@ -482,7 +554,6 @@
       right: 0;
       pointer-events: none;
     }
-    /* Stronger size block */
     .ob-row .ob-bar {
       position: absolute;
       top: 0;
@@ -565,6 +636,16 @@
         <span id="livePill" class="live-pill"><span class="dot"></span><span id="liveText">IDLE</span></span>
       </h1>
       <div class="header-actions">
+        <div class="search-box" id="screenerSearchBox">
+          <div class="search-input-wrap">
+            <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="11" cy="11" r="7"></circle>
+              <line x1="20" y1="20" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input id="screenerSearchInput" class="search-input" type="text" placeholder="Search..." autocomplete="off" spellcheck="false" />
+          </div>
+          <div id="screenerSearchDropdown" class="search-dropdown"></div>
+        </div>
         <div class="tf-group" id="screenerTfGroup">
           <button class="tf-btn" data-tf="1m">1m</button>
           <button class="tf-btn active" data-tf="5m">5m</button>
@@ -658,6 +739,16 @@
         <span id="dLivePill" class="live-pill"><span class="dot"></span><span id="dLiveText">CONNECTING</span></span>
       </div>
       <div class="d-right">
+        <div class="search-box" id="detailSearchBox">
+          <div class="search-input-wrap">
+            <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="11" cy="11" r="7"></circle>
+              <line x1="20" y1="20" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input id="detailSearchInput" class="search-input" type="text" placeholder="Search..." autocomplete="off" spellcheck="false" />
+          </div>
+          <div id="detailSearchDropdown" class="search-dropdown"></div>
+        </div>
         <div class="tf-group" id="detailTfGroup">
           <button class="tf-btn" data-tf="1m">1m</button>
           <button class="tf-btn" data-tf="5m">5m</button>
@@ -799,6 +890,138 @@
       const res = await fetch(url);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return res.json();
+    }
+
+    // Shared symbol catalog for quick asset search
+    let symbolCatalog = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT", "DOGEUSDT", "SUIUSDT", "LINKUSDT"];
+    let catalogLoaded = false;
+
+    async function ensureSymbolCatalog() {
+      if (catalogLoaded) return symbolCatalog;
+      try {
+        const info = await fetchJson(`${FAPI}/fapi/v1/exchangeInfo`);
+        if (info && Array.isArray(info.symbols)) {
+          const list = info.symbols
+            .filter(s => s.contractType === "PERPETUAL" && s.status === "TRADING" && /^[A-Z0-9]+USDT$/.test(s.symbol))
+            .map(s => s.symbol);
+          if (list.length) {
+            symbolCatalog = list;
+            catalogLoaded = true;
+          }
+        }
+      } catch (_) {}
+      return symbolCatalog;
+    }
+
+    function setupSearchPicker({ boxId, inputId, dropdownId, getTf, onSelectSymbol }) {
+      const box = document.getElementById(boxId);
+      const input = document.getElementById(inputId);
+      const dropdown = document.getElementById(dropdownId);
+      if (!box || !input || !dropdown) return;
+
+      let matches = [];
+      let activeIdx = 0;
+
+      function normalizeQuery(raw) {
+        const clean = (raw || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+        if (!clean) return [];
+        const withUsdt = clean.endsWith("USDT") ? clean : clean + "USDT";
+        const ranked = symbolCatalog.filter(sym =>
+          sym === withUsdt ||
+          sym.startsWith(clean) ||
+          sym.replace("USDT", "").includes(clean)
+        );
+        ranked.sort((a, b) => {
+          const aExact = a === withUsdt ? 0 : 1;
+          const bExact = b === withUsdt ? 0 : 1;
+          if (aExact !== bExact) return aExact - bExact;
+          const aStart = a.startsWith(clean) ? 0 : 1;
+          const bStart = b.startsWith(clean) ? 0 : 1;
+          if (aStart !== bStart) return aStart - bStart;
+          return a.length - b.length;
+        });
+        return ranked.slice(0, 10);
+      }
+
+      function paintDropdown() {
+        const q = input.value.trim();
+        if (!q) {
+          dropdown.classList.remove("open");
+          matches = [];
+          return;
+        }
+        matches = normalizeQuery(q);
+        activeIdx = 0;
+
+        if (!matches.length) {
+          const clean = q.toUpperCase().replace(/[^A-Z0-9]/g, "");
+          const fallbackSym = clean.endsWith("USDT") ? clean : clean + "USDT";
+          matches = [fallbackSym];
+        }
+
+        dropdown.innerHTML = matches.map((sym, idx) => `
+          <div class="search-item ${idx === activeIdx ? "active" : ""}" data-sym="${sym}">
+            <span class="search-sym">${sym.replace("USDT", "")}/USDT</span>
+            <span class="search-tag">Big Screen ↗</span>
+          </div>
+        `).join("");
+
+        dropdown.classList.add("open");
+        dropdown.querySelectorAll(".search-item").forEach((el, idx) => {
+          el.addEventListener("mouseenter", () => {
+            activeIdx = idx;
+            dropdown.querySelectorAll(".search-item").forEach((node, i) => node.classList.toggle("active", i === activeIdx));
+          });
+          el.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const chosen = el.dataset.sym;
+            dropdown.classList.remove("open");
+            input.value = "";
+            onSelectSymbol(chosen, getTf());
+          });
+        });
+      }
+
+      input.addEventListener("focus", async () => {
+        await ensureSymbolCatalog();
+        if (input.value.trim()) paintDropdown();
+      });
+
+      input.addEventListener("input", async () => {
+        await ensureSymbolCatalog();
+        paintDropdown();
+      });
+
+      input.addEventListener("keydown", (e) => {
+        if (!dropdown.classList.contains("open") && e.key !== "Enter") return;
+        if (e.key === "ArrowDown") {
+          e.preventDefault();
+          if (matches.length) {
+            activeIdx = (activeIdx + 1) % matches.length;
+            paintDropdown();
+          }
+        } else if (e.key === "ArrowUp") {
+          e.preventDefault();
+          if (matches.length) {
+            activeIdx = (activeIdx - 1 + matches.length) % matches.length;
+            paintDropdown();
+          }
+        } else if (e.key === "Enter") {
+          e.preventDefault();
+          const chosen = matches[activeIdx] || normalizeQuery(input.value)[0];
+          if (chosen) {
+            dropdown.classList.remove("open");
+            input.value = "";
+            onSelectSymbol(chosen, getTf());
+          }
+        } else if (e.key === "Escape") {
+          dropdown.classList.remove("open");
+        }
+      });
+
+      document.addEventListener("click", (e) => {
+        if (!box.contains(e.target)) dropdown.classList.remove("open");
+      });
     }
 
     function buildReturnsMap(klines) {
@@ -968,6 +1191,7 @@
       let dBookResyncTimer = null;
       let dBookTimer = null;
       let dChartRaf = null;
+      let deltaTickCount = 0;
 
       const localBook = {
         bids: new Map(),
@@ -986,7 +1210,7 @@
         highWalls: [], sweep: null
       };
 
-      const baseCoin = dState.symbol.replace("USDT", "");
+      let baseCoin = dState.symbol.replace("USDT", "");
       const dSymEl = document.getElementById("dSym");
       const dPxEl = document.getElementById("dPx");
       const dChgEl = document.getElementById("dChg");
@@ -1015,6 +1239,34 @@
 
       dSymEl.textContent = baseCoin + "/USDT";
       obSizeHeaderEl.textContent = `SIZE · ${baseCoin}`;
+
+      setupSearchPicker({
+        boxId: "detailSearchBox",
+        inputId: "detailSearchInput",
+        dropdownId: "detailSearchDropdown",
+        getTf: () => dTf,
+        onSelectSymbol: (sym, tf) => {
+          const nextSym = sym.toUpperCase();
+          if (nextSym === dState.symbol && tf === dTf) return;
+          const nextUrl = `${window.location.pathname}?symbol=${encodeURIComponent(nextSym)}&tf=${encodeURIComponent(tf)}`;
+          window.history.replaceState({}, "", nextUrl);
+          dState.symbol = nextSym;
+          baseCoin = dState.symbol.replace("USDT", "");
+          dTf = tf;
+          dSymEl.textContent = baseCoin + "/USDT";
+          obSizeHeaderEl.textContent = `SIZE · ${baseCoin}`;
+          document.title = `${baseCoin} • Live Chart (UTC)`;
+          document.querySelectorAll("#detailTfGroup .tf-btn").forEach(b => b.classList.toggle("active", b.dataset.tf === dTf));
+          if (dState.symbol === "BTCUSDT") {
+            btcFloat.classList.add("hidden");
+            toggleBtcBtn.textContent = "BTC Window: OFF";
+          } else {
+            btcFloat.classList.remove("hidden");
+            toggleBtcBtn.textContent = "BTC Window: ON";
+          }
+          loadDetailData();
+        }
+      });
 
       const MAX_POOL_ROWS = 24;
       const askPool = [];
@@ -1075,7 +1327,6 @@
         });
       }
 
-      // Smoothly paced ~70ms render cadence for order book ladder
       function scheduleBookPaint() {
         if (dBookTimer) return;
         dBookTimer = setTimeout(() => {
@@ -1166,7 +1417,6 @@
         }
       }
 
-      let deltaTickCount = 0;
       function handleDiffDepthMessage(d) {
         if (!d || !Array.isArray(d.b) || !Array.isArray(d.a)) return;
         const u = d.u;
@@ -1232,7 +1482,6 @@
         } catch (_) {}
       }
 
-      // Build tight tick-stepped ladder around best bid/ask (Osiris style)
       function buildTightLadder(sideMap, anchorPrice, tickStep, maxRows, isAsk) {
         if (!anchorPrice || anchorPrice <= 0) return [];
         const decs = getPriceDecimals(anchorPrice);
@@ -1241,7 +1490,6 @@
 
         for (let stepIdx = 0; stepIdx < maxRows; stepIdx++) {
           const p = Number((anchorPrice + dir * stepIdx * tickStep).toFixed(decs));
-          // Match exact or nearby bucket within half a tick
           let qty = sideMap.get(p) || 0;
           if (!qty) {
             for (const [mapP, mapQ] of sideMap.entries()) {
@@ -1266,7 +1514,6 @@
         const tickStep = getTickStepValue(refPx);
         obTickLabelEl.textContent = tickStr;
 
-        // Top Imbalance Bar
         let bidUsdTotal = 0, askUsdTotal = 0;
         const bLim = Math.min(20, bidsDesc.length);
         const aLim = Math.min(20, asksAsc.length);
@@ -1285,7 +1532,6 @@
         obImbMidEl.textContent = `${diffUsd >= 0 ? "+" : "-"}${fmtUsdShort(Math.abs(diffUsd))}`;
         obImbMidEl.style.color = diffUsd >= 0 ? "var(--green)" : "var(--red)";
 
-        // Spread Bar
         const bestAsk = asksAsc.length ? asksAsc[0].price : 0;
         const bestBid = bidsDesc.length ? bidsDesc[0].price : 0;
         if (bestAsk > 0 && bestBid > 0) {
@@ -1298,7 +1544,6 @@
         const halfH = obAsksEl.clientHeight || 220;
         const maxRows = Math.max(6, Math.min(MAX_POOL_ROWS, Math.floor(halfH / 18)));
 
-        // Tighter price ladder anchored to bestAsk / bestBid
         const topAsks = bestAsk > 0
           ? buildTightLadder(localBook.asks, bestAsk, tickStep, maxRows, true)
           : asksAsc.slice(0, maxRows).reverse();
@@ -1831,6 +2076,7 @@
         localBook.synced = false;
         localBook.buffer = [];
         localBook.lastPu = null;
+        deltaTickCount = 0;
 
         dLivePill.classList.remove("on");
         dLiveText.textContent = "LOADING";
@@ -1969,6 +2215,16 @@
       const resultsEl = document.getElementById("results");
       const livePill = document.getElementById("livePill");
       const liveText = document.getElementById("liveText");
+
+      setupSearchPicker({
+        boxId: "screenerSearchBox",
+        inputId: "screenerSearchInput",
+        dropdownId: "screenerSearchDropdown",
+        getTf: () => activeTf,
+        onSelectSymbol: (sym, tf) => {
+          window.open(`?symbol=${encodeURIComponent(sym)}&tf=${encodeURIComponent(tf)}`, "_blank");
+        }
+      });
 
       document.querySelectorAll(".mode-btn").forEach(btn => {
         btn.addEventListener("click", () => {
