@@ -483,11 +483,11 @@
     }
     .ob-row.ask .ob-px { color: var(--red); font-weight: 600; position: relative; z-index: 1; }
     .ob-row.ask .ob-bar { background: rgba(239, 83, 80, 0.22); }
-    .ob-row.ask.wall-row .ob-bar { background: rgba(239, 83, 80, 0.42); }
+    .ob-row.ask.wall-row .ob-bar { background: rgba(239, 83, 80, 0.44); }
 
     .ob-row.bid .ob-px { color: var(--green); font-weight: 600; position: relative; z-index: 1; }
     .ob-row.bid .ob-bar { background: rgba(38, 166, 154, 0.22); }
-    .ob-row.bid.wall-row .ob-bar { background: rgba(38, 166, 154, 0.42); }
+    .ob-row.bid.wall-row .ob-bar { background: rgba(38, 166, 154, 0.44); }
 
     .ob-sz { color: var(--text); position: relative; z-index: 1; font-weight: 500; }
 
@@ -702,6 +702,7 @@
   <script>
     const FAPI = "https://fapi.binance.com";
     const WS_MARKET_STREAM = "wss://fstream.binance.com/market/stream?streams=";
+    const WS_PUBLIC_STREAM = "wss://fstream.binance.com/public/stream?streams=";
     const WALL_MULTIPLIER = 4.0;
 
     const urlParams = new URLSearchParams(window.location.search);
@@ -945,17 +946,29 @@
 
       let dTf = ["1m", "5m", "15m", "30m", "1h"].includes(initialTf) ? initialTf : "5m";
       let dWs = null;
+      let dBookWs = null;
       let dWsReconnect = null;
-      let dDepthTimer = null;
+      let dBookWsReconnect = null;
+      let dBookResyncTimer = null;
       let dBookRaf = null;
       let dChartRaf = null;
+
+      // Differential Local Order Book State (@depth@100ms)
+      const localBook = {
+        bids: new Map(), // priceNum -> qtyNum
+        asks: new Map(), // priceNum -> qtyNum
+        lastUpdateId: 0,
+        lastPu: null,
+        synced: false,
+        buffer: []
+      };
 
       const dState = {
         symbol: detailSymbol.toUpperCase(),
         price: 0, chgPct: 0, dMax: 0, dMin: 0,
         klines: [], btcKlines: [], btcPrice: 0, btcChg: 0,
         rawBids: [], rawAsks: [],
-        bookLevels: [], highWalls: [], sweep: null
+        highWalls: [], sweep: null
       };
 
       const baseCoin = dState.symbol.replace("USDT", "");
@@ -987,6 +1000,49 @@
 
       dSymEl.textContent = baseCoin + "/USDT";
       obSizeHeaderEl.textContent = `SIZE · ${baseCoin}`;
+
+      // Zero-Rebuild DOM Row Pool (24 asks + 24 bids)
+      const MAX_POOL_ROWS = 24;
+      const askPool = [];
+      const bidPool = [];
+
+      function initOrderBookPools() {
+        obAsksEl.innerHTML = "";
+        obBidsEl.innerHTML = "";
+        askPool.length = 0;
+        bidPool.length = 0;
+
+        for (let i = 0; i < MAX_POOL_ROWS; i++) {
+          const row = document.createElement("div");
+          row.className = "ob-row ask";
+          row.style.display = "none";
+          const bar = document.createElement("div");
+          bar.className = "ob-bar";
+          const px = document.createElement("span");
+          px.className = "ob-px";
+          const sz = document.createElement("span");
+          sz.className = "ob-sz";
+          row.append(bar, px, sz);
+          obAsksEl.appendChild(row);
+          askPool.push({ row, bar, px, sz });
+        }
+
+        for (let i = 0; i < MAX_POOL_ROWS; i++) {
+          const row = document.createElement("div");
+          row.className = "ob-row bid";
+          row.style.display = "none";
+          const bar = document.createElement("div");
+          bar.className = "ob-bar";
+          const px = document.createElement("span");
+          px.className = "ob-px";
+          const sz = document.createElement("span");
+          sz.className = "ob-sz";
+          row.append(bar, px, sz);
+          obBidsEl.appendChild(row);
+          bidPool.push({ row, bar, px, sz });
+        }
+      }
+      initOrderBookPools();
 
       if (dState.symbol === "BTCUSDT") {
         btcFloat.classList.add("hidden");
@@ -1039,19 +1095,144 @@
         drawBtcMiniChart();
       });
 
+      // Sync localBook Map -> sorted arrays & high-density walls
+      function rebuildBookViews(updateChartWalls = false) {
+        const refPx = dState.price || 1;
+        const bidsArr = [];
+        for (const [price, qty] of localBook.bids.entries()) {
+          if (qty > 0) bidsArr.push([String(price), String(qty)]);
+        }
+        const asksArr = [];
+        for (const [price, qty] of localBook.asks.entries()) {
+          if (qty > 0) asksArr.push([String(price), String(qty)]);
+        }
+
+        bidsArr.sort((a, b) => parseFloat(b[0]) - parseFloat(a[0]));
+        asksArr.sort((a, b) => parseFloat(a[0]) - parseFloat(b[0]));
+
+        // Keep top 120 levels per side so Map stays fast
+        if (bidsArr.length > 140) {
+          for (let i = 140; i < bidsArr.length; i++) localBook.bids.delete(parseFloat(bidsArr[i][0]));
+          bidsArr.length = 140;
+        }
+        if (asksArr.length > 140) {
+          for (let i = 140; i < asksArr.length; i++) localBook.asks.delete(parseFloat(asksArr[i][0]));
+          asksArr.length = 140;
+        }
+
+        const bidInfo = extractHighDensityWalls(bidsArr, "bid", refPx, 3);
+        const askInfo = extractHighDensityWalls(asksArr, "ask", refPx, 3);
+        dState.rawBids = bidInfo.all;
+        dState.rawAsks = askInfo.all;
+
+        if (updateChartWalls) {
+          dState.highWalls = [...bidInfo.walls, ...askInfo.walls];
+          scheduleChartPaint();
+        }
+        scheduleBookPaint();
+      }
+
+      function applyDepthDeltaEvent(evt) {
+        const bids = evt.b || [];
+        const asks = evt.a || [];
+        for (let i = 0; i < bids.length; i++) {
+          const p = parseFloat(bids[i][0]);
+          const q = parseFloat(bids[i][1]);
+          if (q === 0) localBook.bids.delete(p);
+          else localBook.bids.set(p, q);
+        }
+        for (let i = 0; i < asks.length; i++) {
+          const p = parseFloat(asks[i][0]);
+          const q = parseFloat(asks[i][1]);
+          if (q === 0) localBook.asks.delete(p);
+          else localBook.asks.set(p, q);
+        }
+      }
+
+      let deltaTickCount = 0;
+      function handleDiffDepthMessage(d) {
+        if (!d || !Array.isArray(d.b) || !Array.isArray(d.a)) return;
+        const U = d.U;
+        const u = d.u;
+        const pu = d.pu;
+
+        if (!localBook.synced) {
+          localBook.buffer.push(d);
+          if (localBook.buffer.length > 200) localBook.buffer.shift();
+          return;
+        }
+
+        if (u < localBook.lastUpdateId) return;
+
+        if (localBook.lastPu !== null && pu !== localBook.lastPu) {
+          // Sequence gap detected -> resync cleanly
+          resyncOrderBookSnapshot();
+          return;
+        }
+
+        localBook.lastPu = u;
+        localBook.lastUpdateId = u;
+        applyDepthDeltaEvent(d);
+
+        deltaTickCount++;
+        rebuildBookViews(deltaTickCount % 8 === 0);
+      }
+
+      async function resyncOrderBookSnapshot() {
+        localBook.synced = false;
+        localBook.lastPu = null;
+        try {
+          const snap = await fetchJson(`${FAPI}/fapi/v1/depth?symbol=${dState.symbol}&limit=100`);
+          if (!snap || !snap.bids || !snap.asks) return;
+
+          localBook.bids.clear();
+          localBook.asks.clear();
+          for (const [pStr, qStr] of snap.bids) {
+            const q = parseFloat(qStr);
+            if (q > 0) localBook.bids.set(parseFloat(pStr), q);
+          }
+          for (const [pStr, qStr] of snap.asks) {
+            const q = parseFloat(qStr);
+            if (q > 0) localBook.asks.set(parseFloat(pStr), q);
+          }
+          localBook.lastUpdateId = snap.lastUpdateId;
+
+          // Replay buffered diff events strictly after lastUpdateId
+          for (const ev of localBook.buffer) {
+            if (ev.u < localBook.lastUpdateId) continue;
+            if (localBook.lastPu === null) {
+              if (ev.U <= localBook.lastUpdateId && ev.u >= localBook.lastUpdateId) {
+                applyDepthDeltaEvent(ev);
+                localBook.lastPu = ev.u;
+                localBook.lastUpdateId = ev.u;
+              }
+            } else if (ev.pu === localBook.lastPu) {
+              applyDepthDeltaEvent(ev);
+              localBook.lastPu = ev.u;
+              localBook.lastUpdateId = ev.u;
+            }
+          }
+          localBook.buffer = [];
+          localBook.synced = true;
+          rebuildBookViews(true);
+        } catch (_) {}
+      }
+
       function renderOrderBookPanel() {
         if (obPanel.classList.contains("hidden")) return;
-        const asks = dState.rawAsks;
-        const bids = dState.rawBids;
-        if (!asks.length && !bids.length) return;
+        const asksAsc = dState.rawAsks;
+        const bidsDesc = dState.rawBids;
+        if (!asksAsc.length && !bidsDesc.length) return;
 
-        obTickLabelEl.textContent = getTickSizeString(dState.price || asks[0]?.price || bids[0]?.price || 1);
+        obTickLabelEl.textContent = getTickSizeString(dState.price || asksAsc[0]?.price || bidsDesc[0]?.price || 1);
 
-        const asksAsc = [...asks].sort((a, b) => a.price - b.price);
-        const bidsDesc = [...bids].sort((a, b) => b.price - a.price);
+        // Top Imbalance Bar (top 20 levels)
+        let bidUsdTotal = 0, askUsdTotal = 0;
+        const bLim = Math.min(20, bidsDesc.length);
+        const aLim = Math.min(20, asksAsc.length);
+        for (let i = 0; i < bLim; i++) bidUsdTotal += bidsDesc[i].usd;
+        for (let i = 0; i < aLim; i++) askUsdTotal += asksAsc[i].usd;
 
-        const bidUsdTotal = bidsDesc.slice(0, 20).reduce((s, x) => s + x.usd, 0);
-        const askUsdTotal = asksAsc.slice(0, 20).reduce((s, x) => s + x.usd, 0);
         const bothUsd = Math.max(bidUsdTotal + askUsdTotal, 1);
         const bidPct = Math.round((bidUsdTotal / bothUsd) * 100);
         const askPct = 100 - bidPct;
@@ -1064,6 +1245,7 @@
         obImbMidEl.textContent = `${diffUsd >= 0 ? "+" : "-"}${fmtUsdShort(Math.abs(diffUsd))}`;
         obImbMidEl.style.color = diffUsd >= 0 ? "var(--green)" : "var(--red)";
 
+        // Middle Spread Bar
         const bestAsk = asksAsc.length ? asksAsc[0].price : 0;
         const bestBid = bidsDesc.length ? bidsDesc[0].price : 0;
         if (bestAsk > 0 && bestBid > 0) {
@@ -1073,74 +1255,47 @@
           obSpreadBpEl.textContent = sprBp < 0.1 ? "<0.1 bp" : `${sprBp.toFixed(1)} bp`;
         }
 
+        // Update pooled DOM nodes in place (no innerHTML replacement)
         const halfH = obAsksEl.clientHeight || 220;
-        const maxRows = Math.max(6, Math.min(22, Math.floor(halfH / 18)));
+        const maxRows = Math.max(6, Math.min(MAX_POOL_ROWS, Math.floor(halfH / 18)));
 
         const topAsks = asksAsc.slice(0, maxRows).reverse();
         const topBids = bidsDesc.slice(0, maxRows);
-        const maxQty = Math.max(...topAsks.map(a => a.qty), ...topBids.map(b => b.qty), 0.0001);
+
+        let maxQty = 0.0001;
+        for (const a of topAsks) if (a.qty > maxQty) maxQty = a.qty;
+        for (const b of topBids) if (b.qty > maxQty) maxQty = b.qty;
+
         const wallPriceSet = new Set(dState.highWalls.map(w => w.price));
 
-        obAsksEl.innerHTML = topAsks.map(a => {
-          const pct = Math.min(100, (a.qty / maxQty) * 100);
-          const isWall = wallPriceSet.has(a.price);
-          return `
-            <div class="ob-row ask ${isWall ? "wall-row" : ""}">
-              <div class="ob-bar" style="width:${pct.toFixed(1)}%"></div>
-              <span class="ob-px">${fmtPrice(a.price, dState.price)}</span>
-              <span class="ob-sz">${fmtCoinQty(a.qty)}</span>
-            </div>
-          `;
-        }).join("");
-
-        obBidsEl.innerHTML = topBids.map(b => {
-          const pct = Math.min(100, (b.qty / maxQty) * 100);
-          const isWall = wallPriceSet.has(b.price);
-          return `
-            <div class="ob-row bid ${isWall ? "wall-row" : ""}">
-              <div class="ob-bar" style="width:${pct.toFixed(1)}%"></div>
-              <span class="ob-px">${fmtPrice(b.price, dState.price)}</span>
-              <span class="ob-sz">${fmtCoinQty(b.qty)}</span>
-            </div>
-          `;
-        }).join("");
-      }
-
-      function applyDepthArrays(bidsArr, asksArr) {
-        if (!Array.isArray(bidsArr) || !Array.isArray(asksArr)) return;
-        const refPx = dState.price || parseFloat(bidsArr[0]?.[0]) || parseFloat(asksArr[0]?.[0]) || 1;
-        const bidInfo = extractHighDensityWalls(bidsArr, "bid", refPx, 3);
-        const askInfo = extractHighDensityWalls(asksArr, "ask", refPx, 3);
-        if (bidInfo.all.length) dState.rawBids = bidInfo.all;
-        if (askInfo.all.length) dState.rawAsks = askInfo.all;
-        dState.bookLevels = [...dState.rawBids, ...dState.rawAsks];
-        if (bidInfo.walls.length || askInfo.walls.length) {
-          dState.highWalls = [...bidInfo.walls, ...askInfo.walls];
-        }
-      }
-
-      function applyBookTicker(bidPxStr, bidQtyStr, askPxStr, askQtyStr) {
-        const bPx = parseFloat(bidPxStr);
-        const bQty = parseFloat(bidQtyStr);
-        const aPx = parseFloat(askPxStr);
-        const aQty = parseFloat(askQtyStr);
-        if (!isNaN(bPx) && !isNaN(bQty) && dState.rawBids.length) {
-          const sortedBids = [...dState.rawBids].sort((x, y) => y.price - x.price);
-          if (Math.abs(sortedBids[0].price - bPx) <= getNiceTickStep(bPx * 0.002, 4)) {
-            sortedBids[0] = { ...sortedBids[0], price: bPx, qty: bQty, usd: bPx * bQty };
+        for (let i = 0; i < MAX_POOL_ROWS; i++) {
+          const slot = askPool[i];
+          if (i < topAsks.length) {
+            const a = topAsks[i];
+            const pct = Math.min(100, (a.qty / maxQty) * 100);
+            slot.row.style.display = "flex";
+            slot.row.className = wallPriceSet.has(a.price) ? "ob-row ask wall-row" : "ob-row ask";
+            slot.bar.style.width = `${pct.toFixed(1)}%`;
+            slot.px.textContent = fmtPrice(a.price, dState.price);
+            slot.sz.textContent = fmtCoinQty(a.qty);
           } else {
-            sortedBids.unshift({ price: bPx, qty: bQty, usd: bPx * bQty, side: "bid", dist: 0 });
+            slot.row.style.display = "none";
           }
-          dState.rawBids = sortedBids.slice(0, 50);
         }
-        if (!isNaN(aPx) && !isNaN(aQty) && dState.rawAsks.length) {
-          const sortedAsks = [...dState.rawAsks].sort((x, y) => x.price - y.price);
-          if (Math.abs(sortedAsks[0].price - aPx) <= getNiceTickStep(aPx * 0.002, 4)) {
-            sortedAsks[0] = { ...sortedAsks[0], price: aPx, qty: aQty, usd: aPx * aQty };
+
+        for (let i = 0; i < MAX_POOL_ROWS; i++) {
+          const slot = bidPool[i];
+          if (i < topBids.length) {
+            const b = topBids[i];
+            const pct = Math.min(100, (b.qty / maxQty) * 100);
+            slot.row.style.display = "flex";
+            slot.row.className = wallPriceSet.has(b.price) ? "ob-row bid wall-row" : "ob-row bid";
+            slot.bar.style.width = `${pct.toFixed(1)}%`;
+            slot.px.textContent = fmtPrice(b.price, dState.price);
+            slot.sz.textContent = fmtCoinQty(b.qty);
           } else {
-            sortedAsks.unshift({ price: aPx, qty: aQty, usd: aPx * aQty, side: "ask", dist: 0 });
+            slot.row.style.display = "none";
           }
-          dState.rawAsks = sortedAsks.slice(0, 50);
         }
       }
 
@@ -1482,18 +1637,51 @@
         }
       }
 
-      async function refreshDetailDepth() {
-        try {
-          const depth = await fetchJson(`${FAPI}/fapi/v1/depth?symbol=${dState.symbol}&limit=100`);
-          if (depth.bids && depth.asks) {
-            applyDepthArrays(depth.bids, depth.asks);
-            scheduleChartPaint();
-            scheduleBookPaint();
-          }
-        } catch (_) {}
+      // Dedicated Public WebSocket for Differential Depth (@depth@100ms) + @bookTicker
+      function openDetailBookWs() {
+        if (dBookWsReconnect) { clearTimeout(dBookWsReconnect); dBookWsReconnect = null; }
+        if (dBookWs) { dBookWs.onclose = dBookWs.onerror = dBookWs.onmessage = null; dBookWs.close(); dBookWs = null; }
+
+        const low = dState.symbol.toLowerCase();
+        const streams = `${low}@depth@100ms/${low}@bookTicker`;
+
+        dBookWs = new WebSocket(WS_PUBLIC_STREAM + streams);
+        dBookWs.onmessage = (evt) => {
+          try {
+            const msg = JSON.parse(evt.data);
+            const d = msg.data || msg;
+            if (!d) return;
+
+            if (d.e === "depthUpdate") {
+              handleDiffDepthMessage(d);
+            } else if (d.e === "bookTicker") {
+              const bPx = parseFloat(d.b);
+              const bQty = parseFloat(d.B);
+              const aPx = parseFloat(d.a);
+              const aQty = parseFloat(d.A);
+              if (localBook.synced && !isNaN(bPx) && !isNaN(bQty)) {
+                if (bQty === 0) localBook.bids.delete(bPx);
+                else localBook.bids.set(bPx, bQty);
+              }
+              if (localBook.synced && !isNaN(aPx) && !isNaN(aQty)) {
+                if (aQty === 0) localBook.asks.delete(aPx);
+                else localBook.asks.set(aPx, aQty);
+              }
+              if (localBook.synced) rebuildBookViews(false);
+            }
+          } catch (_) {}
+        };
+
+        dBookWs.onclose = () => {
+          dBookWsReconnect = setTimeout(() => {
+            openDetailBookWs();
+            resyncOrderBookSnapshot();
+          }, 1500);
+        };
       }
 
-      function openDetailWs() {
+      // Market WebSocket for Candles & Tickers
+      function openDetailMarketWs() {
         if (dWsReconnect) { clearTimeout(dWsReconnect); dWsReconnect = null; }
         if (dWs) { dWs.onclose = dWs.onerror = dWs.onmessage = null; dWs.close(); dWs = null; }
 
@@ -1501,8 +1689,6 @@
         const streamSet = new Set([
           `${low}@kline_${dTf}`,
           `${low}@ticker`,
-          `${low}@depth20@100ms`,
-          `${low}@bookTicker`,
           `btcusdt@kline_${dTf}`,
           `btcusdt@ticker`
         ]);
@@ -1566,19 +1752,6 @@
                 drawBtcMiniChart();
               }
             }
-
-            if (d.e === "bookTicker" && d.s === dState.symbol) {
-              applyBookTicker(d.b, d.B, d.a, d.A);
-              scheduleBookPaint();
-            }
-
-            const bidsPayload = Array.isArray(d.bids) ? d.bids : (Array.isArray(d.b) ? d.b : null);
-            const asksPayload = Array.isArray(d.asks) ? d.asks : (Array.isArray(d.a) ? d.a : null);
-            if (bidsPayload && asksPayload) {
-              applyDepthArrays(bidsPayload, asksPayload);
-              scheduleChartPaint();
-              scheduleBookPaint();
-            }
           } catch (_) {}
         };
 
@@ -1590,25 +1763,33 @@
         dWs.onclose = () => {
           dLivePill.classList.remove("on");
           dLiveText.textContent = "RECONNECT";
-          dWsReconnect = setTimeout(openDetailWs, 1500);
+          dWsReconnect = setTimeout(openDetailMarketWs, 1500);
         };
       }
 
       async function loadDetailData() {
         if (dWsReconnect) { clearTimeout(dWsReconnect); dWsReconnect = null; }
+        if (dBookWsReconnect) { clearTimeout(dBookWsReconnect); dBookWsReconnect = null; }
         if (dWs) { dWs.onclose = dWs.onerror = dWs.onmessage = null; dWs.close(); dWs = null; }
-        if (dDepthTimer) { clearInterval(dDepthTimer); dDepthTimer = null; }
+        if (dBookWs) { dBookWs.onclose = dBookWs.onerror = dBookWs.onmessage = null; dBookWs.close(); dBookWs = null; }
+        if (dBookResyncTimer) { clearInterval(dBookResyncTimer); dBookResyncTimer = null; }
+
+        localBook.synced = false;
+        localBook.buffer = [];
+        localBook.lastPu = null;
 
         dLivePill.classList.remove("on");
         dLiveText.textContent = "LOADING";
 
+        // Start differential depth stream FIRST so deltas buffer while REST snapshot loads
+        openDetailBookWs();
+
         try {
-          const [tkr, btcTkr, kRaw, btcKRaw, depth] = await Promise.all([
+          const [tkr, btcTkr, kRaw, btcKRaw] = await Promise.all([
             fetchJson(`${FAPI}/fapi/v1/ticker/24hr?symbol=${dState.symbol}`),
             fetchJson(`${FAPI}/fapi/v1/ticker/24hr?symbol=BTCUSDT`),
             fetchJson(`${FAPI}/fapi/v1/klines?symbol=${dState.symbol}&interval=${dTf}&limit=180`),
-            fetchJson(`${FAPI}/fapi/v1/klines?symbol=BTCUSDT&interval=${dTf}&limit=100`),
-            fetchJson(`${FAPI}/fapi/v1/depth?symbol=${dState.symbol}&limit=100`)
+            fetchJson(`${FAPI}/fapi/v1/klines?symbol=BTCUSDT&interval=${dTf}&limit=100`)
           ]);
 
           dState.price = parseFloat(tkr.lastPrice);
@@ -1635,17 +1816,14 @@
             l: parseFloat(k[3]), c: parseFloat(k[4]), v: parseFloat(k[5])
           }));
 
-          if (depth.bids && depth.asks) {
-            applyDepthArrays(depth.bids, depth.asks);
-          }
-
+          await resyncOrderBookSnapshot();
           updateDetailHeaderBadges();
           scheduleChartPaint();
-          scheduleBookPaint();
           drawBtcMiniChart();
-          openDetailWs();
+          openDetailMarketWs();
 
-          dDepthTimer = setInterval(refreshDetailDepth, 3000);
+          // Periodic snapshot health check every 20s in case a sequence gap went unnoticed
+          dBookResyncTimer = setInterval(resyncOrderBookSnapshot, 20000);
         } catch (err) {
           dLiveText.textContent = "ERR";
         }
