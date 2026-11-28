@@ -45,7 +45,7 @@
       align-items: center;
       flex-wrap: wrap;
       gap: 8px;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
     h1 { font-size: 1.08rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
 
@@ -111,6 +111,45 @@
       font-size: 0.76rem;
       font-weight: 600;
       cursor: pointer;
+    }
+
+    /* ================= TIME ADVISOR BAR ================= */
+    .time-advisor {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 10px;
+      margin-bottom: 10px;
+      font-size: 0.73rem;
+    }
+    .ta-clocks {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      color: var(--text);
+      font-weight: 700;
+    }
+    .ta-sep { color: var(--muted); font-weight: 400; }
+    .ta-regime {
+      color: var(--yellow);
+      font-weight: 700;
+    }
+    .ta-meta {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      color: var(--muted);
+    }
+    .ta-tip {
+      color: var(--cyan);
+      font-weight: 600;
     }
 
     .modes {
@@ -398,6 +437,21 @@
       </div>
     </header>
 
+    <section class="time-advisor" aria-label="Trading Time Advisor">
+      <div class="ta-clocks">
+        <span>MUT (UTC+4) <span id="taMutTime">--:--:--</span></span>
+        <span class="ta-sep">·</span>
+        <span>UTC <span id="taUtcTime">--:--:--</span> <span id="taUtcDate" style="color:var(--muted);font-weight:600"></span></span>
+        <span class="ta-sep">·</span>
+        <span id="taRegime" class="ta-regime">---</span>
+      </div>
+      <div class="ta-meta">
+        <span id="taReset">Next Reset/Funding: 00:00 UTC (04:00 MUT) in --</span>
+        <span class="ta-sep">·</span>
+        <span id="taTip" class="ta-tip">---</span>
+      </div>
+    </section>
+
     <nav class="modes">
       <button class="mode-btn active" data-mode="coil">Coil</button>
       <button class="mode-btn" data-mode="surge">Surge</button>
@@ -626,7 +680,6 @@
       return { hi, lo, lblH, lblL };
     }
 
-    // Detects liquidity sweeps across the last 5 candles
     function detectLiquiditySweep(klines, dMax, dMin) {
       if (!klines || klines.length < 15) return null;
       const n = klines.length;
@@ -651,30 +704,16 @@
 
         const volSpike = avgVol > 0 ? k.v / avgVol : 1;
 
-        // Bearish Sweep (swept highs / dMax, body closed back below)
         const refHigh = (dMax && dMax >= swingH && dMax <= swingH * 1.004) ? dMax : swingH;
         const upperWick = k.h - bodyTop;
         if (k.h > refHigh && bodyTop <= refHigh && upperWick / candleRange >= 0.30 && volSpike >= 1.15) {
-          return {
-            type: "bear",
-            label: "SWEEP ↑",
-            price: k.h,
-            time: k.t,
-            volMult: volSpike
-          };
+          return { type: "bear", label: "SWEEP ↑", price: k.h, time: k.t, volMult: volSpike };
         }
 
-        // Bullish Sweep (swept lows / dMin, body closed back above)
         const refLow = (dMin && dMin <= swingL && dMin >= swingL * 0.996) ? dMin : swingL;
         const lowerWick = bodyBot - k.l;
         if (k.l < refLow && bodyBot >= refLow && lowerWick / candleRange >= 0.30 && volSpike >= 1.15) {
-          return {
-            type: "bull",
-            label: "SWEEP ↓",
-            price: k.l,
-            time: k.t,
-            volMult: volSpike
-          };
+          return { type: "bull", label: "SWEEP ↓", price: k.l, time: k.t, volMult: volSpike };
         }
       }
       return null;
@@ -714,17 +753,9 @@
 
       const dState = {
         symbol: detailSymbol.toUpperCase(),
-        price: 0,
-        chgPct: 0,
-        dMax: 0,
-        dMin: 0,
-        klines: [],
-        btcKlines: [],
-        btcPrice: 0,
-        btcChg: 0,
-        bookLevels: [],
-        highWalls: [],
-        sweep: null
+        price: 0, chgPct: 0, dMax: 0, dMin: 0,
+        klines: [], btcKlines: [], btcPrice: 0, btcChg: 0,
+        bookLevels: [], highWalls: [], sweep: null
       };
 
       const dSymEl = document.getElementById("dSym");
@@ -957,7 +988,6 @@
           ctx.fillRect(Math.round(xCenter - bodyW / 2), Math.min(yO, yC), bodyW, Math.max(1.5, Math.abs(yC - yO)));
         }
 
-        // Sweep Wick Marker
         drawSweepMarker(ctx, visKlines, step, yOf, dState.sweep, true);
 
         const drawEmaLine = (arr, color, width) => {
@@ -1265,9 +1295,72 @@
       loadDetailData();
 
     /* =====================================================================
-       MODE 2: MAIN SCREENER DASHBOARD
+       MODE 2: MAIN SCREENER DASHBOARD + TIME ADVISOR
        ===================================================================== */
     } else {
+      const taMutTime = document.getElementById("taMutTime");
+      const taUtcTime = document.getElementById("taUtcTime");
+      const taUtcDate = document.getElementById("taUtcDate");
+      const taRegime = document.getElementById("taRegime");
+      const taReset = document.getElementById("taReset");
+      const taTip = document.getElementById("taTip");
+
+      function updateTimeAdvisor() {
+        const now = new Date();
+
+        // MUT = UTC+4
+        const mutDate = new Date(now.getTime() + 4 * 3600 * 1000);
+        const mutH = String(mutDate.getUTCHours()).padStart(2, "0");
+        const mutM = String(mutDate.getUTCMinutes()).padStart(2, "0");
+        const mutS = String(mutDate.getUTCSeconds()).padStart(2, "0");
+        taMutTime.textContent = `${mutH}:${mutM}:${mutS}`;
+
+        const utcH = now.getUTCHours();
+        const utcM = now.getUTCMinutes();
+        const utcS = now.getUTCSeconds();
+        const utcDay = now.getUTCDay(); // 0 = Sun, 6 = Sat
+        const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+        const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+        taUtcTime.textContent = `${String(utcH).padStart(2, "0")}:${String(utcM).padStart(2, "0")}:${String(utcS).padStart(2, "0")}`;
+        taUtcDate.textContent = `(${days[utcDay]}, ${now.getUTCDate()} ${months[now.getUTCMonth()]})`;
+
+        // Countdown to next 00:00 UTC (04:00 MUT)
+        const secSinceUtcMidnight = utcH * 3600 + utcM * 60 + utcS;
+        const secToReset = (24 * 3600 - secSinceUtcMidnight) % (24 * 3600);
+        const remH = Math.floor(secToReset / 3600);
+        const remM = Math.floor((secToReset % 3600) / 60);
+        taReset.textContent = `Next Reset/Funding: 00:00 UTC (04:00 MUT) in ${remH}h ${remM}m`;
+
+        // Session & Liquidity Regime
+        const isWeekend = (utcDay === 6) || (utcDay === 0 && utcH < 22);
+        let regime = "";
+        let tip = "";
+
+        if (isWeekend) {
+          regime = "Low-Liquidity Transition / Weekend Regime (Weekend (Crypto-Only Flow))";
+          tip = "Fade fakeouts & use Coil/Sweep; thinner books";
+        } else if (utcH >= 13 && utcH < 21) {
+          regime = "US / EU Overlap • High Liquidity";
+          tip = "Best momentum & breakout continuation";
+        } else if (utcH >= 7 && utcH < 13) {
+          regime = "London / EU Session • Active";
+          tip = "Watch session highs/lows & Trend setups";
+        } else if (utcH >= 0 && utcH < 7) {
+          regime = "Asia Session • Selective Flow";
+          tip = "Focus on clean coils & Vol Spikes";
+        } else {
+          regime = "Late US / Asia Transition";
+          tip = "Watch range boundaries; avoid chasing";
+        }
+
+        taRegime.textContent = regime;
+        taTip.textContent = tip;
+      }
+
+      updateTimeAdvisor();
+      setInterval(updateTimeAdvisor, 1000);
+
       let allItems = [];
       let activeMode = "coil";
       let activeTf = "5m";
@@ -1471,7 +1564,6 @@
           ctx.fillRect(Math.round(xCenter - bodyW / 2), Math.min(yO, yC), bodyW, Math.max(1.5, Math.abs(yC - yO)));
         }
 
-        // Sweep Wick Marker
         drawSweepMarker(ctx, item.klines, step, yOf, item.sweep, false);
 
         const levels = [];
