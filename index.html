@@ -18,6 +18,8 @@
       --red-bg: rgba(239, 83, 80, 0.16);
       --yellow: #f0b90b;
       --yellow-bg: rgba(240, 185, 11, 0.14);
+      --cyan: #38bdf8;
+      --cyan-bg: rgba(56, 189, 248, 0.16);
       --ema9: #38bdf8;
       --ema12: #a855f7;
       --ema50: #3b82f6;
@@ -206,7 +208,7 @@
       gap: 6px;
     }
     .c-left { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
-    .c-right { display: flex; align-items: center; gap: 5px; }
+    .c-right { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
     .sym { font-size: 0.96rem; font-weight: 800; letter-spacing: 0.2px; }
     .open-ico { font-size: 0.72rem; color: var(--muted); }
     .live-px { font-size: 0.86rem; font-weight: 700; color: var(--text); transition: color 0.2s; }
@@ -215,7 +217,7 @@
     .flash-dn { color: var(--red) !important; }
 
     .corr-pill {
-      font-size: 0.65rem;
+      font-size: 0.64rem;
       font-weight: 700;
       padding: 2px 6px;
       border-radius: 6px;
@@ -224,6 +226,17 @@
       color: var(--muted);
       white-space: nowrap;
     }
+
+    .sweep-pill {
+      font-size: 0.63rem;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 6px;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .sweep-bull { background: var(--cyan-bg); color: var(--cyan); border: 1px solid rgba(56, 189, 248, 0.4); }
+    .sweep-bear { background: var(--yellow-bg); color: var(--yellow); border: 1px solid rgba(240, 185, 11, 0.4); }
 
     .badge {
       font-size: 0.64rem;
@@ -304,7 +317,7 @@
       border-bottom: 1px solid var(--border);
       flex-shrink: 0;
     }
-    .d-left { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .d-left { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
     .d-sym { font-size: 1.08rem; font-weight: 800; }
     .d-px { font-size: 1rem; font-weight: 700; }
     .d-ema-legend {
@@ -422,6 +435,7 @@
         <button class="tab" data-filter="bull">Bull</button>
         <button class="tab" data-filter="bear">Bear</button>
         <button class="tab" data-filter="oi">OI (+)</button>
+        <button class="tab" data-filter="sweep">Sweep</button>
       </div>
       <div class="status">
         <span id="statusText">Tap "Scan Now" to start.</span>
@@ -442,6 +456,7 @@
         <span id="dPx" class="d-px">$0</span>
         <span id="dChg" class="chg">0.00%</span>
         <span id="dCorr" class="corr-pill">BTC Corr: --</span>
+        <span id="dSweepBadge" class="sweep-pill" style="display:none"></span>
         <span class="d-ema-legend">
           <span style="color:var(--ema9)">EMA 9</span>
           <span style="color:var(--ema12)">EMA 12</span>
@@ -611,6 +626,80 @@
       return { hi, lo, lblH, lblL };
     }
 
+    // Detects liquidity sweeps across the last 5 candles
+    function detectLiquiditySweep(klines, dMax, dMin) {
+      if (!klines || klines.length < 15) return null;
+      const n = klines.length;
+      const lookbackStart = Math.max(0, n - 5);
+
+      for (let i = n - 1; i >= lookbackStart; i--) {
+        const k = klines[i];
+        const priorSlice = klines.slice(Math.max(0, i - 18), i);
+        if (priorSlice.length < 8) continue;
+
+        let swingH = -Infinity, swingL = Infinity, volSum = 0;
+        for (const p of priorSlice) {
+          if (p.h > swingH) swingH = p.h;
+          if (p.l < swingL) swingL = p.l;
+          volSum += p.v;
+        }
+        const avgVol = volSum / priorSlice.length;
+        const bodyTop = Math.max(k.o, k.c);
+        const bodyBot = Math.min(k.o, k.c);
+        const candleRange = k.h - k.l;
+        if (candleRange <= 0) continue;
+
+        const volSpike = avgVol > 0 ? k.v / avgVol : 1;
+
+        // Bearish Sweep (swept highs / dMax, body closed back below)
+        const refHigh = (dMax && dMax >= swingH && dMax <= swingH * 1.004) ? dMax : swingH;
+        const upperWick = k.h - bodyTop;
+        if (k.h > refHigh && bodyTop <= refHigh && upperWick / candleRange >= 0.30 && volSpike >= 1.15) {
+          return {
+            type: "bear",
+            label: "SWEEP ↑",
+            price: k.h,
+            time: k.t,
+            volMult: volSpike
+          };
+        }
+
+        // Bullish Sweep (swept lows / dMin, body closed back above)
+        const refLow = (dMin && dMin <= swingL && dMin >= swingL * 0.996) ? dMin : swingL;
+        const lowerWick = bodyBot - k.l;
+        if (k.l < refLow && bodyBot >= refLow && lowerWick / candleRange >= 0.30 && volSpike >= 1.15) {
+          return {
+            type: "bull",
+            label: "SWEEP ↓",
+            price: k.l,
+            time: k.t,
+            volMult: volSpike
+          };
+        }
+      }
+      return null;
+    }
+
+    function drawSweepMarker(ctx, visKlines, step, yOf, sweep, isLarge) {
+      if (!sweep) return;
+      const idx = visKlines.findIndex(k => k.t === sweep.time);
+      if (idx === -1) return;
+
+      const x = Math.round(idx * step + step / 2);
+      const yRaw = yOf(sweep.price);
+      const isBull = sweep.type === "bull";
+      const col = isBull ? "#38bdf8" : "#f0b90b";
+      const yPos = isBull ? yRaw + (isLarge ? 14 : 11) : yRaw - (isLarge ? 14 : 11);
+
+      ctx.save();
+      ctx.fillStyle = col;
+      ctx.font = isLarge ? "800 10px -apple-system, BlinkMacSystemFont, sans-serif" : "800 8.5px -apple-system, BlinkMacSystemFont, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(isBull ? "▲ SWP" : "▼ SWP", x, yPos);
+      ctx.restore();
+    }
+
     /* =====================================================================
        MODE 1: FULLSCREEN DETAIL TERMINAL (?symbol=XXXUSDT&tf=5m)
        ===================================================================== */
@@ -634,13 +723,15 @@
         btcPrice: 0,
         btcChg: 0,
         bookLevels: [],
-        highWalls: []
+        highWalls: [],
+        sweep: null
       };
 
       const dSymEl = document.getElementById("dSym");
       const dPxEl = document.getElementById("dPx");
       const dChgEl = document.getElementById("dChg");
       const dCorrEl = document.getElementById("dCorr");
+      const dSweepBadge = document.getElementById("dSweepBadge");
       const dLivePill = document.getElementById("dLivePill");
       const dLiveText = document.getElementById("dLiveText");
       const dBtcTf = document.getElementById("dBtcTf");
@@ -677,7 +768,7 @@
         drawBtcMiniChart();
       });
 
-      function updateDetailCorr() {
+      function updateDetailHeaderBadges() {
         const btcMap = buildReturnsMap(dState.btcKlines);
         const corr = calcBtcCorr(dState.symbol, dState.klines.slice(-60), btcMap);
         if (corr === null) {
@@ -687,6 +778,15 @@
           dCorrEl.textContent = `BTC Corr: ${corr.toFixed(2)}`;
           const cls = corr >= 0.7 ? "pos" : corr <= -0.3 ? "neg" : Math.abs(corr) < 0.3 ? "warn" : "";
           dCorrEl.className = `corr-pill ${cls}`;
+        }
+
+        dState.sweep = detectLiquiditySweep(dState.klines, dState.dMax, dState.dMin);
+        if (dState.sweep) {
+          dSweepBadge.style.display = "inline-block";
+          dSweepBadge.textContent = `${dState.sweep.label} (${dState.sweep.volMult.toFixed(1)}x)`;
+          dSweepBadge.className = `sweep-pill ${dState.sweep.type === "bull" ? "sweep-bull" : "sweep-bear"}`;
+        } else {
+          dSweepBadge.style.display = "none";
         }
       }
 
@@ -716,7 +816,6 @@
         ctx.fillStyle = "#080a0d";
         ctx.fillRect(0, 0, w, h);
 
-        // Compute EMAs on full history (up to 180 candles), display last 110
         const ema9All = calcEMA(dState.klines, 9);
         const ema12All = calcEMA(dState.klines, 12);
         const ema50All = calcEMA(dState.klines, 50);
@@ -737,13 +836,12 @@
           if (k.v > maxVol) maxVol = k.v;
         }
         const span = hi - lo || 1e-8;
-        hi += span * 0.08;
+        hi += span * 0.09;
         lo -= span * 0.16;
 
         const yOf = (p) => padTop + ((hi - p) / (hi - lo)) * plotH;
         const inView = (p) => p && p >= lo && p <= hi;
 
-        // Grid + Price Axis
         ctx.strokeStyle = "#141921";
         ctx.lineWidth = 1;
         ctx.fillStyle = "#848e9c";
@@ -763,7 +861,6 @@
           ctx.fillText(fmtPrice(pVal), w - 6, y);
         }
 
-        // Time Axis
         const n = visKlines.length;
         const step = candleAreaW / n;
         ctx.textAlign = "center";
@@ -782,7 +879,6 @@
           }
         }
 
-        // Borders
         ctx.strokeStyle = "#1e242e";
         ctx.beginPath();
         ctx.moveTo(plotW + 0.5, 0);
@@ -791,7 +887,6 @@
         ctx.lineTo(w, padTop + plotH + 0.5);
         ctx.stroke();
 
-        // Watermark
         ctx.save();
         ctx.fillStyle = "rgba(255, 255, 255, 0.04)";
         ctx.font = "800 68px -apple-system, BlinkMacSystemFont, sans-serif";
@@ -800,7 +895,6 @@
         ctx.fillText(dState.symbol.replace("USDT", ""), plotW / 2, padTop + plotH / 2);
         ctx.restore();
 
-        // Live Order Book Depth Profile on Right Edge of Chart
         if (dState.bookLevels.length) {
           const maxBookUsd = Math.max(...dState.bookLevels.map(b => b.usd), 1);
           for (const bl of dState.bookLevels) {
@@ -813,7 +907,6 @@
           }
         }
 
-        // High-Density Wall Beams (>= 4x average)
         for (const wall of dState.highWalls) {
           if (!inView(wall.price)) continue;
           const y = Math.round(yOf(wall.price));
@@ -835,7 +928,6 @@
           ctx.fillText(fmtUsdShort(wall.usd), beamX - 6, y + 0.5);
         }
 
-        // Volume Histogram
         const volMaxH = plotH * 0.18;
         const barW = Math.max(1.5, step * 0.58);
         for (let i = 0; i < n; i++) {
@@ -847,7 +939,6 @@
           ctx.fillRect(x, padTop + plotH - vh, barW, vh);
         }
 
-        // Candlesticks
         const bodyW = Math.max(2, Math.floor(step * 0.65));
         for (let i = 0; i < n; i++) {
           const k = visKlines[i];
@@ -866,7 +957,9 @@
           ctx.fillRect(Math.round(xCenter - bodyW / 2), Math.min(yO, yC), bodyW, Math.max(1.5, Math.abs(yC - yO)));
         }
 
-        // Draw EMA 9, 12, 50
+        // Sweep Wick Marker
+        drawSweepMarker(ctx, visKlines, step, yOf, dState.sweep, true);
+
         const drawEmaLine = (arr, color, width) => {
           ctx.save();
           ctx.strokeStyle = color;
@@ -888,7 +981,6 @@
         drawEmaLine(visEma12, "#a855f7", 1.3);
         drawEmaLine(visEma9, "#38bdf8", 1.3);
 
-        // Right-Axis Level Pills
         const levels = [];
         if (inView(dState.dMax)) levels.push({ p: dState.dMax, lbl: "dmax", col: "#c2185b", dash: false, prio: 2, drawLine: true });
         if (inView(dState.dMin)) levels.push({ p: dState.dMin, lbl: "dmin", col: "#d97706", dash: false, prio: 2, drawLine: true });
@@ -1005,7 +1097,6 @@
           ctx.fillRect(Math.round(xCenter - bodyW / 2), Math.min(yO, yC), bodyW, Math.max(1.2, Math.abs(yC - yO)));
         }
 
-        // Live BTC price dotted line
         const lastBtc = vis[vis.length - 1];
         if (lastBtc) {
           const y = Math.round(yOf(lastBtc.c)) + 0.5;
@@ -1080,11 +1171,10 @@
             dState.highWalls = [...bidInfo.walls, ...askInfo.walls];
           }
 
-          updateDetailCorr();
+          updateDetailHeaderBadges();
           drawDetailMainChart();
           drawBtcMiniChart();
 
-          // Stream live asset kline, ticker, depth20 + live BTC kline & ticker
           const low = dState.symbol.toLowerCase();
           const streamSet = new Set([
             `${low}@kline_${dTf}`,
@@ -1140,6 +1230,7 @@
                     if (dState.klines.length > 180) dState.klines.shift();
                   }
                   dState.price = candle.c;
+                  updateDetailHeaderBadges();
                   drawDetailMainChart();
                 }
                 if (d.s === "BTCUSDT") {
@@ -1270,7 +1361,7 @@
           if (k.v > maxVol) maxVol = k.v;
         }
         const span = hi - lo || 1e-8;
-        hi += span * 0.08;
+        hi += span * 0.09;
         lo -= span * 0.16;
 
         const yOf = (p) => padTop + ((hi - p) / (hi - lo)) * plotH;
@@ -1379,6 +1470,9 @@
           const yO = yOf(k.o), yC = yOf(k.c);
           ctx.fillRect(Math.round(xCenter - bodyW / 2), Math.min(yO, yC), bodyW, Math.max(1.5, Math.abs(yC - yO)));
         }
+
+        // Sweep Wick Marker
+        drawSweepMarker(ctx, item.klines, step, yOf, item.sweep, false);
 
         const levels = [];
         if (inView(item.dMax)) levels.push({ p: item.dMax, lbl: "dmax", col: "#c2185b", dash: false, prio: 2, drawLine: true });
@@ -1516,6 +1610,19 @@
                 if (item.klines.length > limit) item.klines.shift();
               }
               item.price = candle.c;
+              item.sweep = detectLiquiditySweep(item.klines, item.dMax, item.dMin);
+
+              const swpEl = document.getElementById(`swp-${item.symbol}`);
+              if (swpEl) {
+                if (item.sweep) {
+                  swpEl.style.display = "inline-block";
+                  swpEl.textContent = item.sweep.label;
+                  swpEl.className = `sweep-pill ${item.sweep.type === "bull" ? "sweep-bull" : "sweep-bear"}`;
+                } else {
+                  swpEl.style.display = "none";
+                }
+              }
+
               drawCardChart(item);
             }
           } catch (_) {}
@@ -1596,6 +1703,9 @@
         }
 
         const btcCorr = calcBtcCorr(sym, klines, btcReturnsMap);
+        const dMax = parseFloat(ticker.highPrice);
+        const dMin = parseFloat(ticker.lowPrice);
+        const sweep = detectLiquiditySweep(klines, dMax, dMin);
 
         let volSpike = 1;
         if (klines.length >= 10) {
@@ -1611,8 +1721,6 @@
         }
 
         const funding = fundingMap[sym] !== undefined ? fundingMap[sym] * 100 : null;
-        const dMax = parseFloat(ticker.highPrice);
-        const dMin = parseFloat(ticker.lowPrice);
         const rangePct = dMin > 0 ? ((dMax - dMin) / dMin) * 100 : 0;
         const chgPct = parseFloat(ticker.priceChangePercent);
         const volUsd = parseFloat(ticker.quoteVolume);
@@ -1648,7 +1756,7 @@
 
         return {
           symbol: sym, price, chgPct, rangePct, volUsd, funding,
-          oiChange, takerRatio, btcCorr, bigBid, bigAsk, highWalls, bias, score,
+          oiChange, takerRatio, btcCorr, sweep, bigBid, bigAsk, highWalls, bias, score,
           dMax, dMin, klines, volSpike, recentMove
         };
       }
@@ -1720,7 +1828,7 @@
           allItems = inspected.sort((a, b) => b.score - a.score);
 
           lastScanTimeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-          statusText.textContent = `${allItems.length} ${activeMode.toUpperCase()} pairs (${activeTf}) • Tap any card for full screen`;
+          statusText.textContent = `${allItems.length} ${activeMode.toUpperCase()} pairs (${activeTf})`;
           render();
 
           connectWs(allItems.map(i => i.symbol));
@@ -1740,6 +1848,7 @@
           if (activeFilter === "bull") return item.bias === "bull";
           if (activeFilter === "bear") return item.bias === "bear";
           if (activeFilter === "oi") return item.oiChange !== null && item.oiChange > 2;
+          if (activeFilter === "sweep") return item.sweep !== null;
           return true;
         });
 
@@ -1759,6 +1868,9 @@
           const corrCls = i.btcCorr === null ? "" : (i.btcCorr >= 0.7 ? "pos" : i.btcCorr <= -0.3 ? "neg" : Math.abs(i.btcCorr) < 0.3 ? "warn" : "");
           const bidTag = i.bigBid.mult >= WALL_MULTIPLIER ? ` 🔥${i.bigBid.mult.toFixed(0)}x` : "";
           const askTag = i.bigAsk.mult >= WALL_MULTIPLIER ? ` 🔥${i.bigAsk.mult.toFixed(0)}x` : "";
+          const swpDisp = i.sweep ? "inline-block" : "none";
+          const swpCls = i.sweep ? (i.sweep.type === "bull" ? "sweep-bull" : "sweep-bear") : "";
+          const swpTxt = i.sweep ? i.sweep.label : "";
 
           return `
             <article class="card" onclick="window.open('?symbol=${i.symbol}&tf=${activeTf}', '_blank')">
@@ -1770,6 +1882,7 @@
                   <span id="chg-${i.symbol}" class="chg ${i.chgPct >= 0 ? "pos" : "neg"}">${i.chgPct >= 0 ? "+" : ""}${i.chgPct.toFixed(2)}%</span>
                 </div>
                 <div class="c-right">
+                  <span id="swp-${i.symbol}" class="sweep-pill ${swpCls}" style="display:${swpDisp}">${swpTxt}</span>
                   <span class="corr-pill ${corrCls}">BTC ${corrText}</span>
                   <span class="badge ${i.bias}">${badgeText}</span>
                 </div>
