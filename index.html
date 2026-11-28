@@ -25,6 +25,7 @@
       --ema50: #3b82f6;
       --st-up: #00e676;
       --st-dn: #ff5252;
+      --bos-col: #f59e0b;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -37,7 +38,7 @@
     /* ================= SEARCH PICKER ================= */
     .search-box {
       position: relative;
-      width: 215px;
+      width: 205px;
     }
     @media (max-width: 640px) {
       .search-box { width: 100%; }
@@ -158,8 +159,8 @@
       background: transparent;
       color: var(--muted);
       border: none;
-      padding: 6px 9px;
-      font-size: 0.75rem;
+      padding: 6px 8px;
+      font-size: 0.74rem;
       font-weight: 700;
       cursor: pointer;
     }
@@ -452,11 +453,11 @@
       transition: opacity 0.12s, border-color 0.12s;
     }
     .ind-btn.off {
-      opacity: 0.48;
+      opacity: 0.45;
       text-decoration: line-through;
     }
 
-    .atr-pill {
+    .atr-pill, .bos-pill {
       font-size: 0.68rem;
       font-weight: 700;
       padding: 2px 7px;
@@ -466,6 +467,16 @@
       color: var(--text);
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
+    }
+    .bos-pill.bull-bos {
+      border-color: rgba(38, 166, 154, 0.45);
+      color: var(--green);
+      background: var(--green-bg);
+    }
+    .bos-pill.bear-bos {
+      border-color: rgba(239, 83, 80, 0.45);
+      color: var(--red);
+      background: var(--red-bg);
     }
 
     .d-right { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
@@ -688,6 +699,7 @@
           <button class="tf-btn" data-tf="15m">15m</button>
           <button class="tf-btn" data-tf="30m">30m</button>
           <button class="tf-btn" data-tf="1h">1h</button>
+          <button class="tf-btn" data-tf="4h">4h</button>
         </div>
         <button id="scanBtn" class="btn">Scan Now</button>
       </div>
@@ -768,11 +780,13 @@
         <span id="dCorr" class="corr-pill">BTC Corr: --</span>
         <span id="dSweepBadge" class="sweep-pill" style="display:none"></span>
         <span id="dAtrBadge" class="atr-pill">ATR 14: --</span>
+        <span id="dBosBadge" class="bos-pill" style="display:none">1h: --</span>
         <div class="ind-toggles" aria-label="Indicator Toggles">
           <button id="togEma9" class="ind-btn" style="color:var(--ema9)">EMA 9</button>
           <button id="togEma12" class="ind-btn" style="color:var(--ema12)">EMA 12</button>
           <button id="togEma50" class="ind-btn" style="color:var(--ema50)">EMA 50</button>
-          <button id="togSt" class="ind-btn" style="color:var(--st-up)">ST (10,3)</button>
+          <button id="togSt" class="ind-btn off" style="color:var(--st-up)">ST (10,3)</button>
+          <button id="togBos1h" class="ind-btn off" style="color:var(--bos-col)">1h BOS</button>
         </div>
         <span id="dLivePill" class="live-pill"><span class="dot"></span><span id="dLiveText">CONNECTING</span></span>
       </div>
@@ -793,6 +807,7 @@
           <button class="tf-btn" data-tf="15m">15m</button>
           <button class="tf-btn" data-tf="30m">30m</button>
           <button class="tf-btn" data-tf="1h">1h</button>
+          <button class="tf-btn" data-tf="4h">4h</button>
         </div>
         <button id="toggleBtcBtn" class="btn-ghost active">BTC Window: ON</button>
         <button id="toggleBookBtn" class="btn-ghost">Order Book: OFF</button>
@@ -845,6 +860,7 @@
     const WS_MARKET_STREAM = "wss://fstream.binance.com/market/stream?streams=";
     const WS_PUBLIC_STREAM = "wss://fstream.binance.com/public/stream?streams=";
     const WALL_MULTIPLIER = 4.0;
+    const VALID_TFS = ["1m", "5m", "15m", "30m", "1h", "4h"];
 
     const urlParams = new URLSearchParams(window.location.search);
     const detailSymbol = urlParams.get("symbol");
@@ -921,7 +937,7 @@
       const d = new Date(ms);
       const hh = String(d.getUTCHours()).padStart(2, "0");
       const mm = String(d.getUTCMinutes()).padStart(2, "0");
-      if (tf === "1h") return `${String(d.getUTCDate()).padStart(2, "0")} ${hh}:${mm}`;
+      if (tf === "1h" || tf === "4h") return `${String(d.getUTCDate()).padStart(2, "0")} ${hh}:${mm}`;
       return `${hh}:${mm}`;
     };
 
@@ -1116,7 +1132,6 @@
       return out;
     }
 
-    // True Range & Wilder ATR series
     function calcATRSeries(klines, period = 14) {
       const n = klines.length;
       const out = new Array(n).fill(null);
@@ -1146,14 +1161,13 @@
       return out;
     }
 
-    // Supertrend (ATR period = 10, multiplier = 3.0)
     function calcSupertrend(klines, atrPeriod = 10, mult = 3.0) {
       const n = klines.length;
       const result = new Array(n).fill(null);
       if (n < atrPeriod + 1) return result;
 
       const atrSeries = calcATRSeries(klines, atrPeriod);
-      let prevUpper = null, prevLower = null, prevTrend = 1; // 1 = up (bull), -1 = down (bear)
+      let prevUpper = null, prevLower = null, prevTrend = 1;
 
       for (let i = atrPeriod - 1; i < n; i++) {
         const atr = atrSeries[i];
@@ -1186,6 +1200,90 @@
       return result;
     }
 
+    // Detects 1h Break of Structure (BOS), Change of Character (CHoCH), and target 1h swings
+    function analyze1hStructure(klines1h) {
+      if (!Array.isArray(klines1h) || klines1h.length < 15) return null;
+      const lookback = 3;
+      const swingHighs = [];
+      const swingLows = [];
+
+      for (let i = lookback; i < klines1h.length - lookback; i++) {
+        const cur = klines1h[i];
+        let isH = true, isL = true;
+        for (let j = i - lookback; j <= i + lookback; j++) {
+          if (j === i) continue;
+          if (klines1h[j].h >= cur.h) isH = false;
+          if (klines1h[j].l <= cur.l) isL = false;
+        }
+        if (isH) swingHighs.push({ idx: i, price: cur.h, t: cur.t });
+        if (isL) swingLows.push({ idx: i, price: cur.l, t: cur.t });
+      }
+
+      if (!swingHighs.length || !swingLows.length) return null;
+
+      let trend = 0; // 1 = bullish, -1 = bearish
+      let activeSwH = swingHighs[0];
+      let activeSwL = swingLows[0];
+      let hPtr = 1, lPtr = 1;
+      let lastEvent = null;
+
+      const startBar = Math.min(activeSwH.idx, activeSwL.idx) + 1;
+      for (let i = startBar; i < klines1h.length; i++) {
+        while (hPtr < swingHighs.length && swingHighs[hPtr].idx < i) {
+          activeSwH = swingHighs[hPtr++];
+        }
+        while (lPtr < swingLows.length && swingLows[lPtr].idx < i) {
+          activeSwL = swingLows[lPtr++];
+        }
+
+        const c = klines1h[i].c;
+        if (activeSwH && c > activeSwH.price) {
+          const kind = trend === -1 ? "CHoCH" : "BOS";
+          lastEvent = {
+            kind,
+            dir: "bull",
+            price: activeSwH.price,
+            label: `1h ${kind} ↑`
+          };
+          trend = 1;
+          activeSwH = null; // broken
+        } else if (activeSwL && c < activeSwL.price) {
+          const kind = trend === 1 ? "CHoCH" : "BOS";
+          lastEvent = {
+            kind,
+            dir: "bear",
+            price: activeSwL.price,
+            label: `1h ${kind} ↓`
+          };
+          trend = -1;
+          activeSwL = null; // broken
+        }
+      }
+
+      const lastClose = klines1h[klines1h.length - 1].c;
+      const latestSwH = swingHighs[swingHighs.length - 1];
+      const latestSwL = swingLows[swingLows.length - 1];
+      const targetSwH = [...swingHighs].reverse().find(s => s.price > lastClose) || latestSwH;
+      const targetSwL = [...swingLows].reverse().find(s => s.price < lastClose) || latestSwL;
+
+      if (!lastEvent) {
+        trend = lastClose >= (latestSwH.price + latestSwL.price) / 2 ? 1 : -1;
+        lastEvent = {
+          kind: "BIAS",
+          dir: trend === 1 ? "bull" : "bear",
+          price: trend === 1 ? targetSwH.price : targetSwL.price,
+          label: trend === 1 ? "1h SwH" : "1h SwL"
+        };
+      }
+
+      return {
+        trend,
+        lastEvent,
+        targetSwH: targetSwH ? targetSwH.price : null,
+        targetSwL: targetSwL ? targetSwL.price : null
+      };
+    }
+
     function extractHighDensityWalls(levels, side, refPrice, maxWalls = 2) {
       if (!levels || !levels.length) return { biggest: { price: 0, usd: 0, qty: 0, dist: 0, mult: 0 }, walls: [], all: [] };
       const parsed = levels.map(([pStr, qStr]) => {
@@ -1214,6 +1312,7 @@
       else if (tf === "15m") { count = 4; lblH = "1hH"; lblL = "1hL"; }
       else if (tf === "30m") { count = 2; lblH = "1hH"; lblL = "1hL"; }
       else if (tf === "1h") { count = 4; lblH = "4hH"; lblL = "4hL"; }
+      else if (tf === "4h") { count = 3; lblH = "12hH"; lblL = "12hL"; }
 
       const recent = klines.slice(-count);
       let hi = -Infinity, lo = Infinity;
@@ -1291,7 +1390,7 @@
       document.getElementById("detailView").style.display = "flex";
       document.title = `${detailSymbol.replace("USDT", "")} • Live Chart (UTC)`;
 
-      let dTf = ["1m", "5m", "15m", "30m", "1h"].includes(initialTf) ? initialTf : "5m";
+      let dTf = VALID_TFS.includes(initialTf) ? initialTf : "5m";
       let dWs = null;
       let dBookWs = null;
       let dWsReconnect = null;
@@ -1301,12 +1400,13 @@
       let dChartRaf = null;
       let deltaTickCount = 0;
 
-      // Indicator visibility states
+      // Indicator visibility states (Supertrend & 1h BOS OFF by default)
       const indState = {
         ema9: true,
         ema12: true,
         ema50: true,
-        supertrend: true
+        supertrend: false,
+        bos1h: false
       };
 
       const localBook = {
@@ -1321,9 +1421,9 @@
       const dState = {
         symbol: detailSymbol.toUpperCase(),
         price: 0, chgPct: 0, dMax: 0, dMin: 0,
-        klines: [], btcKlines: [], btcPrice: 0, btcChg: 0,
+        klines: [], klines1h: [], btcKlines: [], btcPrice: 0, btcChg: 0,
         rawBids: [], rawAsks: [],
-        highWalls: [], sweep: null
+        highWalls: [], sweep: null, struct1h: null
       };
 
       let baseCoin = dState.symbol.replace("USDT", "");
@@ -1333,6 +1433,7 @@
       const dCorrEl = document.getElementById("dCorr");
       const dSweepBadge = document.getElementById("dSweepBadge");
       const dAtrBadge = document.getElementById("dAtrBadge");
+      const dBosBadge = document.getElementById("dBosBadge");
       const dLivePill = document.getElementById("dLivePill");
       const dLiveText = document.getElementById("dLiveText");
       const dBtcTf = document.getElementById("dBtcTf");
@@ -1347,6 +1448,7 @@
       const togEma12Btn = document.getElementById("togEma12");
       const togEma50Btn = document.getElementById("togEma50");
       const togStBtn = document.getElementById("togSt");
+      const togBos1hBtn = document.getElementById("togBos1h");
 
       const obBidPctEl = document.getElementById("obBidPct");
       const obAskPctEl = document.getElementById("obAskPct");
@@ -1361,11 +1463,13 @@
 
       dSymEl.textContent = baseCoin + "/USDT";
       obSizeHeaderEl.textContent = `SIZE · ${baseCoin}`;
+      dBtcTf.textContent = dTf;
 
-      function bindIndicatorToggle(btn, key) {
+      function bindIndicatorToggle(btn, key, onToggleAfter = null) {
         btn.addEventListener("click", () => {
           indState[key] = !indState[key];
           btn.classList.toggle("off", !indState[key]);
+          if (onToggleAfter) onToggleAfter(indState[key]);
           scheduleChartPaint();
         });
       }
@@ -1373,6 +1477,9 @@
       bindIndicatorToggle(togEma12Btn, "ema12");
       bindIndicatorToggle(togEma50Btn, "ema50");
       bindIndicatorToggle(togStBtn, "supertrend");
+      bindIndicatorToggle(togBos1hBtn, "bos1h", () => {
+        update1hStructureBadge();
+      });
 
       setupSearchPicker({
         boxId: "detailSearchBox",
@@ -1738,10 +1845,24 @@
         }
       }
 
+      function update1hStructureBadge() {
+        dState.struct1h = analyze1hStructure(dState.klines1h);
+        if (!indState.bos1h || !dState.struct1h) {
+          dBosBadge.style.display = "none";
+          return;
+        }
+        const st = dState.struct1h;
+        const isBull = st.trend === 1;
+        const target = isBull ? st.targetSwH : st.targetSwL;
+        const targetTxt = target ? ` → ${fmtPrice(target, dState.price)}` : "";
+        dBosBadge.style.display = "inline-block";
+        dBosBadge.className = `bos-pill ${isBull ? "bull-bos" : "bear-bos"}`;
+        dBosBadge.textContent = `${st.lastEvent.label}${targetTxt}`;
+      }
+
       function updateDetailHeaderBadges() {
         dPxEl.textContent = "$" + fmtPrice(dState.price, dState.price);
 
-        // ATR 14 badge
         const atrArr = calcATRSeries(dState.klines, 14);
         const latestAtr = atrArr[atrArr.length - 1];
         if (latestAtr && latestAtr > 0 && dState.price > 0) {
@@ -1770,6 +1891,8 @@
         } else {
           dSweepBadge.style.display = "none";
         }
+
+        update1hStructureBadge();
       }
 
       function drawDetailMainChart() {
@@ -1938,7 +2061,6 @@
 
         drawSweepMarker(ctx, visKlines, step, yOf, dState.sweep, true);
 
-        // Supertrend Line (split by trend direction so reversals don't bridge)
         if (indState.supertrend) {
           ctx.save();
           ctx.lineWidth = 1.8;
@@ -1962,7 +2084,6 @@
           ctx.restore();
         }
 
-        // Individual EMA Lines
         const drawEmaLine = (arr, color, width) => {
           ctx.save();
           ctx.strokeStyle = color;
@@ -1990,6 +2111,41 @@
         if (inView(recentLv.hi)) levels.push({ p: recentLv.hi, lbl: recentLv.lblH, col: "#1f8a70", dash: false, prio: 1, drawLine: true });
         if (inView(recentLv.lo)) levels.push({ p: recentLv.lo, lbl: recentLv.lblL, col: "#b91c1c", dash: false, prio: 1, drawLine: true });
 
+        // Optional 1h BOS / CHoCH & 1h swing targets (only drawn if inside visible range)
+        if (indState.bos1h && dState.struct1h) {
+          const st = dState.struct1h;
+          if (st.lastEvent && inView(st.lastEvent.price)) {
+            levels.push({
+              p: st.lastEvent.price,
+              lbl: st.lastEvent.label,
+              col: st.lastEvent.dir === "bull" ? "#0d9488" : "#e11d48",
+              dash: true,
+              prio: 2.2,
+              drawLine: true
+            });
+          }
+          if (st.targetSwH && inView(st.targetSwH)) {
+            levels.push({
+              p: st.targetSwH,
+              lbl: "1h SwH",
+              col: "#d97706",
+              dash: true,
+              prio: 1.8,
+              drawLine: true
+            });
+          }
+          if (st.targetSwL && inView(st.targetSwL)) {
+            levels.push({
+              p: st.targetSwL,
+              lbl: "1h SwL",
+              col: "#d97706",
+              dash: true,
+              prio: 1.8,
+              drawLine: true
+            });
+          }
+        }
+
         for (const wall of dState.highWalls) {
           if (inView(wall.price)) {
             levels.push({ p: wall.price, lbl: "", col: wall.side === "bid" ? "#0ecb81" : "#f6465d", dash: false, prio: 2.5, drawLine: false });
@@ -2011,7 +2167,7 @@
             ctx.save();
             ctx.strokeStyle = lv.col;
             ctx.lineWidth = 1;
-            if (lv.dash) ctx.setLineDash([2, 2]);
+            if (lv.dash) ctx.setLineDash([4, 3]);
             ctx.beginPath();
             ctx.moveTo(0, yLine);
             ctx.lineTo(plotW, yLine);
@@ -2163,6 +2319,7 @@
         const low = dState.symbol.toLowerCase();
         const streamSet = new Set([
           `${low}@kline_${dTf}`,
+          `${low}@kline_1h`,
           `${low}@ticker`,
           `btcusdt@kline_${dTf}`,
           `btcusdt@ticker`
@@ -2206,7 +2363,7 @@
                 t: k.t, o: parseFloat(k.o), h: parseFloat(k.h),
                 l: parseFloat(k.l), c: parseFloat(k.c), v: parseFloat(k.v)
               };
-              if (d.s === dState.symbol) {
+              if (d.s === dState.symbol && k.i === dTf) {
                 const last = dState.klines[dState.klines.length - 1];
                 if (last && last.t === candle.t) dState.klines[dState.klines.length - 1] = candle;
                 else {
@@ -2217,7 +2374,19 @@
                 updateDetailHeaderBadges();
                 scheduleChartPaint();
               }
-              if (d.s === "BTCUSDT") {
+              if (d.s === dState.symbol && k.i === "1h") {
+                const last1h = dState.klines1h[dState.klines1h.length - 1];
+                if (last1h && last1h.t === candle.t) dState.klines1h[dState.klines1h.length - 1] = candle;
+                else {
+                  dState.klines1h.push(candle);
+                  if (dState.klines1h.length > 120) dState.klines1h.shift();
+                }
+                if (indState.bos1h) {
+                  update1hStructureBadge();
+                  scheduleChartPaint();
+                }
+              }
+              if (d.s === "BTCUSDT" && k.i === dTf) {
                 const lastB = dState.btcKlines[dState.btcKlines.length - 1];
                 if (lastB && lastB.t === candle.t) dState.btcKlines[dState.btcKlines.length - 1] = candle;
                 else {
@@ -2261,10 +2430,11 @@
         openDetailBookWs();
 
         try {
-          const [tkr, btcTkr, kRaw, btcKRaw] = await Promise.all([
+          const [tkr, btcTkr, kRaw, k1hRaw, btcKRaw] = await Promise.all([
             fetchJson(`${FAPI}/fapi/v1/ticker/24hr?symbol=${dState.symbol}`),
             fetchJson(`${FAPI}/fapi/v1/ticker/24hr?symbol=BTCUSDT`),
             fetchJson(`${FAPI}/fapi/v1/klines?symbol=${dState.symbol}&interval=${dTf}&limit=180`),
+            fetchJson(`${FAPI}/fapi/v1/klines?symbol=${dState.symbol}&interval=1h&limit=100`),
             fetchJson(`${FAPI}/fapi/v1/klines?symbol=BTCUSDT&interval=${dTf}&limit=100`)
           ]);
 
@@ -2284,6 +2454,10 @@
           dBtcChg.className = dState.btcChg >= 0 ? "pos" : "neg";
 
           dState.klines = kRaw.map(k => ({
+            t: k[0], o: parseFloat(k[1]), h: parseFloat(k[2]),
+            l: parseFloat(k[3]), c: parseFloat(k[4]), v: parseFloat(k[5])
+          }));
+          dState.klines1h = k1hRaw.map(k => ({
             t: k[0], o: parseFloat(k[1]), h: parseFloat(k[2]),
             l: parseFloat(k[3]), c: parseFloat(k[4]), v: parseFloat(k[5])
           }));
