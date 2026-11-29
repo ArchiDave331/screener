@@ -251,7 +251,6 @@
     .day-bar-fill.low { background: #5a6475; }
     .day-val { font-size: 0.62rem; font-weight: 700; line-height: 1; }
 
-    /* Breaking Perp News Strip */
     .news-bar {
       display: flex;
       flex-direction: column;
@@ -636,7 +635,7 @@
       <div class="mi-head">
         <strong id="miModalTitle">Market info</strong>
         <div class="mi-head-actions">
-          <button id="miExportBtn" class="mi-export-btn" title="Download enriched JSON snapshot for Google AI Studio">Export AI JSON</button>
+          <button id="miExportBtn" class="mi-export-btn" title="Download full-spectrum JSON snapshot for Google AI Studio">Export AI JSON</button>
           <button id="miCloseBtn" class="mi-close">×</button>
         </div>
       </div>
@@ -727,25 +726,12 @@
 
     const RED_WORDS = /\b(quit|quits|resign|resigns|step down|steps down|hack|hacked|exploit|exploited|breach|lawsuit|sues|sued|sec|delist|delisting|unlock|dump|dumps|crash|crashes|investigation|probe|fraud|outflow|outflows|ban|banned|halted|suspend|suspended|slump|plunge|liquidation)\b/i;
     const GREEN_WORDS = /\b(return|returns|rejoin|appointed|partnership|partner|etf|approve|approved|approval|mainnet|launch|launches|listing|listed|burn|inflow|inflows|upgrade|surge|surges|rally|rallies|bullish|adoption|buyback|milestone)\b/i;
-
     const COMMON_TICKER_STOPWORDS = new Set(["ALL", "FOR", "ARE", "NOT", "NEW", "TOP", "BIG", "NOW", "ONE", "TWO", "OUT", "CAN", "HAS", "HAD", "WAS", "WHO", "WHY", "HOW", "GET", "SET", "LOW", "HIGH", "RUN", "PAY", "DAY", "END", "NET", "AI", "US", "UK", "EU", "ETF", "SEC", "CEO", "ATH"]);
     const COIN_ALIASES = {
-      BITCOIN: "BTCUSDT",
-      ETHEREUM: "ETHUSDT",
-      SOLANA: "SOLUSDT",
-      RIPPLE: "XRPUSDT",
-      DOGECOIN: "DOGEUSDT",
-      CARDANO: "ADAUSDT",
-      AVALANCHE: "AVAXUSDT",
-      CHAINLINK: "LINKUSDT",
-      POLKADOT: "DOTUSDT",
-      TONCOIN: "TONUSDT",
-      APTOS: "APTUSDT",
-      ARBITRUM: "ARBUSDT",
-      OPTIMISM: "OPUSDT",
-      INJECTIVE: "INJUSDT",
-      CELESTIA: "TIAUSDT",
-      MELANIA: "MELANIAUSDT"
+      BITCOIN: "BTCUSDT", ETHEREUM: "ETHUSDT", SOLANA: "SOLUSDT", RIPPLE: "XRPUSDT",
+      DOGECOIN: "DOGEUSDT", CARDANO: "ADAUSDT", AVALANCHE: "AVAXUSDT", CHAINLINK: "LINKUSDT",
+      POLKADOT: "DOTUSDT", TONCOIN: "TONUSDT", APTOS: "APTUSDT", ARBITRUM: "ARBUSDT",
+      OPTIMISM: "OPUSDT", INJECTIVE: "INJUSDT", CELESTIA: "TIAUSDT", MELANIA: "MELANIAUSDT"
     };
 
     let perpNewsBySymbol = {};
@@ -762,8 +748,7 @@
 
     function parseCustomAliases(validSet) {
       const map = {};
-      const parts = (watchInput.value || "").split(",");
-      for (const p of parts) {
+      for (const p of (watchInput.value || "").split(",")) {
         const [kwRaw, symRaw] = p.split(":").map(x => (x || "").trim().toUpperCase());
         if (!kwRaw || !symRaw) continue;
         const sym = symRaw.endsWith("USDT") ? symRaw : symRaw + "USDT";
@@ -775,16 +760,12 @@
     function matchHeadlineToBinancePerp(title, validSet, customMap) {
       const upper = title.toUpperCase();
       for (const [kw, sym] of Object.entries(customMap)) {
-        const re = new RegExp(`\\b${kw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i");
-        if (re.test(upper)) return { symbol: sym, matchedKeyword: kw };
+        if (new RegExp(`\\b${kw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(upper)) return { symbol: sym, matchedKeyword: kw };
       }
       for (const [alias, sym] of Object.entries(COIN_ALIASES)) {
-        if (!validSet.has(sym)) continue;
-        const re = new RegExp(`\\b${alias}\\b`, "i");
-        if (re.test(upper)) return { symbol: sym, matchedKeyword: alias };
+        if (validSet.has(sym) && new RegExp(`\\b${alias}\\b`, "i").test(upper)) return { symbol: sym, matchedKeyword: alias };
       }
-      const tokens = upper.match(/\b[A-Z0-9]{2,10}\b/g) || [];
-      for (const tok of tokens) {
+      for (const tok of (upper.match(/\b[A-Z0-9]{2,10}\b/g) || [])) {
         if (COMMON_TICKER_STOPWORDS.has(tok)) continue;
         const candidate = tok.endsWith("USDT") ? tok : tok + "USDT";
         if (validSet.has(candidate)) return { symbol: candidate, matchedKeyword: tok };
@@ -811,16 +792,12 @@
           if (r.status === "fulfilled" && Array.isArray(r.value?.items)) {
             const src = r.value.feed?.title || "Crypto News";
             for (const it of r.value.items.slice(0, 15)) {
-              rawItems.push({ title: (it.title || "").trim(), pubDate: it.pubDate || "", link: it.link || "", source: src });
+              rawItems.push({ title: (it.title || "").trim(), pubDate: it.pubDate || "", source: src });
             }
           }
         }
 
-        const nowMs = Date.now();
-        const bySym = {};
-        const matchedList = [];
-        const seenTitles = new Set();
-
+        const nowMs = Date.now(), bySym = {}, matchedList = [], seenTitles = new Set();
         for (const item of rawItems) {
           if (!item.title || seenTitles.has(item.title)) continue;
           seenTitles.add(item.title);
@@ -828,13 +805,12 @@
           if (!hit) continue;
           const pubMs = Date.parse(item.pubDate);
           const ageMinutes = !isNaN(pubMs) ? Math.max(1, Math.round((nowMs - pubMs) / 60000)) : null;
-          if (ageMinutes !== null && ageMinutes > 720) continue; // Only last 12h
-          const sentiment = classifyHeadlineSentiment(item.title);
+          if (ageMinutes !== null && ageMinutes > 720) continue;
           const entry = {
             symbol: hit.symbol,
             matchedKeyword: hit.matchedKeyword,
             title: item.title,
-            sentiment,
+            sentiment: classifyHeadlineSentiment(item.title),
             ageMinutes,
             source: item.source.replace(/\s*-\s*.*$/, "")
           };
@@ -879,6 +855,16 @@
       return "TECHNICAL_ONLY";
     }
 
+    function calcEMA(klines, period) {
+      const k = 2 / (period + 1), out = new Array(klines.length).fill(null);
+      let ema = null;
+      for (let i = 0; i < klines.length; i++) {
+        ema = ema === null ? klines[i].c : klines[i].c * k + ema * (1 - k);
+        if (i >= period - 1) out[i] = ema;
+      }
+      return out;
+    }
+
     function calcATRSeries(klines, period = 14) {
       const n = klines.length, out = new Array(n).fill(null);
       if (!n) return out;
@@ -890,15 +876,118 @@
       return out;
     }
 
+    function calcSupertrend(klines, atrPeriod = 10, mult = 3.0) {
+      const n = klines.length, res = new Array(n).fill(null);
+      if (n < atrPeriod + 1) return res;
+      const atrArr = calcATRSeries(klines, atrPeriod);
+      let prevU = null, prevL = null, prevTrend = 1;
+      for (let i = atrPeriod - 1; i < n; i++) {
+        const atr = atrArr[i]; if (atr === null) continue;
+        const hl2 = (klines[i].h + klines[i].l) / 2;
+        let up = hl2 + mult * atr, lo = hl2 - mult * atr;
+        if (prevU !== null && prevL !== null) {
+          const prevC = klines[i - 1].c;
+          lo = (lo > prevL || prevC < prevL) ? lo : prevL;
+          up = (up < prevU || prevC > prevU) ? up : prevU;
+        }
+        let trend = prevTrend;
+        if (prevTrend === -1 && klines[i].c > (prevU ?? up)) trend = 1;
+        else if (prevTrend === 1 && klines[i].c < (prevL ?? lo)) trend = -1;
+        res[i] = { value: trend === 1 ? lo : up, trend };
+        prevU = up; prevL = lo; prevTrend = trend;
+      }
+      return res;
+    }
+
+    function analyzeStructureForAi(klines, btcKlines = []) {
+      const n = klines.length;
+      if (n < 12) return null;
+      const atrArr = calcATRSeries(klines, 14);
+      const getAtr = (i) => atrArr[i] || (klines[i].h - klines[i].l) || 1e-8;
+      const swings = [], highs = [], lows = [];
+      for (let i = 2; i < n - 2; i++) {
+        const cur = klines[i];
+        let isH = true, isL = true;
+        for (let j = i - 2; j <= i + 2; j++) {
+          if (j === i) continue;
+          if (klines[j].h >= cur.h) isH = false;
+          if (klines[j].l <= cur.l) isL = false;
+        }
+        if (isH) {
+          const s = { type: "H", idx: i, price: cur.h, tag: !highs.length ? "H" : cur.h > highs.at(-1).price ? "HH" : "LH" };
+          swings.push(s); highs.push(s);
+        }
+        if (isL) {
+          const s = { type: "L", idx: i, price: cur.l, tag: !lows.length ? "L" : cur.l < lows.at(-1).price ? "LL" : "HL" };
+          swings.push(s); lows.push(s);
+        }
+      }
+      let trend = 0, curH = highs[0] || null, curL = lows[0] || null, hP = 1, lP = 1;
+      const structEvents = [];
+      for (let i = 3; i < n; i++) {
+        while (hP < highs.length && highs[hP].idx < i) curH = highs[hP++];
+        while (lP < lows.length && lows[lP].idx < i) curL = lows[lP++];
+        const k = klines[i];
+        if (curH && k.c > curH.price) {
+          structEvents.push({ kind: trend === -1 ? "CHoCH" : "BOS", dir: "bull", price: curH.price });
+          trend = 1; curH = null;
+        } else if (curL && k.c < curL.price) {
+          structEvents.push({ kind: trend === 1 ? "CHoCH" : "BOS", dir: "bear", price: curL.price });
+          trend = -1; curL = null;
+        }
+      }
+      const fvgs = [];
+      for (let i = 1; i < n - 1; i++) {
+        const p = klines[i - 1], nx = klines[i + 1], atr = getAtr(i);
+        if (nx.l > p.h && nx.l - p.h >= atr * 0.15) fvgs.push({ dir: "bull", top: nx.l, bot: p.h });
+        if (nx.h < p.l && p.l - nx.h >= atr * 0.15) fvgs.push({ dir: "bear", top: p.l, bot: nx.h });
+      }
+      const blocks = [];
+      for (let i = 2; i < n - 2; i++) {
+        const k = klines[i], k2 = klines[i + 2], atr = getAtr(i);
+        if (k.c < k.o && k2.c - k.l >= atr * 1.6) blocks.push({ dir: "bull", top: Math.max(k.o, k.h), bot: k.l });
+        if (k.c > k.o && k.h - k2.c >= atr * 1.6) blocks.push({ dir: "bear", top: k.h, bot: Math.min(k.o, k.l) });
+      }
+      const eqLevels = [];
+      if (highs.length >= 2 && Math.abs(highs.at(-2).price - highs.at(-1).price) <= getAtr(highs.at(-1).idx) * 0.25) {
+        eqLevels.push({ label: "EQH", price: (highs.at(-2).price + highs.at(-1).price) / 2 });
+      }
+      if (lows.length >= 2 && Math.abs(lows.at(-2).price - lows.at(-1).price) <= getAtr(lows.at(-1).idx) * 0.25) {
+        eqLevels.push({ label: "EQL", price: (lows.at(-2).price + lows.at(-1).price) / 2 });
+      }
+      const lastH = highs.at(-1)?.price, lastL = lows.at(-1)?.price;
+      const eq50 = (lastH && lastL) ? (lastH + lastL) / 2 : null;
+      const lastC = klines.at(-1)?.c;
+      const rangeZone = (eq50 && lastC) ? (lastC >= eq50 ? "PREMIUM" : "DISCOUNT") : "UNKNOWN";
+
+      let smtDivergence = null;
+      if (Array.isArray(btcKlines) && btcKlines.length >= n && highs.length >= 2) {
+        const bVis = btcKlines.slice(-n);
+        const aH1 = highs.at(-2), aH2 = highs.at(-1);
+        const bH1 = bVis[aH1.idx]?.h, bH2 = bVis[aH2.idx]?.h;
+        if (bH1 && bH2 && ((aH2.price > aH1.price && bH2 < bH1) || (aH2.price < aH1.price && bH2 > bH1))) {
+          smtDivergence = "BEARISH_HIGH_SMT";
+        }
+      }
+
+      return {
+        trendDirection: trend === 1 ? "BULL" : trend === -1 ? "BEAR" : "RANGE",
+        latestEvents: structEvents.slice(-4),
+        recentSwings: swings.slice(-6),
+        eq50,
+        rangeZone,
+        activeFvgs: fvgs.slice(-4),
+        orderBlocks: blocks.slice(-4),
+        eqLevels,
+        smtDivergence
+      };
+    }
+
     function computeAutoIntradayLevels(klines, tf) {
       if (!klines || !klines.length) return { hi: 0, lo: 0, lblH: "15mH", lblL: "15mL" };
       const map = {
-        "1m": [15, "15mH", "15mL"],
-        "5m": [3, "15mH", "15mL"],
-        "15m": [1, "15mH", "15mL"],
-        "30m": [1, "30mH", "30mL"],
-        "1h": [1, "1hH", "1hL"],
-        "4h": [1, "4hH", "4hL"]
+        "1m": [15, "15mH", "15mL"], "5m": [3, "15mH", "15mL"], "15m": [1, "15mH", "15mL"],
+        "30m": [1, "30mH", "30mL"], "1h": [1, "1hH", "1hL"], "4h": [1, "4hH", "4hL"]
       };
       const [count, lblH, lblL] = map[tf] || [3, "15mH", "15mL"];
       const recent = klines.slice(-count);
@@ -999,7 +1088,7 @@
     }
 
     function extractHighDensityWalls(levels, side, refPrice, maxWalls = 2) {
-      if (!levels || !levels.length) return { biggest: { price: 0, usd: 0, qty: 0, dist: 0, mult: 0 }, walls: [] };
+      if (!levels || !levels.length) return { biggest: { price: 0, usd: 0, qty: 0, dist: 0, mult: 0 }, walls: [], bidUsdTop20: 0, askUsdTop20: 0 };
       const parsed = levels.map(([pStr, qStr]) => {
         const price = parseFloat(pStr), qty = parseFloat(qStr), usd = price * qty;
         return { price, qty, usd, side, dist: ((price - refPrice) / refPrice) * 100 };
@@ -1008,9 +1097,11 @@
       const threshold = Math.max(avgUsd * WALL_MULTIPLIER, 10000);
       const sorted = [...parsed].sort((a, b) => b.usd - a.usd);
       const top = sorted[0] || { price: 0, usd: 0, qty: 0, dist: 0 };
+      const top20Usd = parsed.slice(0, 20).reduce((s, x) => s + x.usd, 0);
       return {
         biggest: { ...top, mult: avgUsd > 0 ? top.usd / avgUsd : 0 },
-        walls: sorted.filter(x => x.usd >= threshold).slice(0, maxWalls)
+        walls: sorted.filter(x => x.usd >= threshold).slice(0, maxWalls),
+        top20Usd
       };
     }
 
@@ -1084,12 +1175,13 @@
       }).join("");
     }
 
-    // Market Info Modal + Enriched AI Studio JSON Export (including newsContext)
+    // Market Info Modal + Maximum-Info AI Studio JSON Export
     const miBackdrop = document.getElementById("marketInfoBackdrop");
     const miContent = document.getElementById("miContent");
     const miExportBtn = document.getElementById("miExportBtn");
     let latestAiSnapshot = null;
-    let latestBtcSummary = { price: 0, chg24hPct: 0 };
+    let latestBtcSummary = { price: 0, chg24hPct: 0, klines: [] };
+    let latestSessionMeta = { regime: "Unknown", isWeekend: false, utcIso: "" };
 
     document.getElementById("miCloseBtn").addEventListener("click", () => miBackdrop.classList.remove("open"));
     miBackdrop.addEventListener("click", (e) => { if (e.target === miBackdrop) miBackdrop.classList.remove("open"); });
@@ -1114,24 +1206,46 @@
       miContent.innerHTML = `<div style="padding:20px;text-align:center;color:var(--muted);font-size:0.8rem">Loading ${base} metrics...</div>`;
       try {
         await ensureSymbolCatalog();
-        const [tkr, prem, oiNow, oiHist, k1m, k5m, k1h, k4h, k1d, kChart] = await Promise.all([
+        const [tkr, prem, oiNow, oiHist, k1m, k5m, k15m, k1h, k4h, k1d, kChart, depthRes, globalLs, topAccLs, topPosLs, takerHist] = await Promise.all([
           fetchJson(`${FAPI}/fapi/v1/ticker/24hr?symbol=${sym}`),
           fetchJson(`${FAPI}/fapi/v1/premiumIndex?symbol=${sym}`),
           fetchJson(`${FAPI}/fapi/v1/openInterest?symbol=${sym}`),
           fetchJson(`${FAPI}/futures/data/openInterestHist?symbol=${sym}&period=1h&limit=24`).catch(() => []),
-          fetchJson(`${FAPI}/fapi/v1/klines?symbol=${sym}&interval=1m&limit=20`),
-          fetchJson(`${FAPI}/fapi/v1/klines?symbol=${sym}&interval=5m&limit=20`),
-          fetchJson(`${FAPI}/fapi/v1/klines?symbol=${sym}&interval=1h&limit=20`),
-          fetchJson(`${FAPI}/fapi/v1/klines?symbol=${sym}&interval=4h&limit=20`),
+          fetchJson(`${FAPI}/fapi/v1/klines?symbol=${sym}&interval=1m&limit=25`),
+          fetchJson(`${FAPI}/fapi/v1/klines?symbol=${sym}&interval=5m&limit=25`),
+          fetchJson(`${FAPI}/fapi/v1/klines?symbol=${sym}&interval=15m&limit=25`),
+          fetchJson(`${FAPI}/fapi/v1/klines?symbol=${sym}&interval=1h&limit=25`),
+          fetchJson(`${FAPI}/fapi/v1/klines?symbol=${sym}&interval=4h&limit=25`),
           fetchJson(`${FAPI}/fapi/v1/klines?symbol=${sym}&interval=1d&limit=8`),
-          fetchJson(`${FAPI}/fapi/v1/klines?symbol=${sym}&interval=${chartTf}&limit=30`)
+          fetchJson(`${FAPI}/fapi/v1/klines?symbol=${sym}&interval=${chartTf}&limit=120`),
+          fetchJson(`${FAPI}/fapi/v1/depth?symbol=${sym}&limit=100`).catch(() => null),
+          fetchJson(`${FAPI}/futures/data/globalLongShortAccountRatio?symbol=${sym}&period=1h&limit=6`).catch(() => []),
+          fetchJson(`${FAPI}/futures/data/topLongShortAccountRatio?symbol=${sym}&period=1h&limit=6`).catch(() => []),
+          fetchJson(`${FAPI}/futures/data/topLongShortPositionRatio?symbol=${sym}&period=1h&limit=6`).catch(() => []),
+          fetchJson(`${FAPI}/futures/data/takerlongshortRatio?symbol=${sym}&period=15m&limit=8`).catch(() => [])
         ]);
-        const pK = (a) => a.map(k => ({ t: k[0], o: parseFloat(k[1]), h: parseFloat(k[2]), l: parseFloat(k[3]), c: parseFloat(k[4]), v: parseFloat(k[5]), q: parseFloat(k[7] || 0), tr: parseInt(k[8] || 0, 10), tbq: parseFloat(k[10] || 0) }));
-        const d1m = pK(k1m), d5m = pK(k5m), d1h = pK(k1h), d4h = pK(k4h), d1d = pK(k1d), dCh = pK(kChart);
+
+        const pK = (a) => a.map(k => ({
+          t: k[0], o: parseFloat(k[1]), h: parseFloat(k[2]), l: parseFloat(k[3]), c: parseFloat(k[4]),
+          v: parseFloat(k[5]), q: parseFloat(k[7] || 0), tr: parseInt(k[8] || 0, 10), tbq: parseFloat(k[10] || 0)
+        }));
+        const d1m = pK(k1m), d5m = pK(k5m), d15m = pK(k15m), d1h = pK(k1h), d4h = pK(k4h), d1d = pK(k1d), dCh = pK(kChart);
         const lastPx = parseFloat(tkr.lastPrice), chg24 = parseFloat(tkr.priceChangePercent), vol24 = parseFloat(tkr.quoteVolume);
         const dMax = parseFloat(tkr.highPrice), dMin = parseFloat(tkr.lowPrice);
         const pctBack = (s, b) => s.length > b && s[s.length - 1 - b].c > 0 ? ((lastPx - s[s.length - 1 - b].c) / s[s.length - 1 - b].c) * 100 : null;
+        const atrSeriesCh = calcATRSeries(dCh, 14);
+        const rawAtrCh = atrSeriesCh.at(-1) || null;
         const natr = (s) => { const v = calcATRSeries(s, 14).at(-1); return v && lastPx > 0 ? (v / lastPx) * 100 : null; };
+
+        const ema6Val = calcEMA(dCh, 6).at(-1) ?? null;
+        const ema12Val = calcEMA(dCh, 12).at(-1) ?? null;
+        const ema50Val = calcEMA(dCh, 50).at(-1) ?? null;
+        const stVal = calcSupertrend(dCh, 10, 3.0).at(-1) ?? null;
+        const distEma = (v) => (v && lastPx > 0) ? Number((((lastPx - v) / v) * 100).toFixed(3)) : null;
+        const emaStack = (ema6Val && ema12Val && ema50Val)
+          ? (ema6Val > ema12Val && ema12Val > ema50Val ? "BULL_STACK" : ema6Val < ema12Val && ema12Val < ema50Val ? "BEAR_STACK" : "MIXED")
+          : "INSUFFICIENT_DATA";
+
         const vol1h = d1h.at(-1)?.q || 0;
         const avg1h = d1h.slice(-13, -1).reduce((a, b) => a + b.q, 0) / Math.max(1, d1h.slice(-13, -1).length);
         const last5 = d1m.slice(-5);
@@ -1139,18 +1253,42 @@
         const buys5Pct = q5 > 0 ? Math.round((b5 / q5) * 100) : 50;
         const flow5Pct = q5 > 0 ? Math.round(((b5 - (q5 - b5)) / q5) * 100) : 0;
         const avgTr = tr5 > 0 ? q5 / tr5 : 0;
+
         const fnd = parseFloat(prem.lastFundingRate || 0) * 100;
         const idxPx = parseFloat(prem.indexPrice || lastPx), premPct = idxPx > 0 ? ((parseFloat(prem.markPrice || lastPx) - idxPx) / idxPx) * 100 : 0;
         const oiUsd = parseFloat(oiNow.openInterest || 0) * lastPx;
-        const oiChg = Array.isArray(oiHist) && oiHist.length >= 2 && parseFloat(oiHist[0].sumOpenInterestValue) > 0
-          ? ((parseFloat(oiHist.at(-1).sumOpenInterestValue) - parseFloat(oiHist[0].sumOpenInterestValue)) / parseFloat(oiHist[0].sumOpenInterestValue)) * 100 : null;
+        const oiHistArr = Array.isArray(oiHist) ? oiHist : [];
+        const oiPctBack = (lookback) => {
+          if (oiHistArr.length <= lookback) return null;
+          const a = parseFloat(oiHistArr[oiHistArr.length - 1 - lookback].sumOpenInterestValue);
+          const b = parseFloat(oiHistArr.at(-1).sumOpenInterestValue);
+          return a > 0 ? Number((((b - a) / a) * 100).toFixed(2)) : null;
+        };
+
+        const latestRatio = (arr, field = "longShortRatio") => Array.isArray(arr) && arr.length ? Number(parseFloat(arr.at(-1)[field]).toFixed(3)) : null;
+        const takerSeries = Array.isArray(takerHist) ? takerHist.slice(-4).map(r => ({ tUtc: new Date(r.timestamp).toISOString(), buySellRatio: Number(parseFloat(r.buySellRatio).toFixed(3)) })) : [];
+
+        let bookSummary = { bidTop20Usd: 0, askTop20Usd: 0, bidImbalancePct: 50, walls: [] };
+        if (depthRes?.bids && depthRes?.asks) {
+          const bW = extractHighDensityWalls(depthRes.bids, "bid", lastPx, 3);
+          const aW = extractHighDensityWalls(depthRes.asks, "ask", lastPx, 3);
+          const tot = Math.max(bW.top20Usd + aW.top20Usd, 1);
+          bookSummary = {
+            bidTop20Usd: Math.round(bW.top20Usd),
+            askTop20Usd: Math.round(aW.top20Usd),
+            bidImbalancePct: Math.round((bW.top20Usd / tot) * 100),
+            walls: [...bW.walls, ...aW.walls]
+          };
+        }
+
         const onboard = symbolInfoMap[sym]?.onboardDate;
         const yrs = onboard ? `${Math.max(1, Math.floor((Date.now() - onboard) / (86400 * 1000 * 365)))}y` : "Perp";
         const cCls = (v) => v > 0 ? "pos" : v < 0 ? "neg" : "";
 
-        const autoLv = computeAutoIntradayLevels(cached?.klines || dCh, chartTf);
+        const autoLv = computeAutoIntradayLevels(dCh, chartTf);
         const distPct = (lvl) => (lvl && lastPx > 0) ? Number((((lvl - lastPx) / lastPx) * 100).toFixed(3)) : null;
         const sweep = cached?.sweep || detectLiquiditySweep(dCh, dMax, dMin);
+        const structureAnalysis = analyzeStructureForAi(dCh.slice(-90), latestBtcSummary.klines);
         const symNews = perpNewsBySymbol[sym] || [];
         const topNewsFlag = symNews[0]?.sentiment || "NONE";
         const techBias = cached?.bias || "neutral";
@@ -1160,6 +1298,7 @@
           activeChartTimeframe: chartTf,
           screenerMode: activeMode,
           exportedAtUtc: new Date().toISOString(),
+          sessionContext: latestSessionMeta,
           price: {
             last: lastPx,
             change5mPct: pctBack(d1m, 5),
@@ -1180,30 +1319,52 @@
             toDMax: distPct(dMax),
             toDMin: distPct(dMin),
             toIntradayHigh: distPct(autoLv.hi),
-            toIntradayLow: distPct(autoLv.lo)
+            toIntradayLow: distPct(autoLv.lo),
+            toEq50: distPct(structureAnalysis?.eq50)
           },
-          volatilityNatrPct: { m1: natr(d1m), m5: natr(d5m), h1: natr(d1h) },
+          movingAverages: {
+            ema6: ema6Val !== null ? Number(ema6Val.toFixed(getPriceDecimals(lastPx))) : null,
+            ema12: ema12Val !== null ? Number(ema12Val.toFixed(getPriceDecimals(lastPx))) : null,
+            ema50: ema50Val !== null ? Number(ema50Val.toFixed(getPriceDecimals(lastPx))) : null,
+            distEma6Pct: distEma(ema6Val),
+            distEma12Pct: distEma(ema12Val),
+            distEma50Pct: distEma(ema50Val),
+            emaStack,
+            supertrend10_3: stVal ? { value: Number(stVal.value.toFixed(getPriceDecimals(lastPx))), trend: stVal.trend === 1 ? "BULL" : "BEAR" } : null
+          },
+          volatility: {
+            activeTfAtr14: rawAtrCh !== null ? Number(rawAtrCh.toFixed(getPriceDecimals(lastPx))) : null,
+            activeTfNatrPct: rawAtrCh && lastPx > 0 ? Number(((rawAtrCh / lastPx) * 100).toFixed(3)) : null,
+            natrPct: { m1: natr(d1m), m5: natr(d5m), m15: natr(d15m), h1: natr(d1h) }
+          },
+          marketStructure: structureAnalysis,
+          detectedSweep: sweep,
           volumeAndFlow: {
             vol1hUsd: vol1h,
             vol24hUsd: vol24,
             volGrowthMult: avg1h > 0 ? Number((vol1h / avg1h).toFixed(2)) : 1,
             buys5mPct: buys5Pct,
             avgTrade5mUsd: Number(avgTr.toFixed(2)),
-            flow5mNetPct: flow5Pct
+            flow5mNetPct: flow5Pct,
+            recentTakerBuySellRatios: takerSeries
           },
           derivatives: {
             fundingPct: Number(fnd.toFixed(4)),
             premiumPct: Number(premPct.toFixed(4)),
             openInterestUsd: Math.round(oiUsd),
-            oiChange24hPct: oiChg !== null ? Number(oiChg.toFixed(2)) : null
+            oiChangePct: { h1: oiPctBack(1), h4: oiPctBack(4), h24: oiPctBack(oiHistArr.length - 1) }
           },
+          positioningRatios: {
+            globalLongShortAccountRatio: latestRatio(globalLs),
+            topTraderLongShortAccountRatio: latestRatio(topAccLs),
+            topTraderLongShortPositionRatio: latestRatio(topPosLs)
+          },
+          orderBook: bookSummary,
           newsContext: {
             newsFlag: topNewsFlag,
             confluenceSignal: computeConfluenceSignal(techBias, topNewsFlag),
             headlines: symNews
           },
-          detectedSweep: sweep,
-          orderBookWalls: cached?.highWalls || [],
           btcContext: {
             btcPrice: latestBtcSummary.price || null,
             btcChange24hPct: latestBtcSummary.chg24hPct || null,
@@ -1215,9 +1376,10 @@
             takerRatio: cached.takerRatio,
             volSpikeMult: Number(cached.volSpike.toFixed(2))
           } : null,
-          recentCandles: (cached?.klines || dCh).slice(-12).map(k => ({
+          recentCandles: dCh.slice(-24).map(k => ({
             tUtc: new Date(k.t).toISOString(),
-            o: k.o, h: k.h, l: k.l, c: k.c, v: k.v
+            o: k.o, h: k.h, l: k.l, c: k.c, v: k.v, q: k.q,
+            buySharePct: k.q > 0 ? Math.round((k.tbq / k.q) * 100) : 50
           })),
           tigerExecutionChecklist: [
             "Verify resting bid/ask density and absorption at entry level on Tiger.com",
@@ -1260,7 +1422,7 @@
             <div class="mi-tile"><div class="mi-lbl">FUNDING</div><div class="mi-val ${cCls(fnd)}">${fmtSignedPct(fnd, 4)}</div></div>
             <div class="mi-tile"><div class="mi-lbl">PREMIUM</div><div class="mi-val ${cCls(premPct)}">${fmtSignedPct(premPct, 3)}</div></div>
             <div class="mi-tile"><div class="mi-lbl">OPEN INT.</div><div class="mi-val">${fmtUsd(oiUsd)}</div></div>
-            <div class="mi-tile"><div class="mi-lbl">OI CHG 24H</div><div class="mi-val ${cCls(oiChg)}">${fmtSignedPct(oiChg, 1)}</div></div>
+            <div class="mi-tile"><div class="mi-lbl">OI CHG 24H</div><div class="mi-val ${cCls(oiPctBack(oiHistArr.length - 1))}">${fmtSignedPct(oiPctBack(oiHistArr.length - 1), 1)}</div></div>
           </div>
         `;
       } catch (e) {
@@ -1324,6 +1486,7 @@
       else if (utcH >= 0 && utcH < 7) { regime = "Asia Session • Selective Flow"; tip = "Focus on clean coils & Vol Spikes"; }
       document.getElementById("taRegime").textContent = regime;
       document.getElementById("taTip").textContent = tip;
+      latestSessionMeta = { regime, isWeekend, utcIso: now.toISOString() };
     }
     updateTimeAdvisor();
     setInterval(updateTimeAdvisor, 1000);
@@ -1639,7 +1802,8 @@
           fetchPerpNews()
         ]);
         const btcTkr = tickers.find(t => t.symbol === "BTCUSDT");
-        if (btcTkr) latestBtcSummary = { price: parseFloat(btcTkr.lastPrice), chg24hPct: parseFloat(btcTkr.priceChangePercent) };
+        const parsedBtcK = Array.isArray(btcRaw) ? btcRaw.map(k => ({ t: k[0], o: parseFloat(k[1]), h: parseFloat(k[2]), l: parseFloat(k[3]), c: parseFloat(k[4]), v: parseFloat(k[5]) })) : [];
+        if (btcTkr) latestBtcSummary = { price: parseFloat(btcTkr.lastPrice), chg24hPct: parseFloat(btcTkr.priceChangePercent), klines: parsedBtcK };
 
         const btcReturnsMap = buildReturnsMap(btcRaw);
         const fundingMap = {};
