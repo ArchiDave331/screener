@@ -717,7 +717,6 @@
       return symbolCatalog;
     }
 
-    // Watch-keywords persistence & News Scanner (strictly filtered to Binance USDT Perpetuals)
     const watchInput = document.getElementById("watchKeywordsInput");
     watchInput.value = localStorage.getItem("perp_watch_keywords") || "MELANIA:MELANIAUSDT, TRUMP:TRUMPUSDT";
     watchInput.addEventListener("change", () => {
@@ -1088,7 +1087,7 @@
     }
 
     function extractHighDensityWalls(levels, side, refPrice, maxWalls = 2) {
-      if (!levels || !levels.length) return { biggest: { price: 0, usd: 0, qty: 0, dist: 0, mult: 0 }, walls: [], bidUsdTop20: 0, askUsdTop20: 0 };
+      if (!levels || !levels.length) return { biggest: { price: 0, usd: 0, qty: 0, dist: 0, mult: 0 }, walls: [], top20Usd: 0 };
       const parsed = levels.map(([pStr, qStr]) => {
         const price = parseFloat(pStr), qty = parseFloat(qStr), usd = price * qty;
         return { price, qty, usd, side, dist: ((price - refPrice) / refPrice) * 100 };
@@ -1175,7 +1174,6 @@
       }).join("");
     }
 
-    // Market Info Modal + Maximum-Info AI Studio JSON Export
     const miBackdrop = document.getElementById("marketInfoBackdrop");
     const miContent = document.getElementById("miContent");
     const miExportBtn = document.getElementById("miExportBtn");
