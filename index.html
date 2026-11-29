@@ -84,6 +84,29 @@
       background: var(--cyan-bg);
     }
 
+    .card-info-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 17px;
+      height: 17px;
+      border-radius: 999px;
+      background: #19202b;
+      border: 1px solid #2c3545;
+      color: var(--cyan);
+      font-size: 0.65rem;
+      font-weight: 800;
+      line-height: 1;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.14s, border-color 0.14s, transform 0.1s;
+    }
+    .card-info-btn:hover {
+      background: var(--cyan-bg);
+      border-color: var(--cyan);
+      transform: scale(1.06);
+    }
+
     .search-box { position: relative; width: 185px; }
     @media (max-width: 640px) { .search-box { width: 100%; } }
     .search-input-wrap {
@@ -94,8 +117,12 @@
       border: 1px solid #262b34;
       border-radius: 9px;
       padding: 5px 10px;
+      transition: border-color 0.15s, box-shadow 0.15s;
     }
-    .search-input-wrap:focus-within { border-color: #424b5c; }
+    .search-input-wrap:focus-within {
+      border-color: #424b5c;
+      box-shadow: 0 0 0 2px rgba(240, 185, 11, 0.12);
+    }
     .search-ico { width: 14px; height: 14px; color: #7c8594; flex-shrink: 0; }
     .search-input {
       width: 100%;
@@ -106,6 +133,7 @@
       font-size: 0.8rem;
       font-weight: 500;
     }
+    .search-input::placeholder { color: #7c8594; }
     .search-dropdown {
       display: none;
       position: absolute;
@@ -198,7 +226,10 @@
       border: 1px solid #1e2530;
       font-variant-numeric: tabular-nums;
     }
-    .day-pill.today { border-color: rgba(240, 185, 11, 0.55); background: rgba(240, 185, 11, 0.08); }
+    .day-pill.today {
+      border-color: rgba(240, 185, 11, 0.55);
+      background: rgba(240, 185, 11, 0.08);
+    }
     .day-name { font-size: 0.62rem; font-weight: 700; color: var(--muted); line-height: 1; }
     .day-pill.today .day-name { color: var(--yellow); }
     .day-bar-track {
@@ -210,7 +241,12 @@
       display: flex;
       align-items: flex-end;
     }
-    .day-bar-fill { width: 100%; background: var(--cyan); border-radius: 2px 2px 0 0; }
+    .day-bar-fill {
+      width: 100%;
+      background: var(--cyan);
+      border-radius: 2px 2px 0 0;
+      transition: height 0.2s ease;
+    }
     .day-bar-fill.high { background: var(--green); }
     .day-bar-fill.low { background: #5a6475; }
     .day-val { font-size: 0.62rem; font-weight: 700; line-height: 1; }
@@ -293,11 +329,11 @@
     .card:hover { border-color: var(--yellow); }
 
     .c-row1 { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-    .c-left { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+    .c-left { display: flex; align-items: center; gap: 5px; min-width: 0; }
     .c-right { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
-    .sym { font-size: 0.96rem; font-weight: 800; }
+    .sym { font-size: 0.96rem; font-weight: 800; letter-spacing: 0.2px; }
     .open-ico { font-size: 0.72rem; color: var(--muted); }
-    .live-px { font-size: 0.86rem; font-weight: 700; }
+    .live-px { font-size: 0.86rem; font-weight: 700; transition: color 0.2s; }
     .chg { font-size: 0.75rem; font-weight: 700; }
     .flash-up { color: var(--green) !important; }
     .flash-dn { color: var(--red) !important; }
@@ -571,65 +607,42 @@
       }
       for (const lv of merged) {
         if (!lv.drawLine) continue;
-        ctx.save();
-        ctx.strokeStyle = lv.col;
-        ctx.lineWidth = 1;
+        ctx.save(); ctx.strokeStyle = lv.col; ctx.lineWidth = 1;
         if (lv.dash) ctx.setLineDash(dashLen);
-        ctx.beginPath();
-        ctx.moveTo(0, Math.round(lv.yLine) + 0.5);
-        ctx.lineTo(plotW, Math.round(lv.yLine) + 0.5);
-        ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, Math.round(lv.yLine) + 0.5); ctx.lineTo(plotW, Math.round(lv.yLine) + 0.5); ctx.stroke();
         ctx.restore();
       }
-      const occupied = [];
-      const minY = padTop + boxH / 2;
-      const maxY = padTop + plotH - boxH / 2;
+      const occupied = [], minY = padTop + boxH / 2, maxY = padTop + plotH - boxH / 2;
       for (const lv of merged) {
         let targetY = lv.yLine;
         const collides = (c) => occupied.some(sy => Math.abs(sy - c) < minGap);
         if (collides(targetY)) {
           for (let step = minGap; step <= plotH; step += minGap) {
             const upY = lv.yLine - step, dnY = lv.yLine + step;
-            const canUp = upY >= minY && !collides(upY);
-            const canDn = dnY <= maxY && !collides(dnY);
+            const canUp = upY >= minY && !collides(upY), canDn = dnY <= maxY && !collides(dnY);
             if (canUp && canDn) { targetY = lv.yLine > padTop + plotH / 2 ? upY : dnY; break; }
             if (canUp) { targetY = upY; break; }
             if (canDn) { targetY = dnY; break; }
           }
         }
-        occupied.push(targetY);
-        lv.yBadge = targetY;
+        occupied.push(targetY); lv.yBadge = targetY;
       }
       for (const lv of merged) {
-        const yB = lv.yBadge;
-        const boxY = Math.round(yB - boxH / 2);
-        const combinedLbl = lv.lbls.join(" · ");
+        const yB = lv.yBadge, boxY = Math.round(yB - boxH / 2), combinedLbl = lv.lbls.join(" · ");
         ctx.font = `700 ${fontSize}px -apple-system, BlinkMacSystemFont, sans-serif`;
         const lblW = combinedLbl ? ctx.measureText(combinedLbl).width + 9 : 0;
         if (Math.abs(yB - lv.yLine) >= 3) {
-          const tickEndX = plotW - lblW;
-          ctx.save();
-          ctx.strokeStyle = lv.col;
-          ctx.lineWidth = 1.1;
-          ctx.beginPath();
-          ctx.moveTo(Math.max(0, tickEndX - 10), Math.round(lv.yLine) + 0.5);
-          ctx.lineTo(tickEndX, Math.round(yB) + 0.5);
-          ctx.stroke();
+          ctx.save(); ctx.strokeStyle = lv.col; ctx.lineWidth = 1.1;
+          ctx.beginPath(); ctx.moveTo(Math.max(0, plotW - lblW - 10), Math.round(lv.yLine) + 0.5); ctx.lineTo(plotW - lblW, Math.round(yB) + 0.5); ctx.stroke();
           ctx.restore();
         }
         if (combinedLbl) {
-          ctx.fillStyle = lv.col;
-          ctx.fillRect(plotW - lblW, boxY, lblW, boxH);
-          ctx.fillStyle = "#fff";
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
+          ctx.fillStyle = lv.col; ctx.fillRect(plotW - lblW, boxY, lblW, boxH);
+          ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
           ctx.fillText(combinedLbl, plotW - lblW / 2, yB + 0.5);
         }
-        ctx.fillStyle = lv.col;
-        ctx.fillRect(plotW + 1, boxY, axisW - 1, boxH);
-        ctx.fillStyle = "#fff";
-        ctx.textAlign = "right";
-        ctx.textBaseline = "middle";
+        ctx.fillStyle = lv.col; ctx.fillRect(plotW + 1, boxY, axisW - 1, boxH);
+        ctx.fillStyle = "#fff"; ctx.textAlign = "right"; ctx.textBaseline = "middle";
         ctx.fillText(fmtPx(lv.p), w - 4, yB + 0.5);
       }
     }
@@ -659,8 +672,7 @@
       }
       const n = xs.length;
       if (n < 5) return null;
-      const mx = xs.reduce((a, b) => a + b, 0) / n;
-      const my = ys.reduce((a, b) => a + b, 0) / n;
+      const mx = xs.reduce((a, b) => a + b, 0) / n, my = ys.reduce((a, b) => a + b, 0) / n;
       let num = 0, dxS = 0, dyS = 0;
       for (let i = 0; i < n; i++) {
         const dx = xs[i] - mx, dy = ys[i] - my;
@@ -721,8 +733,7 @@
       ctx.save();
       ctx.fillStyle = isBull ? "#38bdf8" : "#f0b90b";
       ctx.font = "800 8.5px -apple-system, BlinkMacSystemFont, sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.fillText(isBull ? "▲ SWP" : "▼ SWP", x, isBull ? yRaw + 11 : yRaw - 11);
       ctx.restore();
     }
@@ -731,29 +742,18 @@
       if (!el) return;
       if (!Array.isArray(dailyKlines) || !dailyKlines.length) {
         const now = new Date();
-        const slots = [];
-        for (let offset = 6; offset >= 0; offset--) {
+        el.innerHTML = Array.from({ length: 7 }, (_, idx) => {
+          const offset = 6 - idx;
           const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - offset));
-          slots.push({ label: WEEKDAYS[d.getUTCDay()], isToday: offset === 0 });
-        }
-        el.innerHTML = slots.map(s => `
-          <div class="day-pill ${s.isToday ? "today" : ""}">
-            <span class="day-name">${s.label}</span>
-            <div class="day-bar-track"><div class="day-bar-fill low" style="height:35%"></div></div>
-            <span class="day-val">--</span>
-          </div>
-        `).join("");
+          return `<div class="day-pill ${offset === 0 ? "today" : ""}"><span class="day-name">${WEEKDAYS[d.getUTCDay()]}</span><div class="day-bar-track"><div class="day-bar-fill low" style="height:35%"></div></div><span class="day-val">--</span></div>`;
+        }).join("");
         return;
       }
       const last7 = dailyKlines.slice(-7);
       const parsed = last7.map((k, idx) => {
-        const openMs = Array.isArray(k) ? k[0] : k.t;
-        const high = Array.isArray(k) ? parseFloat(k[2]) : k.h;
-        const low = Array.isArray(k) ? parseFloat(k[3]) : k.l;
-        const quoteUsd = Array.isArray(k) ? parseFloat(k[7]) : (k.q || 0);
+        const openMs = Array.isArray(k) ? k[0] : k.t, high = Array.isArray(k) ? parseFloat(k[2]) : k.h, low = Array.isArray(k) ? parseFloat(k[3]) : k.l, quoteUsd = Array.isArray(k) ? parseFloat(k[7]) : (k.q || 0);
         const d = new Date(openMs);
-        const rangePct = low > 0 ? ((high - low) / low) * 100 : 0;
-        return { label: WEEKDAYS[d.getUTCDay()], dateStr: `${d.getUTCDate()}/${d.getUTCMonth() + 1}`, isToday: idx === last7.length - 1, quoteUsd, rangePct };
+        return { label: WEEKDAYS[d.getUTCDay()], dateStr: `${d.getUTCDate()}/${d.getUTCMonth() + 1}`, isToday: idx === last7.length - 1, quoteUsd, rangePct: low > 0 ? ((high - low) / low) * 100 : 0 };
       });
       const maxQuote = Math.max(...parsed.map(x => x.quoteUsd), 1);
       const completed = parsed.slice(0, -1);
@@ -764,13 +764,7 @@
         const relMult = avgCompleted > 0 ? d.quoteUsd / avgCompleted : 1;
         const fillCls = relMult >= 1.15 ? "high" : relMult < 0.75 ? "low" : "";
         const tip = `${scopeLabel} · ${d.label} (${d.dateStr} UTC): Vol ${fmtUsd(d.quoteUsd)} · Rng ${d.rangePct.toFixed(1)}% · ${relMult.toFixed(2)}x avg`;
-        return `
-          <div class="day-pill ${d.isToday ? "today" : ""}" title="${tip}">
-            <span class="day-name">${d.label}</span>
-            <div class="day-bar-track"><div class="day-bar-fill ${fillCls}" style="height:${barPct}%"></div></div>
-            <span class="day-val">${relMult.toFixed(1)}x</span>
-          </div>
-        `;
+        return `<div class="day-pill ${d.isToday ? "today" : ""}" title="${tip}"><span class="day-name">${d.label}</span><div class="day-bar-track"><div class="day-bar-fill ${fillCls}" style="height:${barPct}%"></div></div><span class="day-val">${relMult.toFixed(1)}x</span></div>`;
       }).join("");
     }
 
@@ -797,8 +791,7 @@
         el.addEventListener("click", (e) => {
           e.stopPropagation();
           window.open(`detail.html?symbol=${encodeURIComponent(el.dataset.sym)}&tf=${encodeURIComponent(activeTf)}`, "_blank");
-          searchDropdown.classList.remove("open");
-          searchInput.value = "";
+          searchDropdown.classList.remove("open"); searchInput.value = "";
         });
       });
     }
@@ -807,8 +800,7 @@
     searchInput.addEventListener("keydown", (e) => {
       if (e.key === "Enter" && matches[0]) {
         window.open(`detail.html?symbol=${encodeURIComponent(matches[activeIdx] || matches[0])}&tf=${encodeURIComponent(activeTf)}`, "_blank");
-        searchDropdown.classList.remove("open");
-        searchInput.value = "";
+        searchDropdown.classList.remove("open"); searchInput.value = "";
       }
     });
     document.addEventListener("click", (e) => { if (!searchBox.contains(e.target)) searchDropdown.classList.remove("open"); });
@@ -848,13 +840,29 @@
     const liveText = document.getElementById("liveText");
     const dayStripEl = document.getElementById("dayActivityStrip");
 
-    renderDayStripInto(dayStripEl, [], "Market");
-    (async () => {
+    async function loadMultiCoin7DayStrip(extraSymbols = []) {
       try {
-        const res = await fetchJson(`${FAPI}/fapi/v1/klines?symbol=BTCUSDT&interval=1d&limit=7`);
-        renderDayStripInto(dayStripEl, res, "Market");
+        const targets = [...new Set(["BTCUSDT", ...extraSymbols.filter(s => s && s !== "BTCUSDT").slice(0, 4)])];
+        const settled = await Promise.allSettled(targets.map(sym => fetchJson(`${FAPI}/fapi/v1/klines?symbol=${sym}&interval=1d&limit=7`)));
+        const series = settled.filter(r => r.status === "fulfilled" && Array.isArray(r.value) && r.value.length).map(r => r.value);
+        if (!series.length) return;
+        const len = Math.min(...series.map(a => a.length));
+        const agg = [];
+        for (let i = 0; i < len; i++) {
+          let openMs = series[0][i][0], hiS = 0, loS = 0, qS = 0, cnt = 0;
+          for (const s of series) {
+            const row = s[s.length - len + i];
+            if (!row) continue;
+            openMs = row[0]; hiS += parseFloat(row[2]); loS += parseFloat(row[3]); qS += parseFloat(row[7] || 0); cnt++;
+          }
+          agg.push([openMs, 0, hiS / Math.max(1, cnt), loS / Math.max(1, cnt), 0, 0, 0, qS]);
+        }
+        renderDayStripInto(dayStripEl, agg, "Market");
       } catch (_) {}
-    })();
+    }
+
+    renderDayStripInto(dayStripEl, [], "Market");
+    loadMultiCoin7DayStrip([]);
 
     document.querySelectorAll(".mode-btn").forEach(btn => {
       btn.addEventListener("click", () => {
@@ -887,18 +895,14 @@
     function drawCardChart(item) {
       const canvas = document.getElementById(`chart-${item.symbol}`);
       if (!canvas || !item.klines || !item.klines.length) return;
-      const dpr = window.devicePixelRatio || 1;
-      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1, rect = canvas.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
-      canvas.width = Math.round(rect.width * dpr);
-      canvas.height = Math.round(rect.height * dpr);
-      const ctx = canvas.getContext("2d");
-      ctx.scale(dpr, dpr);
+      canvas.width = Math.round(rect.width * dpr); canvas.height = Math.round(rect.height * dpr);
+      const ctx = canvas.getContext("2d"); ctx.scale(dpr, dpr);
 
       const w = rect.width, h = rect.height, axisW = 62, timeH = 18, padTop = 8;
       const plotW = w - axisW, plotH = h - padTop - timeH, candleAreaW = plotW * 0.84;
-      ctx.fillStyle = "#080a0d";
-      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = "#080a0d"; ctx.fillRect(0, 0, w, h);
 
       const autoLv = computeAutoIntradayLevels(item.klines, activeTf);
       let rawHi = -Infinity, rawLo = Infinity, maxVol = 0;
@@ -911,24 +915,18 @@
       const yOf = (p) => padTop + ((hi - p) / ((hi - lo) || 1e-8)) * plotH;
       const inView = (p) => p && p >= lo && p <= hi;
 
-      ctx.lineWidth = 1;
-      ctx.font = "10px -apple-system, BlinkMacSystemFont, sans-serif";
-      ctx.textAlign = "right";
-      ctx.textBaseline = "middle";
+      ctx.lineWidth = 1; ctx.font = "10px -apple-system, BlinkMacSystemFont, sans-serif"; ctx.textAlign = "right"; ctx.textBaseline = "middle";
       for (let val = Math.ceil(lo / tickStep) * tickStep; val <= hi + tickStep * 0.01; val += tickStep) {
         const y = yOf(val);
         if (y < padTop - 2 || y > padTop + plotH + 2) continue;
-        ctx.strokeStyle = "#141921";
-        ctx.beginPath(); ctx.moveTo(0, Math.round(y) + 0.5); ctx.lineTo(plotW, Math.round(y) + 0.5); ctx.stroke();
-        ctx.fillStyle = "#848e9c";
-        ctx.fillText(val.toFixed(axisDecs), w - 5, y);
+        ctx.strokeStyle = "#141921"; ctx.beginPath(); ctx.moveTo(0, Math.round(y) + 0.5); ctx.lineTo(plotW, Math.round(y) + 0.5); ctx.stroke();
+        ctx.fillStyle = "#848e9c"; ctx.fillText(val.toFixed(axisDecs), w - 5, y);
       }
 
       const n = item.klines.length, step = candleAreaW / n;
       ctx.textAlign = "center"; ctx.textBaseline = "top";
       for (let c = 1; c <= 3; c++) {
-        const idx = Math.floor((n / 4) * c);
-        const x = Math.round(idx * step + step / 2) + 0.5;
+        const idx = Math.floor((n / 4) * c), x = Math.round(idx * step + step / 2) + 0.5;
         ctx.beginPath(); ctx.moveTo(x, padTop); ctx.lineTo(x, padTop + plotH); ctx.stroke();
         if (item.klines[idx]) { ctx.fillStyle = "#848e9c"; ctx.fillText(fmtUtcTime(item.klines[idx].t, activeTf), x, padTop + plotH + 4); }
       }
@@ -936,12 +934,8 @@
       ctx.strokeStyle = "#1e242e";
       ctx.beginPath(); ctx.moveTo(plotW + 0.5, 0); ctx.lineTo(plotW + 0.5, padTop + plotH); ctx.moveTo(0, padTop + plotH + 0.5); ctx.lineTo(w, padTop + plotH + 0.5); ctx.stroke();
 
-      ctx.save();
-      ctx.fillStyle = "rgba(255,255,255,0.05)";
-      ctx.font = "700 36px -apple-system, BlinkMacSystemFont, sans-serif";
-      ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText(item.symbol.replace("USDT", ""), plotW / 2, padTop + plotH / 2);
-      ctx.restore();
+      ctx.save(); ctx.fillStyle = "rgba(255,255,255,0.05)"; ctx.font = "700 36px -apple-system, BlinkMacSystemFont, sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(item.symbol.replace("USDT", ""), plotW / 2, padTop + plotH / 2); ctx.restore();
 
       for (const wall of (item.highWalls || [])) {
         if (!inView(wall.price)) continue;
@@ -1169,6 +1163,7 @@
         lastScanTimeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
         statusText.textContent = `${allItems.length} ${activeMode.toUpperCase()} pairs (${activeTf})`;
         render();
+        loadMultiCoin7DayStrip(allItems.map(i => i.symbol));
         connectWs(allItems.map(i => i.symbol));
         if (!silent) setupAutoRefresh();
       } catch (err) {
@@ -1208,6 +1203,7 @@
             <div class="c-row1">
               <div class="c-left">
                 <span class="sym">${i.symbol.replace("USDT", "")}</span>
+                <button class="card-info-btn" title="Asset Market Info" onclick="event.stopPropagation(); window.open('info.html?symbol=${i.symbol}', '_blank')">i</button>
                 <span class="open-ico">↗</span>
                 <span id="px-${i.symbol}" class="live-px">$${fmtPrice(i.price, i.price)}</span>
                 <span id="chg-${i.symbol}" class="chg ${i.chgPct >= 0 ? "pos" : "neg"}">${i.chgPct >= 0 ? "+" : ""}${i.chgPct.toFixed(2)}%</span>
