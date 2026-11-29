@@ -199,7 +199,7 @@
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 6px 12px;
+      gap: 8px 12px;
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 10px;
@@ -213,6 +213,66 @@
     .ta-regime { color: var(--yellow); font-weight: 700; }
     .ta-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; color: var(--muted); }
     .ta-tip { color: var(--cyan); font-weight: 600; }
+
+    /* World Session City Clocks */
+    .city-clocks {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px;
+      font-variant-numeric: tabular-nums;
+    }
+    .city-pill {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      min-width: 58px;
+      padding: 4px 7px;
+      border-radius: 7px;
+      background: var(--bg);
+      border: 1px solid #1e2530;
+      color: var(--muted);
+      transition: background 0.2s, border-color 0.2s, color 0.2s;
+    }
+    .city-pill.open {
+      background: rgba(38, 166, 154, 0.14);
+      border-color: rgba(38, 166, 154, 0.55);
+      color: var(--text);
+    }
+    .city-top {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.61rem;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      line-height: 1;
+    }
+    .city-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #4b5563;
+    }
+    .city-pill.open .city-dot {
+      background: var(--green);
+      box-shadow: 0 0 5px var(--green);
+    }
+    .city-time {
+      font-size: 0.72rem;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+    .city-pill.open .city-time { color: var(--green); }
+    .city-state {
+      font-size: 0.55rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      line-height: 1;
+      color: #636d7e;
+    }
+    .city-pill.open .city-state { color: var(--green); }
 
     .day-strip { display: flex; align-items: flex-end; gap: 5px; flex-shrink: 0; }
     .day-pill {
@@ -571,6 +631,7 @@
         <span id="taTip" class="ta-tip">---</span>
       </div>
     </div>
+    <div id="cityClocksBar" class="city-clocks" aria-label="Global Session Clocks"></div>
     <div id="dayActivityStrip" class="day-strip" title="Past 6 completed UTC days + today relative quote-volume activity"></div>
   </section>
 
@@ -1173,7 +1234,7 @@
     const miExportBtn = document.getElementById("miExportBtn");
     let latestAiSnapshot = null;
     let latestBtcSummary = { price: 0, chg24hPct: 0, klines: [] };
-    let latestSessionMeta = { regime: "Unknown", isWeekend: false, utcIso: "" };
+    let latestSessionMeta = { regime: "Unknown", isWeekend: false, utcIso: "", activeCities: [] };
 
     document.getElementById("miCloseBtn").addEventListener("click", () => miBackdrop.classList.remove("open"));
     miBackdrop.addEventListener("click", (e) => { if (e.target === miBackdrop) miBackdrop.classList.remove("open"); });
@@ -1511,6 +1572,38 @@
     });
     document.addEventListener("click", (e) => { if (!searchBox.contains(e.target)) searchDropdown.classList.remove("open"); });
 
+    // World Session Clocks (TYO, SIN, LON, NYC) with automatic DST & open/close color state
+    const WORLD_SESSIONS = [
+      { code: "TYO", name: "Tokyo", tz: "Asia/Tokyo", openMin: 9 * 60, closeMin: 15 * 60 + 30 },
+      { code: "SIN", name: "Singapore", tz: "Asia/Singapore", openMin: 9 * 60, closeMin: 17 * 60 },
+      { code: "LON", name: "London", tz: "Europe/London", openMin: 8 * 60, closeMin: 16 * 60 + 30 },
+      { code: "NYC", name: "New York", tz: "America/New_York", openMin: 9 * 60 + 30, closeMin: 16 * 60 }
+    ];
+
+    function getCityLocalStatus(now, cfg) {
+      const parts = new Intl.DateTimeFormat("en-GB", {
+        timeZone: cfg.tz,
+        weekday: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false
+      }).formatToParts(now);
+      const map = {};
+      for (const p of parts) map[p.type] = p.value;
+      const hh = parseInt(map.hour || "0", 10);
+      const mm = parseInt(map.minute || "0", 10);
+      const wd = map.weekday || "";
+      const isWeekday = !["Sat", "Sun"].includes(wd);
+      const mins = hh * 60 + mm;
+      const isOpen = isWeekday && mins >= cfg.openMin && mins < cfg.closeMin;
+      return {
+        code: cfg.code,
+        name: cfg.name,
+        timeStr: `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`,
+        isOpen
+      };
+    }
+
     function updateTimeAdvisor() {
       const now = new Date();
       const mut = new Date(now.getTime() + 4 * 3600 * 1000);
@@ -1522,6 +1615,18 @@
       const secRem = (24 * 3600 - (utcH * 3600 + utcM * 60 + utcS)) % (24 * 3600);
       document.getElementById("taReset").textContent = `Next Reset/Funding: 00:00 UTC (04:00 MUT) in ${Math.floor(secRem / 3600)}h ${Math.floor((secRem % 3600) / 60)}m`;
 
+      const cityStates = WORLD_SESSIONS.map(c => getCityLocalStatus(now, c));
+      const cityBar = document.getElementById("cityClocksBar");
+      if (cityBar) {
+        cityBar.innerHTML = cityStates.map(c => `
+          <div class="city-pill ${c.isOpen ? "open" : ""}" title="${c.name}: ${c.isOpen ? "Market Session OPEN" : "Market Session CLOSED"}">
+            <div class="city-top"><span class="city-dot"></span><span>${c.code}</span></div>
+            <div class="city-time">${c.timeStr}</div>
+            <div class="city-state">${c.isOpen ? "OPEN" : "CLOSED"}</div>
+          </div>
+        `).join("");
+      }
+
       const isWeekend = (utcDay === 6) || (utcDay === 0 && utcH < 22);
       let regime = "Late US / Asia Transition", tip = "Watch range boundaries; avoid chasing";
       if (isWeekend) { regime = "Low-Liquidity Transition / Weekend Regime"; tip = "Fade fakeouts & use Coil/Sweep; thinner books"; }
@@ -1530,7 +1635,12 @@
       else if (utcH >= 0 && utcH < 7) { regime = "Asia Session • Selective Flow"; tip = "Focus on clean coils & Vol Spikes"; }
       document.getElementById("taRegime").textContent = regime;
       document.getElementById("taTip").textContent = tip;
-      latestSessionMeta = { regime, isWeekend, utcIso: now.toISOString() };
+      latestSessionMeta = {
+        regime,
+        isWeekend,
+        utcIso: now.toISOString(),
+        activeCities: cityStates.filter(c => c.isOpen).map(c => c.code)
+      };
     }
     updateTimeAdvisor();
     setInterval(updateTimeAdvisor, 1000);
