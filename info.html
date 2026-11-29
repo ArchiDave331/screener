@@ -41,7 +41,6 @@
     }
     h1 { font-size: 1.25rem; font-weight: 800; }
     .sub { font-size: 0.82rem; color: var(--muted); margin-top: 2px; }
-
     .nav-links { display: flex; gap: 8px; }
     .nav-btn {
       text-decoration: none;
@@ -55,12 +54,22 @@
     }
     .nav-btn.primary { background: var(--yellow); color: #0b0e11; border-color: var(--yellow); }
 
-    .toc {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 18px;
+    .live-box {
+      display: none;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      font-variant-numeric: tabular-nums;
     }
+    .live-box.show { display: block; }
+    .live-grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+    .live-tile { background: var(--bg); border: 1px solid #1e2530; border-radius: 8px; padding: 8px 10px; }
+    .live-lbl { font-size: 0.65rem; font-weight: 700; color: var(--muted); }
+    .live-val { font-size: 0.92rem; font-weight: 800; margin-top: 2px; }
+
+    .toc { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; }
     .toc a {
       text-decoration: none;
       background: var(--card);
@@ -79,19 +88,8 @@
       padding: 14px 16px;
       margin-bottom: 14px;
     }
-    section.guide-sec h2 {
-      font-size: 1rem;
-      font-weight: 800;
-      color: var(--yellow);
-      margin-bottom: 10px;
-    }
-
-    .item {
-      padding: 8px 0;
-      border-top: 1px solid #1b212c;
-      font-size: 0.84rem;
-      color: #d6dbe2;
-    }
+    section.guide-sec h2 { font-size: 1rem; font-weight: 800; color: var(--yellow); margin-bottom: 10px; }
+    .item { padding: 8px 0; border-top: 1px solid #1b212c; font-size: 0.84rem; color: #d6dbe2; }
     .item:first-of-type { border-top: none; padding-top: 2px; }
     .term {
       display: inline-block;
@@ -113,8 +111,8 @@
 <body>
   <header>
     <div>
-      <h1>Screener & Chart Educational Guide</h1>
-      <div class="sub">Step-by-step explanation of controls, activity strips, scanner modes, metrics & SMC abbreviations</div>
+      <h1>Screener &amp; Chart Educational Guide</h1>
+      <div class="sub">Step-by-step explanation of controls, activity strips, scanner modes, metrics &amp; SMC abbreviations</div>
     </div>
     <div class="nav-links">
       <a href="index.html" class="nav-btn primary">← Screener</a>
@@ -122,17 +120,20 @@
     </div>
   </header>
 
+  <div id="liveAssetBox" class="live-box"></div>
+
   <nav class="toc">
-    <a href="#sec-start">1. Scan Now & Header</a>
-    <a href="#sec-days">2. Mon–Sun Strip & Time</a>
-    <a href="#sec-modes">3. Coil & Setup Modes</a>
-    <a href="#sec-filters">4. Filters & Tabs</a>
-    <a href="#sec-card">5. Card & Chart Levels</a>
-    <a href="#sec-smc">6. BOS, CHoCH & SMC</a>
+    <a href="#sec-start">1. Scan Now &amp; Header</a>
+    <a href="#sec-days">2. Mon–Sun Strip &amp; Time</a>
+    <a href="#sec-modes">3. Coil &amp; Setup Modes</a>
+    <a href="#sec-filters">4. Filters &amp; Tabs</a>
+    <a href="#sec-card">5. Card &amp; Chart Levels</a>
+    <a href="#sec-smc">6. BOS, CHoCH &amp; SMC</a>
+    <a href="#sec-flow">7. Modal Flow &amp; AI JSON</a>
   </nav>
 
   <section id="sec-start" class="guide-sec">
-    <h2>1. Scan Now & Top Controls</h2>
+    <h2>1. Scan Now &amp; Top Controls</h2>
     <div class="item"><span class="term">Scan Now</span> Fetches fresh 24h tickers, funding rates, open interest, order book depth, and klines for top liquid USDT perpetuals, ranks them for your selected mode, and opens live WebSocket streams for real-time price and candle updates.</div>
     <div class="item"><span class="term">1m · 5m · 15m · 30m · 1h · 4h</span> Selects the candle timeframe used for mini-charts, short-term volume spikes, sweeps, and big-screen chart views.</div>
     <div class="item"><span class="term">Search...</span> Jumps straight to any Binance USDT perpetual contract in <span class="hi-c">detail.html</span> without waiting for a full screener scan.</div>
@@ -140,13 +141,13 @@
   </section>
 
   <section id="sec-days" class="guide-sec">
-    <h2>2. Mon–Sun Activity Strip & Trading Time Advisor</h2>
+    <h2>2. Mon–Sun Activity Strip &amp; Trading Time Advisor</h2>
     <div class="item"><span class="term">Mon–Sun Strip (1.4x · 0.6x · 0.0x)</span> Shows relative daily quote volume across the last 6 completed UTC days plus today (highlighted in gold). Each day is compared against the average of the prior completed days: <span class="hi-g">1.4x</span> means 40% above-normal daily turnover (stronger breakout fuel), <span class="hi-y">0.6x</span> or lower means quieter/thinner flow (higher chance of stop-hunts or fakeouts), and today builds up from <span class="hi-y">0.0x</span> after <span class="hi-c">00:00 UTC</span> (<span class="hi-c">04:00 MUT</span>).</div>
-    <div class="item"><span class="term">MUT (UTC+4) & UTC Regime</span> Shows local Mauritius time alongside UTC market hours, session liquidity regime (Asia, London/EU, US/EU Overlap, or Weekend), and countdown to the <span class="hi-c">00:00 UTC</span> daily reset.</div>
+    <div class="item"><span class="term">MUT (UTC+4) &amp; UTC Regime</span> Shows local Mauritius time alongside UTC market hours, session liquidity regime (Asia, London/EU, US/EU Overlap, or Weekend), and countdown to the <span class="hi-c">00:00 UTC</span> daily reset.</div>
   </section>
 
   <section id="sec-modes" class="guide-sec">
-    <h2>3. Coil & Setup Modes</h2>
+    <h2>3. Coil &amp; Setup Modes</h2>
     <div class="item"><span class="term">Coil</span> Finds pairs compressed inside a narrow 24h price range (<span class="hi-y">Rng</span> below your Coil Max Range %) with rising Open Interest—spotting tight consolidation before an expansion move.</div>
     <div class="item"><span class="term">Surge</span> Surfaces coins making sharp short-term price moves near their intraday/24h range edges.</div>
     <div class="item"><span class="term">Vol Spike</span> Highlights pairs with an abnormal jump in recent candle volume (<span class="hi-g">Spk</span>) relative to their baseline.</div>
@@ -155,7 +156,7 @@
   </section>
 
   <section id="sec-filters" class="guide-sec">
-    <h2>4. Filter Controls & Quick Tabs</h2>
+    <h2>4. Filter Controls &amp; Quick Tabs</h2>
     <div class="item"><span class="term">Min 24h Vol ($M)</span> Minimum 24-hour quote volume in millions of USD so thin, illiquid pairs are excluded.</div>
     <div class="item"><span class="term">Coil Max Range (%)</span> Maximum 24h high-to-low percentage spread allowed when scanning in <span class="hi-y">Coil</span> mode.</div>
     <div class="item"><span class="term">Inspect Top N</span> How many top candidate pairs (5–30) receive full depth, OI, taker, and kline inspection.</div>
@@ -164,7 +165,7 @@
   </section>
 
   <section id="sec-card" class="guide-sec">
-    <h2>5. Card Metrics & Chart Reference Levels</h2>
+    <h2>5. Card Metrics &amp; Chart Reference Levels</h2>
     <div class="item"><span class="term">Spk 2.9x</span> Compares the average volume of the <strong>last 3 candles</strong> against the average of the <strong>earlier candles</strong> in the sample (<span class="hi-g">2.9x</span> = recent volume is 2.9 times normal baseline pace).</div>
     <div class="item"><span class="term">Rng</span> Total 24h percentage range from 24h low (<span class="hi-y">dmin</span>) to 24h high (<span class="hi-y">dmax</span>).</div>
     <div class="item"><span class="term">OI</span> 24h percentage change in open interest. Rising price + <span class="hi-g">OI (+)</span> signals fresh positioning; rising price + <span class="hi-r">OI (-)</span> often reflects short covering.</div>
@@ -179,12 +180,47 @@
   <section id="sec-smc" class="guide-sec">
     <h2>6. BOS, CHoCH &amp; SMC Abbreviations</h2>
     <div class="item"><span class="term">1h BOS / BOS</span> <strong>Break of Structure:</strong> A candle closes beyond a prior swing high (in an uptrend) or swing low (in a downtrend), confirming trend continuation. Drawn locally from the swing origin to the break candle.</div>
-    <div class="item"><span class="term">1h SwH</span> <strong>1-Hour Swing High:</strong> Key 1h pivot high resistance/liquidity level shown alongside 1h structure on 5m, 15m, and 30m charts.</div>
+    <div class="item"><span class="term">1h SwH / 1h SwL</span> <strong>1-Hour Swing High / Swing Low:</strong> Key 1h pivot high/low liquidity levels shown alongside 1h structure on 5m, 15m, and 30m charts.</div>
     <div class="item"><span class="term">CHoCH</span> <strong>Change of Character:</strong> First break against the prior swing trend, flagging a potential momentum shift or reversal.</div>
-    <div class="item"><span class="term">H / HL / HH / LH / L / LL</span> Swing sequence tags: High, Higher Low, Higher High, Lower High, Low, and Lower Low.</div>
-    <div class="item"><span class="term">FVG</span> <strong>Fair Value Gap:</strong> A 3-candle price imbalance where candle 1's wick and candle 3's wick do not overlap, often acting as a magnet or reaction zone.</div>
-    <div class="item"><span class="term">OB</span> <strong>Order Block:</strong> The last opposing candle before a strong displacement move, often watched for pullbacks.</div>
-    <div class="item"><span class="term">▲ SWP / ▼ SWP</span> <strong>Liquidity Sweep:</strong> Price wicks past a prior high/low to trigger stops and closes back inside the range.</div>
+    <div class="item"><span class="term">IFVG / BPR / BG</span> <strong>Inverted FVG</strong> (polarity flip after close-through), <strong>Balanced Price Range</strong> (overlapping opposing FVGs), and <strong>Breakaway Gap</strong> (high-momentum gap leaving a range).</div>
+    <div class="item"><span class="term">OB / BRK / PROP / SUP / DMD</span> <strong>Order Block</strong>, <strong>Breaker Block</strong> (failed OB flipping polarity), <strong>Propulsion Block</strong>, and high-impulse <strong>Supply / Demand</strong> zones.</div>
+    <div class="item"><span class="term">CISD / EQH / EQL / GRAB / 50% EQ / SMT</span> <strong>Change in State of Delivery</strong>, <strong>Equal Highs / Lows</strong>, wick <strong>Grab</strong>, <strong>50% Equilibrium</strong> (Premium above / Discount below), and <strong>SMT</strong> divergence against <span class="hi-c">BTCUSDT</span>.</div>
   </section>
+
+  <section id="sec-flow" class="guide-sec">
+    <h2>7. Market Info Metrics &amp; AI Studio JSON Export</h2>
+    <div class="item"><span class="term">VOL GROWTH</span> Current 1h quote volume divided by the prior 12-hour hourly average (<span class="hi-g">1.50x</span> = 50% above recent hourly pace).</div>
+    <div class="item"><span class="term">BUYS 5M &amp; FLOW 5M</span> <strong>BUYS 5M</strong> is taker buy share over the last 5 minutes; <strong>FLOW 5M</strong> is net aggressive buy minus sell percentage over the last 5 minutes.</div>
+    <div class="item"><span class="term">AVG TRADE &amp; PREMIUM</span> Average USD size per trade over the last 5 minutes and mark-vs-index basis spread (<span class="hi-c">PREMIUM</span>).</div>
+    <div class="item"><span class="term">Export AI JSON</span> Downloads a structured JSON snapshot of the active asset from the Market Info modal so your Google AI Studio trade analyzer can score long/short probabilities and pair entries with Tiger.com order flow checks.</div>
+  </section>
+
+  <script>
+    const symParam = (new URLSearchParams(window.location.search).get("symbol") || "").toUpperCase();
+    if (symParam && /^[A-Z0-9]+USDT$/.test(symParam)) {
+      const box = document.getElementById("liveAssetBox");
+      box.classList.add("show");
+      box.innerHTML = `<div style="color:var(--muted);font-size:0.82rem">Loading live summary for <strong>${symParam}</strong>...</div>`;
+      Promise.all([
+        fetch(`https://fapi.binance.com/fapi/v1/ticker/24hr?symbol=${symParam}`).then(r => r.json()),
+        fetch(`https://fapi.binance.com/fapi/v1/premiumIndex?symbol=${symParam}`).then(r => r.json())
+      ]).then(([tkr, prem]) => {
+        const px = parseFloat(tkr.lastPrice), chg = parseFloat(tkr.priceChangePercent), vol = parseFloat(tkr.quoteVolume);
+        const fnd = parseFloat(prem.lastFundingRate || 0) * 100;
+        const fmtVol = vol >= 1e9 ? "$" + (vol / 1e9).toFixed(2) + "B" : "$" + (vol / 1e6).toFixed(1) + "M";
+        box.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+            <div><strong style="font-size:1rem">${symParam.replace("USDT", "")}/USDT</strong> <span style="color:var(--muted);font-size:0.78rem">Live Binance Perp</span></div>
+            <a href="detail.html?symbol=${symParam}&tf=5m" class="nav-btn primary">Open Full Chart ↗</a>
+          </div>
+          <div class="live-grid3">
+            <div class="live-tile"><div class="live-lbl">LAST PRICE</div><div class="live-val">$${px}</div></div>
+            <div class="live-tile"><div class="live-lbl">24H CHANGE</div><div class="live-val ${chg >= 0 ? "hi-g" : "hi-r"}">${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%</div></div>
+            <div class="live-tile"><div class="live-lbl">24H VOL / FUNDING</div><div class="live-val">${fmtVol} · <span class="${fnd >= 0 ? "hi-g" : "hi-r"}">${fnd >= 0 ? "+" : ""}${fnd.toFixed(4)}%</span></div></div>
+          </div>
+        `;
+      }).catch(() => { box.classList.remove("show"); });
+    }
+  </script>
 </body>
 </html>
