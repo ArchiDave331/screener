@@ -23,6 +23,7 @@
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { color-scheme: dark; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
@@ -270,31 +271,27 @@
       gap: 6px;
     }
     .news-title { font-weight: 800; color: var(--text); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .alias-count-pill {
-      font-size: 0.65rem;
-      font-weight: 700;
-      padding: 1px 7px;
-      border-radius: 999px;
-      background: #181f2a;
-      border: 1px solid #2a3344;
-      color: var(--cyan);
-      font-variant-numeric: tabular-nums;
-    }
-    .news-kw-wrap { display: flex; align-items: center; gap: 6px; flex: 1; max-width: 480px; min-width: 220px; }
-    .news-kw-input {
-      width: 100%;
-      background: var(--bg);
-      color: var(--text);
-      border: 1px solid #262e3b;
-      border-radius: 7px;
-      padding: 4px 8px;
-      font-size: 0.72rem;
-    }
     .news-feed-list {
       display: flex;
       gap: 7px;
       overflow-x: auto;
-      padding-bottom: 3px;
+      padding-bottom: 5px;
+      scrollbar-width: thin;
+      scrollbar-color: #2b3444 #0b0e11;
+    }
+    .news-feed-list::-webkit-scrollbar {
+      height: 7px;
+    }
+    .news-feed-list::-webkit-scrollbar-track {
+      background: #0b0e11;
+      border-radius: 999px;
+    }
+    .news-feed-list::-webkit-scrollbar-thumb {
+      background: #2b3444;
+      border-radius: 999px;
+    }
+    .news-feed-list::-webkit-scrollbar-thumb:hover {
+      background: #3b475c;
     }
     .news-chip {
       display: inline-flex;
@@ -581,11 +578,7 @@
     <div class="news-bar-top">
       <div class="news-title">
         <span>Binance Perp News</span>
-        <span id="aliasCountBadge" class="alias-count-pill">0 watch aliases</span>
         <span id="newsStatusBadge" style="font-size:0.68rem;color:var(--muted);font-weight:600">Scans active USDT perps on Scan Now</span>
-      </div>
-      <div class="news-kw-wrap" title="Optional custom keyword:SYMBOLUSDT mappings (saved automatically)">
-        <input id="watchKeywordsInput" class="news-kw-input" type="text" placeholder="Add watch aliases: KEYWORD:COINUSDT, ..." />
       </div>
     </div>
     <div id="breakingNewsList" class="news-feed-list">
@@ -737,31 +730,6 @@
       return symbolCatalog;
     }
 
-    const watchInput = document.getElementById("watchKeywordsInput");
-    const aliasCountBadge = document.getElementById("aliasCountBadge");
-    const savedAliases = localStorage.getItem("perp_watch_keywords");
-    watchInput.value = savedAliases && !/MELANIA|TRUMP/i.test(savedAliases) ? savedAliases : "";
-
-    function updateAliasCountBadge() {
-      const pairs = (watchInput.value || "")
-        .split(",")
-        .map(p => p.trim())
-        .filter(p => {
-          const [kw, sym] = p.split(":").map(x => (x || "").trim());
-          return Boolean(kw && sym);
-        });
-      aliasCountBadge.textContent = `${pairs.length} watch aliases`;
-    }
-    updateAliasCountBadge();
-
-    watchInput.addEventListener("input", () => {
-      updateAliasCountBadge();
-    });
-    watchInput.addEventListener("change", () => {
-      localStorage.setItem("perp_watch_keywords", watchInput.value.trim());
-      updateAliasCountBadge();
-    });
-
     const RED_WORDS = /\b(quit|quits|resign|resigns|step down|steps down|hack|hacked|exploit|exploited|breach|lawsuit|sues|sued|sec|delist|delisting|unlock|dump|dumps|crash|crashes|investigation|probe|fraud|outflow|outflows|ban|banned|halted|suspend|suspended|slump|plunge|liquidation)\b/i;
     const GREEN_WORDS = /\b(return|returns|rejoin|appointed|partnership|partner|etf|approve|approved|approval|mainnet|launch|launches|listing|listed|burn|inflow|inflows|upgrade|surge|surges|rally|rallies|bullish|adoption|buyback|milestone)\b/i;
     const COMMON_TICKER_STOPWORDS = new Set(["ALL", "FOR", "ARE", "NOT", "NEW", "TOP", "BIG", "NOW", "ONE", "TWO", "OUT", "CAN", "HAS", "HAD", "WAS", "WHO", "WHY", "HOW", "GET", "SET", "LOW", "HIGH", "RUN", "PAY", "DAY", "END", "NET", "AI", "US", "UK", "EU", "ETF", "SEC", "CEO", "ATH"]);
@@ -784,22 +752,8 @@
       return "NEUTRAL";
     }
 
-    function parseCustomAliases(validSet) {
-      const map = {};
-      for (const p of (watchInput.value || "").split(",")) {
-        const [kwRaw, symRaw] = p.split(":").map(x => (x || "").trim().toUpperCase());
-        if (!kwRaw || !symRaw) continue;
-        const sym = symRaw.endsWith("USDT") ? symRaw : symRaw + "USDT";
-        if (validSet.has(sym)) map[kwRaw] = sym;
-      }
-      return map;
-    }
-
-    function matchHeadlineToBinancePerp(title, validSet, customMap) {
+    function matchHeadlineToBinancePerp(title, validSet) {
       const upper = title.toUpperCase();
-      for (const [kw, sym] of Object.entries(customMap)) {
-        if (new RegExp(`\\b${kw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(upper)) return { symbol: sym, matchedKeyword: kw };
-      }
       for (const [alias, sym] of Object.entries(COIN_ALIASES)) {
         if (validSet.has(sym) && new RegExp(`\\b${alias}\\b`, "i").test(upper)) return { symbol: sym, matchedKeyword: alias };
       }
@@ -818,7 +772,6 @@
       try {
         await ensureSymbolCatalog();
         const validSet = new Set(symbolCatalog);
-        const customMap = parseCustomAliases(validSet);
         const feeds = [
           "https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Fwww.coindesk.com%2Farc%2Foutboundfeeds%2Frss%2F",
           "https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Fcointelegraph.com%2Frss",
@@ -840,7 +793,7 @@
         for (const item of rawItems) {
           if (!item.title || seenTitles.has(item.title)) continue;
           seenTitles.add(item.title);
-          const hit = matchHeadlineToBinancePerp(item.title, validSet, customMap);
+          const hit = matchHeadlineToBinancePerp(item.title, validSet);
           if (!hit) continue;
           const pubMs = Date.parse(item.pubDate);
           const ageMinutes = !isNaN(pubMs) ? Math.max(1, Math.round((nowMs - pubMs) / 60000)) : null;
@@ -1286,7 +1239,6 @@
           ? (ema6Val > ema12Val && ema12Val > ema50Val ? "BULL_STACK" : ema6Val < ema12Val && ema12Val < ema50Val ? "BEAR_STACK" : "MIXED")
           : "INSUFFICIENT_DATA";
 
-        // Global Trend (1H/4H/EMA50/Supertrend) vs Local Trend (active TF/1M-5M/structure)
         const h1Ema20 = calcEMA(d1h, 20).at(-1) ?? null;
         const h1St = calcSupertrend(d1h, 10, 3.0).at(-1) ?? null;
         const chg1h = pctBack(d1h, 1);
