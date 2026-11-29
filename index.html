@@ -270,7 +270,7 @@
       gap: 6px;
     }
     .news-title { font-weight: 800; color: var(--text); display: flex; align-items: center; gap: 6px; }
-    .news-kw-wrap { display: flex; align-items: center; gap: 5px; flex: 1; max-width: 520px; min-width: 220px; }
+    .news-kw-wrap { display: flex; align-items: center; gap: 5px; flex: 1; max-width: 460px; min-width: 210px; }
     .news-kw-input {
       width: 100%;
       background: var(--bg);
@@ -282,9 +282,9 @@
     }
     .news-feed-list {
       display: flex;
-      gap: 6px;
+      gap: 7px;
       overflow-x: auto;
-      padding-bottom: 2px;
+      padding-bottom: 3px;
     }
     .news-chip {
       display: inline-flex;
@@ -293,7 +293,7 @@
       background: var(--bg);
       border: 1px solid #232b38;
       border-radius: 8px;
-      padding: 4px 8px;
+      padding: 5px 9px;
       white-space: nowrap;
       cursor: pointer;
       flex-shrink: 0;
@@ -306,11 +306,12 @@
       padding: 1px 5px;
       border-radius: 4px;
       text-transform: uppercase;
+      flex-shrink: 0;
     }
     .news-flag.RED { background: var(--red-bg); color: var(--red); border: 1px solid rgba(239, 83, 80, 0.4); }
     .news-flag.GREEN { background: var(--green-bg); color: var(--green); border: 1px solid rgba(38, 166, 154, 0.4); }
     .news-flag.NEUTRAL { background: #1c222d; color: var(--muted); }
-    .news-headline-txt { color: #d6dbe2; max-width: 340px; overflow: hidden; text-overflow: ellipsis; }
+    .news-headline-txt { color: #d6dbe2; white-space: nowrap; }
 
     .modes { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 10px; padding-bottom: 2px; }
     .mode-btn {
@@ -440,7 +441,7 @@
       background: #0e1218;
       border: 1px solid #1e2634;
       border-radius: 6px;
-      padding: 3px 7px;
+      padding: 4px 7px;
       overflow: hidden;
     }
     .c-news-line span.hl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #cfd6e0; }
@@ -572,7 +573,7 @@
         <span id="newsStatusBadge" style="font-size:0.68rem;color:var(--muted);font-weight:600">Scans active USDT perps on Scan Now</span>
       </div>
       <div class="news-kw-wrap" title="Optional custom keyword:SYMBOLUSDT mappings (saved automatically)">
-        <input id="watchKeywordsInput" class="news-kw-input" type="text" placeholder="Watch aliases: MELANIA:MELANIAUSDT, NVIDIA:NVDAUSDT" />
+        <input id="watchKeywordsInput" class="news-kw-input" type="text" placeholder="Watch aliases (optional): KEYWORD:COINUSDT" />
       </div>
     </div>
     <div id="breakingNewsList" class="news-feed-list">
@@ -673,6 +674,13 @@
     }
     const fmtPrice = (p, refPrice = null) => (!p || isNaN(p)) ? "0.00" : p.toFixed(getPriceDecimals(refPrice || p));
 
+    function extractFirstSentence(text = "") {
+      const cleaned = String(text).replace(/\s+/g, " ").trim();
+      if (!cleaned) return "";
+      const match = cleaned.match(/^(.+?[.!?])(\s|$)/);
+      return match ? match[1] : cleaned;
+    }
+
     function getNiceTickStep(span, targetTicks = 5) {
       if (!span || span <= 0 || !isFinite(span)) return 1;
       const rough = span / Math.max(3, targetTicks);
@@ -718,7 +726,8 @@
     }
 
     const watchInput = document.getElementById("watchKeywordsInput");
-    watchInput.value = localStorage.getItem("perp_watch_keywords") || "MELANIA:MELANIAUSDT, TRUMP:TRUMPUSDT";
+    const savedAliases = localStorage.getItem("perp_watch_keywords");
+    watchInput.value = savedAliases && !/MELANIA|TRUMP/i.test(savedAliases) ? savedAliases : "";
     watchInput.addEventListener("change", () => {
       localStorage.setItem("perp_watch_keywords", watchInput.value.trim());
     });
@@ -730,7 +739,7 @@
       BITCOIN: "BTCUSDT", ETHEREUM: "ETHUSDT", SOLANA: "SOLUSDT", RIPPLE: "XRPUSDT",
       DOGECOIN: "DOGEUSDT", CARDANO: "ADAUSDT", AVALANCHE: "AVAXUSDT", CHAINLINK: "LINKUSDT",
       POLKADOT: "DOTUSDT", TONCOIN: "TONUSDT", APTOS: "APTUSDT", ARBITRUM: "ARBUSDT",
-      OPTIMISM: "OPUSDT", INJECTIVE: "INJUSDT", CELESTIA: "TIAUSDT", MELANIA: "MELANIAUSDT"
+      OPTIMISM: "OPUSDT", INJECTIVE: "INJUSDT", CELESTIA: "TIAUSDT"
     };
 
     let perpNewsBySymbol = {};
@@ -791,7 +800,8 @@
           if (r.status === "fulfilled" && Array.isArray(r.value?.items)) {
             const src = r.value.feed?.title || "Crypto News";
             for (const it of r.value.items.slice(0, 15)) {
-              rawItems.push({ title: (it.title || "").trim(), pubDate: it.pubDate || "", source: src });
+              const firstSent = extractFirstSentence(it.title || it.description || "");
+              rawItems.push({ title: firstSent, fullTitle: (it.title || "").trim(), pubDate: it.pubDate || "", source: src });
             }
           }
         }
@@ -809,6 +819,7 @@
             symbol: hit.symbol,
             matchedKeyword: hit.matchedKeyword,
             title: item.title,
+            fullTitle: item.fullTitle,
             sentiment: classifyHeadlineSentiment(item.title),
             ageMinutes,
             source: item.source.replace(/\s*-\s*.*$/, "")
@@ -827,7 +838,7 @@
         } else {
           badgeEl.textContent = `${breakingPerpHeadlines.length} Binance perp matches`;
           listEl.innerHTML = breakingPerpHeadlines.map(n => `
-            <div class="news-chip" title="${n.title.replace(/"/g, "&quot;")} (${n.source}${n.ageMinutes ? ` · ${n.ageMinutes}m ago` : ""})" onclick="window.open('detail.html?symbol=${n.symbol}&tf=${activeTf}', '_blank')">
+            <div class="news-chip" title="${(n.fullTitle || n.title).replace(/"/g, "&quot;")} (${n.source}${n.ageMinutes ? ` · ${n.ageMinutes}m ago` : ""})" onclick="window.open('detail.html?symbol=${n.symbol}&tf=${activeTf}', '_blank')">
               <span class="news-flag ${n.sentiment}">${n.sentiment}</span>
               <strong>${n.symbol.replace("USDT", "")}</strong>
               <span class="news-headline-txt">${n.title}</span>
@@ -1892,7 +1903,7 @@
                 <span class="badge ${i.bias}">${badgeText}</span>
               </div>
             </div>
-            ${topNews ? `<div class="c-news-line" title="${topNews.title.replace(/"/g, "&quot;")}"><span class="news-flag ${topNews.sentiment}">${topNews.sentiment}</span><span class="hl">${topNews.title}</span></div>` : ""}
+            ${topNews ? `<div class="c-news-line" title="${(topNews.fullTitle || topNews.title).replace(/"/g, "&quot;")}"><span class="news-flag ${topNews.sentiment}">${topNews.sentiment}</span><span class="hl">${topNews.title}</span></div>` : ""}
             <div class="c-strip">
               <span>Rng <b>${i.rangePct.toFixed(1)}%</b></span>
               <span>OI <b class="${oiCls}">${oiText}</b></span>
