@@ -545,7 +545,7 @@
       <div class="mi-head">
         <strong id="miModalTitle">Market info</strong>
         <div class="mi-head-actions">
-          <button id="miExportBtn" class="mi-export-btn" title="Download JSON snapshot for Google AI Studio">Export AI JSON</button>
+          <button id="miExportBtn" class="mi-export-btn" title="Download enriched JSON snapshot for Google AI Studio">Export AI JSON</button>
           <button id="miCloseBtn" class="mi-close">×</button>
         </div>
       </div>
@@ -568,7 +568,6 @@
     };
     const fmtUsdShort = (n) => {
       if (!n || isNaN(n)) return "0";
-      if (n >= 1e9) return (n / 1e9).toFixed(1) + "B";
       if (n >= 1e6) return (n / 1e6).toFixed(1) + "M";
       if (n >= 1e3) return (n / 1e3).toFixed(0) + "K";
       return n.toFixed(0);
@@ -832,11 +831,12 @@
       }).join("");
     }
 
-    // Market Info Modal + AI Studio JSON Export
+    // Market Info Modal + Enriched AI Studio JSON Export
     const miBackdrop = document.getElementById("marketInfoBackdrop");
     const miContent = document.getElementById("miContent");
     const miExportBtn = document.getElementById("miExportBtn");
     let latestAiSnapshot = null;
+    let latestBtcSummary = { price: 0, chg24hPct: 0 };
 
     document.getElementById("miCloseBtn").addEventListener("click", () => miBackdrop.classList.remove("open"));
     miBackdrop.addEventListener("click", (e) => { if (e.target === miBackdrop) miBackdrop.classList.remove("open"); });
@@ -861,7 +861,7 @@
       miContent.innerHTML = `<div style="padding:20px;text-align:center;color:var(--muted);font-size:0.8rem">Loading ${base} metrics...</div>`;
       try {
         await ensureSymbolCatalog();
-        const [tkr, prem, oiNow, oiHist, k1m, k5m, k1h, k4h, k1d] = await Promise.all([
+        const [tkr, prem, oiNow, oiHist, k1m, k5m, k1h, k4h, k1d, kChart] = await Promise.all([
           fetchJson(`${FAPI}/fapi/v1/ticker/24hr?symbol=${sym}`),
           fetchJson(`${FAPI}/fapi/v1/premiumIndex?symbol=${sym}`),
           fetchJson(`${FAPI}/fapi/v1/openInterest?symbol=${sym}`),
@@ -870,11 +870,13 @@
           fetchJson(`${FAPI}/fapi/v1/klines?symbol=${sym}&interval=5m&limit=20`),
           fetchJson(`${FAPI}/fapi/v1/klines?symbol=${sym}&interval=1h&limit=20`),
           fetchJson(`${FAPI}/fapi/v1/klines?symbol=${sym}&interval=4h&limit=20`),
-          fetchJson(`${FAPI}/fapi/v1/klines?symbol=${sym}&interval=1d&limit=8`)
+          fetchJson(`${FAPI}/fapi/v1/klines?symbol=${sym}&interval=1d&limit=8`),
+          fetchJson(`${FAPI}/fapi/v1/klines?symbol=${sym}&interval=${chartTf}&limit=30`)
         ]);
-        const pK = (a) => a.map(k => ({ h: parseFloat(k[2]), l: parseFloat(k[3]), c: parseFloat(k[4]), q: parseFloat(k[7] || 0), tr: parseInt(k[8] || 0, 10), tbq: parseFloat(k[10] || 0) }));
-        const d1m = pK(k1m), d5m = pK(k5m), d1h = pK(k1h), d4h = pK(k4h), d1d = pK(k1d);
+        const pK = (a) => a.map(k => ({ t: k[0], o: parseFloat(k[1]), h: parseFloat(k[2]), l: parseFloat(k[3]), c: parseFloat(k[4]), v: parseFloat(k[5]), q: parseFloat(k[7] || 0), tr: parseInt(k[8] || 0, 10), tbq: parseFloat(k[10] || 0) }));
+        const d1m = pK(k1m), d5m = pK(k5m), d1h = pK(k1h), d4h = pK(k4h), d1d = pK(k1d), dCh = pK(kChart);
         const lastPx = parseFloat(tkr.lastPrice), chg24 = parseFloat(tkr.priceChangePercent), vol24 = parseFloat(tkr.quoteVolume);
+        const dMax = parseFloat(tkr.highPrice), dMin = parseFloat(tkr.lowPrice);
         const pctBack = (s, b) => s.length > b && s[s.length - 1 - b].c > 0 ? ((lastPx - s[s.length - 1 - b].c) / s[s.length - 1 - b].c) * 100 : null;
         const natr = (s) => { const v = calcATRSeries(s, 14).at(-1); return v && lastPx > 0 ? (v / lastPx) * 100 : null; };
         const vol1h = d1h.at(-1)?.q || 0;
@@ -893,6 +895,10 @@
         const yrs = onboard ? `${Math.max(1, Math.floor((Date.now() - onboard) / (86400 * 1000 * 365)))}y` : "Perp";
         const cCls = (v) => v > 0 ? "pos" : v < 0 ? "neg" : "";
 
+        const autoLv = computeAutoIntradayLevels(cached?.klines || dCh, chartTf);
+        const distPct = (lvl) => (lvl && lastPx > 0) ? Number((((lvl - lastPx) / lastPx) * 100).toFixed(3)) : null;
+        const sweep = cached?.sweep || detectLiquiditySweep(dCh, dMax, dMin);
+
         latestAiSnapshot = {
           symbol: sym,
           activeChartTimeframe: chartTf,
@@ -905,8 +911,20 @@
             change4hPct: pctBack(d4h, 1),
             change24hPct: chg24,
             change1wPct: pctBack(d1d, Math.min(7, d1d.length - 1)),
-            dMax: parseFloat(tkr.highPrice),
-            dMin: parseFloat(tkr.lowPrice)
+            dMax,
+            dMin
+          },
+          intradayBounds: {
+            highLabel: autoLv.lblH,
+            highPrice: autoLv.hi,
+            lowLabel: autoLv.lblL,
+            lowPrice: autoLv.lo
+          },
+          distanceToLevelsPct: {
+            toDMax: distPct(dMax),
+            toDMin: distPct(dMin),
+            toIntradayHigh: distPct(autoLv.hi),
+            toIntradayLow: distPct(autoLv.lo)
           },
           volatilityNatrPct: { m1: natr(d1m), m5: natr(d5m), h1: natr(d1h) },
           volumeAndFlow: {
@@ -923,15 +941,27 @@
             openInterestUsd: Math.round(oiUsd),
             oiChange24hPct: oiChg !== null ? Number(oiChg.toFixed(2)) : null
           },
+          detectedSweep: sweep,
+          orderBookWalls: cached?.highWalls || [],
+          btcContext: {
+            btcPrice: latestBtcSummary.price || null,
+            btcChange24hPct: latestBtcSummary.chg24hPct || null,
+            btcCorrelation: cached?.btcCorr !== null && cached?.btcCorr !== undefined ? Number(cached.btcCorr.toFixed(3)) : null
+          },
           screenerMetrics: cached ? {
             bias: cached.bias,
             rangePct: Number(cached.rangePct.toFixed(2)),
             takerRatio: cached.takerRatio,
-            btcCorrelation: cached.btcCorr,
-            volSpikeMult: Number(cached.volSpike.toFixed(2)),
-            sweep: cached.sweep,
-            orderBookWalls: cached.highWalls
-          } : null
+            volSpikeMult: Number(cached.volSpike.toFixed(2))
+          } : null,
+          recentCandles: (cached?.klines || dCh).slice(-12).map(k => ({
+            tUtc: new Date(k.t).toISOString(),
+            o: k.o, h: k.h, l: k.l, c: k.c, v: k.v
+          })),
+          tigerExecutionChecklist: [
+            "Verify resting bid/ask density and absorption at entry level on Tiger.com",
+            "Confirm cumulative delta and aggressive taker reaction before executing"
+          ]
         };
 
         miContent.innerHTML = `
@@ -1345,6 +1375,9 @@
           fetchJson(`${FAPI}/fapi/v1/premiumIndex`),
           fetchJson(`${FAPI}/fapi/v1/klines?symbol=BTCUSDT&interval=${activeTf}&limit=${limit}`)
         ]);
+        const btcTkr = tickers.find(t => t.symbol === "BTCUSDT");
+        if (btcTkr) latestBtcSummary = { price: parseFloat(btcTkr.lastPrice), chg24hPct: parseFloat(btcTkr.priceChangePercent) };
+
         const btcReturnsMap = buildReturnsMap(btcRaw);
         const fundingMap = {};
         premiums.forEach(p => { fundingMap[p.symbol] = parseFloat(p.lastFundingRate); });
