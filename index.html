@@ -203,7 +203,7 @@
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 7px 10px;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
       font-size: 0.73rem;
     }
     .ta-left-col { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
@@ -250,6 +250,68 @@
     .day-bar-fill.high { background: var(--green); }
     .day-bar-fill.low { background: #5a6475; }
     .day-val { font-size: 0.62rem; font-weight: 700; line-height: 1; }
+
+    /* Breaking Perp News Strip */
+    .news-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 10px;
+      margin-bottom: 10px;
+      font-size: 0.73rem;
+    }
+    .news-bar-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .news-title { font-weight: 800; color: var(--text); display: flex; align-items: center; gap: 6px; }
+    .news-kw-wrap { display: flex; align-items: center; gap: 5px; flex: 1; max-width: 520px; min-width: 220px; }
+    .news-kw-input {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid #262e3b;
+      border-radius: 7px;
+      padding: 4px 8px;
+      font-size: 0.72rem;
+    }
+    .news-feed-list {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+    .news-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg);
+      border: 1px solid #232b38;
+      border-radius: 8px;
+      padding: 4px 8px;
+      white-space: nowrap;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: border-color 0.14s;
+    }
+    .news-chip:hover { border-color: var(--yellow); }
+    .news-flag {
+      font-size: 0.62rem;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 4px;
+      text-transform: uppercase;
+    }
+    .news-flag.RED { background: var(--red-bg); color: var(--red); border: 1px solid rgba(239, 83, 80, 0.4); }
+    .news-flag.GREEN { background: var(--green-bg); color: var(--green); border: 1px solid rgba(38, 166, 154, 0.4); }
+    .news-flag.NEUTRAL { background: #1c222d; color: var(--muted); }
+    .news-headline-txt { color: #d6dbe2; max-width: 340px; overflow: hidden; text-overflow: ellipsis; }
 
     .modes { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 10px; padding-bottom: 2px; }
     .mode-btn {
@@ -371,6 +433,19 @@
     .bear { background: var(--red-bg); color: var(--red); }
     .neutral { background: var(--yellow-bg); color: var(--yellow); }
 
+    .c-news-line {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.69rem;
+      background: #0e1218;
+      border: 1px solid #1e2634;
+      border-radius: 6px;
+      padding: 3px 7px;
+      overflow: hidden;
+    }
+    .c-news-line span.hl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #cfd6e0; }
+
     .c-strip {
       display: flex;
       flex-wrap: wrap;
@@ -491,6 +566,21 @@
     <div id="dayActivityStrip" class="day-strip" title="Past 6 completed UTC days + today relative quote-volume activity"></div>
   </section>
 
+  <section class="news-bar" aria-label="Binance Perp News Scanner">
+    <div class="news-bar-top">
+      <div class="news-title">
+        <span>Binance Perp News</span>
+        <span id="newsStatusBadge" style="font-size:0.68rem;color:var(--muted);font-weight:600">Scans active USDT perps on Scan Now</span>
+      </div>
+      <div class="news-kw-wrap" title="Optional custom keyword:SYMBOLUSDT mappings (saved automatically)">
+        <input id="watchKeywordsInput" class="news-kw-input" type="text" placeholder="Watch aliases: MELANIA:MELANIAUSDT, NVIDIA:NVDAUSDT" />
+      </div>
+    </div>
+    <div id="breakingNewsList" class="news-feed-list">
+      <span style="color:var(--muted);font-size:0.71rem">Tap <strong>Scan Now</strong> to match latest headlines against tradable Binance USDT perpetuals.</span>
+    </div>
+  </section>
+
   <nav class="modes">
     <button class="mode-btn active" data-mode="coil">Coil</button>
     <button class="mode-btn" data-mode="surge">Surge</button>
@@ -529,6 +619,7 @@
       <button class="tab" data-filter="bear">Bear</button>
       <button class="tab" data-filter="oi">OI (+)</button>
       <button class="tab" data-filter="sweep">Sweep</button>
+      <button class="tab" data-filter="news">News Flag</button>
     </div>
     <div class="status">
       <span id="statusText">Tap "Scan Now" to start.</span>
@@ -568,6 +659,7 @@
     };
     const fmtUsdShort = (n) => {
       if (!n || isNaN(n)) return "0";
+      if (n >= 1e9) return (n / 1e9).toFixed(1) + "B";
       if (n >= 1e6) return (n / 1e6).toFixed(1) + "M";
       if (n >= 1e3) return (n / 1e3).toFixed(0) + "K";
       return n.toFixed(0);
@@ -618,12 +710,173 @@
         for (const s of (info.symbols || [])) {
           if (s.contractType === "PERPETUAL" && s.status === "TRADING" && /^[A-Z0-9]+USDT$/.test(s.symbol)) {
             list.push(s.symbol);
-            symbolInfoMap[s.symbol] = { onboardDate: s.onboardDate || null };
+            symbolInfoMap[s.symbol] = { onboardDate: s.onboardDate || null, baseAsset: s.baseAsset || s.symbol.replace("USDT", "") };
           }
         }
         if (list.length) { symbolCatalog = list; catalogLoaded = true; }
       } catch (_) {}
       return symbolCatalog;
+    }
+
+    // Watch-keywords persistence & News Scanner (strictly filtered to Binance USDT Perpetuals)
+    const watchInput = document.getElementById("watchKeywordsInput");
+    watchInput.value = localStorage.getItem("perp_watch_keywords") || "MELANIA:MELANIAUSDT, TRUMP:TRUMPUSDT";
+    watchInput.addEventListener("change", () => {
+      localStorage.setItem("perp_watch_keywords", watchInput.value.trim());
+    });
+
+    const RED_WORDS = /\b(quit|quits|resign|resigns|step down|steps down|hack|hacked|exploit|exploited|breach|lawsuit|sues|sued|sec|delist|delisting|unlock|dump|dumps|crash|crashes|investigation|probe|fraud|outflow|outflows|ban|banned|halted|suspend|suspended|slump|plunge|liquidation)\b/i;
+    const GREEN_WORDS = /\b(return|returns|rejoin|appointed|partnership|partner|etf|approve|approved|approval|mainnet|launch|launches|listing|listed|burn|inflow|inflows|upgrade|surge|surges|rally|rallies|bullish|adoption|buyback|milestone)\b/i;
+
+    const COMMON_TICKER_STOPWORDS = new Set(["ALL", "FOR", "ARE", "NOT", "NEW", "TOP", "BIG", "NOW", "ONE", "TWO", "OUT", "CAN", "HAS", "HAD", "WAS", "WHO", "WHY", "HOW", "GET", "SET", "LOW", "HIGH", "RUN", "PAY", "DAY", "END", "NET", "AI", "US", "UK", "EU", "ETF", "SEC", "CEO", "ATH"]);
+    const COIN_ALIASES = {
+      BITCOIN: "BTCUSDT",
+      ETHEREUM: "ETHUSDT",
+      SOLANA: "SOLUSDT",
+      RIPPLE: "XRPUSDT",
+      DOGECOIN: "DOGEUSDT",
+      CARDANO: "ADAUSDT",
+      AVALANCHE: "AVAXUSDT",
+      CHAINLINK: "LINKUSDT",
+      POLKADOT: "DOTUSDT",
+      TONCOIN: "TONUSDT",
+      APTOS: "APTUSDT",
+      ARBITRUM: "ARBUSDT",
+      OPTIMISM: "OPUSDT",
+      INJECTIVE: "INJUSDT",
+      CELESTIA: "TIAUSDT",
+      MELANIA: "MELANIAUSDT"
+    };
+
+    let perpNewsBySymbol = {};
+    let breakingPerpHeadlines = [];
+
+    function classifyHeadlineSentiment(title) {
+      const hasRed = RED_WORDS.test(title);
+      const hasGreen = GREEN_WORDS.test(title);
+      if (hasRed && !hasGreen) return "RED";
+      if (hasGreen && !hasRed) return "GREEN";
+      if (hasRed && hasGreen) return "RED";
+      return "NEUTRAL";
+    }
+
+    function parseCustomAliases(validSet) {
+      const map = {};
+      const parts = (watchInput.value || "").split(",");
+      for (const p of parts) {
+        const [kwRaw, symRaw] = p.split(":").map(x => (x || "").trim().toUpperCase());
+        if (!kwRaw || !symRaw) continue;
+        const sym = symRaw.endsWith("USDT") ? symRaw : symRaw + "USDT";
+        if (validSet.has(sym)) map[kwRaw] = sym;
+      }
+      return map;
+    }
+
+    function matchHeadlineToBinancePerp(title, validSet, customMap) {
+      const upper = title.toUpperCase();
+      for (const [kw, sym] of Object.entries(customMap)) {
+        const re = new RegExp(`\\b${kw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i");
+        if (re.test(upper)) return { symbol: sym, matchedKeyword: kw };
+      }
+      for (const [alias, sym] of Object.entries(COIN_ALIASES)) {
+        if (!validSet.has(sym)) continue;
+        const re = new RegExp(`\\b${alias}\\b`, "i");
+        if (re.test(upper)) return { symbol: sym, matchedKeyword: alias };
+      }
+      const tokens = upper.match(/\b[A-Z0-9]{2,10}\b/g) || [];
+      for (const tok of tokens) {
+        if (COMMON_TICKER_STOPWORDS.has(tok)) continue;
+        const candidate = tok.endsWith("USDT") ? tok : tok + "USDT";
+        if (validSet.has(candidate)) return { symbol: candidate, matchedKeyword: tok };
+      }
+      return null;
+    }
+
+    async function fetchPerpNews() {
+      const badgeEl = document.getElementById("newsStatusBadge");
+      const listEl = document.getElementById("breakingNewsList");
+      badgeEl.textContent = "Checking headlines...";
+      try {
+        await ensureSymbolCatalog();
+        const validSet = new Set(symbolCatalog);
+        const customMap = parseCustomAliases(validSet);
+        const feeds = [
+          "https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Fwww.coindesk.com%2Farc%2Foutboundfeeds%2Frss%2F",
+          "https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Fcointelegraph.com%2Frss",
+          "https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Fdecrypt.co%2Ffeed"
+        ];
+        const settled = await Promise.allSettled(feeds.map(u => fetchJson(u)));
+        const rawItems = [];
+        for (const r of settled) {
+          if (r.status === "fulfilled" && Array.isArray(r.value?.items)) {
+            const src = r.value.feed?.title || "Crypto News";
+            for (const it of r.value.items.slice(0, 15)) {
+              rawItems.push({ title: (it.title || "").trim(), pubDate: it.pubDate || "", link: it.link || "", source: src });
+            }
+          }
+        }
+
+        const nowMs = Date.now();
+        const bySym = {};
+        const matchedList = [];
+        const seenTitles = new Set();
+
+        for (const item of rawItems) {
+          if (!item.title || seenTitles.has(item.title)) continue;
+          seenTitles.add(item.title);
+          const hit = matchHeadlineToBinancePerp(item.title, validSet, customMap);
+          if (!hit) continue;
+          const pubMs = Date.parse(item.pubDate);
+          const ageMinutes = !isNaN(pubMs) ? Math.max(1, Math.round((nowMs - pubMs) / 60000)) : null;
+          if (ageMinutes !== null && ageMinutes > 720) continue; // Only last 12h
+          const sentiment = classifyHeadlineSentiment(item.title);
+          const entry = {
+            symbol: hit.symbol,
+            matchedKeyword: hit.matchedKeyword,
+            title: item.title,
+            sentiment,
+            ageMinutes,
+            source: item.source.replace(/\s*-\s*.*$/, "")
+          };
+          if (!bySym[hit.symbol]) bySym[hit.symbol] = [];
+          if (bySym[hit.symbol].length < 3) bySym[hit.symbol].push(entry);
+          matchedList.push(entry);
+        }
+
+        perpNewsBySymbol = bySym;
+        breakingPerpHeadlines = matchedList.sort((a, b) => (a.ageMinutes ?? 999) - (b.ageMinutes ?? 999)).slice(0, 10);
+
+        if (!breakingPerpHeadlines.length) {
+          badgeEl.textContent = "0 recent Binance perp headlines";
+          listEl.innerHTML = `<span style="color:var(--muted);font-size:0.71rem">No fresh headlines matched active Binance USDT perpetuals in the last 12h.</span>`;
+        } else {
+          badgeEl.textContent = `${breakingPerpHeadlines.length} Binance perp matches`;
+          listEl.innerHTML = breakingPerpHeadlines.map(n => `
+            <div class="news-chip" title="${n.title.replace(/"/g, "&quot;")} (${n.source}${n.ageMinutes ? ` · ${n.ageMinutes}m ago` : ""})" onclick="window.open('detail.html?symbol=${n.symbol}&tf=${activeTf}', '_blank')">
+              <span class="news-flag ${n.sentiment}">${n.sentiment}</span>
+              <strong>${n.symbol.replace("USDT", "")}</strong>
+              <span class="news-headline-txt">${n.title}</span>
+              <span style="color:var(--muted);font-size:0.65rem">${n.ageMinutes ? n.ageMinutes + "m" : ""}</span>
+            </div>
+          `).join("");
+        }
+      } catch (_) {
+        badgeEl.textContent = "News feed offline";
+      }
+    }
+
+    function computeConfluenceSignal(techBias, newsFlag) {
+      if (newsFlag === "RED") {
+        if (techBias === "bear") return "BEARISH_CONFLUENCE";
+        if (techBias === "bull") return "BEARISH_SHOCK_REVERSAL";
+        return "BEARISH_NEWS_CATALYST";
+      }
+      if (newsFlag === "GREEN") {
+        if (techBias === "bull") return "BULLISH_CONFLUENCE";
+        if (techBias === "bear") return "BULLISH_SQUEEZE_REVERSAL";
+        return "BULLISH_NEWS_CATALYST";
+      }
+      return "TECHNICAL_ONLY";
     }
 
     function calcATRSeries(klines, period = 14) {
@@ -831,7 +1084,7 @@
       }).join("");
     }
 
-    // Market Info Modal + Enriched AI Studio JSON Export
+    // Market Info Modal + Enriched AI Studio JSON Export (including newsContext)
     const miBackdrop = document.getElementById("marketInfoBackdrop");
     const miContent = document.getElementById("miContent");
     const miExportBtn = document.getElementById("miExportBtn");
@@ -898,6 +1151,9 @@
         const autoLv = computeAutoIntradayLevels(cached?.klines || dCh, chartTf);
         const distPct = (lvl) => (lvl && lastPx > 0) ? Number((((lvl - lastPx) / lastPx) * 100).toFixed(3)) : null;
         const sweep = cached?.sweep || detectLiquiditySweep(dCh, dMax, dMin);
+        const symNews = perpNewsBySymbol[sym] || [];
+        const topNewsFlag = symNews[0]?.sentiment || "NONE";
+        const techBias = cached?.bias || "neutral";
 
         latestAiSnapshot = {
           symbol: sym,
@@ -941,6 +1197,11 @@
             openInterestUsd: Math.round(oiUsd),
             oiChange24hPct: oiChg !== null ? Number(oiChg.toFixed(2)) : null
           },
+          newsContext: {
+            newsFlag: topNewsFlag,
+            confluenceSignal: computeConfluenceSignal(techBias, topNewsFlag),
+            headlines: symNews
+          },
           detectedSweep: sweep,
           orderBookWalls: cached?.highWalls || [],
           btcContext: {
@@ -969,6 +1230,7 @@
             <div style="display:flex;align-items:center;gap:10px"><div class="mi-avatar">${base.slice(0, 3)}</div><div><div style="font-weight:800">${base}</div><div style="font-size:0.7rem;color:var(--muted)">${sym} · PERP</div></div></div>
             <div style="text-align:right;font-size:0.72rem;color:var(--muted)">Listed on Binance<br><strong style="color:var(--text)">${yrs}</strong></div>
           </div>
+          ${symNews.length ? `<div class="mi-sec">NEWS CATALYST (${computeConfluenceSignal(techBias, topNewsFlag)})</div><div style="background:#171b22;border:1px solid #222833;border-radius:8px;padding:7px 9px;font-size:0.76rem"><span class="news-flag ${topNewsFlag}" style="margin-right:6px">${topNewsFlag}</span>${symNews[0].title}</div>` : ""}
           <div class="mi-sec">PRICE</div>
           <div class="mi-grid3">
             <div class="mi-tile"><div class="mi-lbl">LAST</div><div class="mi-val">${fmtPrice(lastPx, lastPx)}</div></div>
@@ -1373,7 +1635,8 @@
         const [tickers, premiums, btcRaw] = await Promise.all([
           fetchJson(`${FAPI}/fapi/v1/ticker/24hr`),
           fetchJson(`${FAPI}/fapi/v1/premiumIndex`),
-          fetchJson(`${FAPI}/fapi/v1/klines?symbol=BTCUSDT&interval=${activeTf}&limit=${limit}`)
+          fetchJson(`${FAPI}/fapi/v1/klines?symbol=BTCUSDT&interval=${activeTf}&limit=${limit}`),
+          fetchPerpNews()
         ]);
         const btcTkr = tickers.find(t => t.symbol === "BTCUSDT");
         if (btcTkr) latestBtcSummary = { price: parseFloat(btcTkr.lastPrice), chg24hPct: parseFloat(btcTkr.priceChangePercent) };
@@ -1420,6 +1683,7 @@
         if (activeFilter === "bear") return item.bias === "bear";
         if (activeFilter === "oi") return item.oiChange !== null && item.oiChange > 2;
         if (activeFilter === "sweep") return item.sweep !== null;
+        if (activeFilter === "news") return (perpNewsBySymbol[item.symbol] || []).length > 0;
         return true;
       });
       if (!list.length) { resultsEl.innerHTML = `<div class="empty">No pairs match this filter.</div>`; return; }
@@ -1438,6 +1702,8 @@
         const swpDisp = i.sweep ? "inline-block" : "none";
         const swpCls = i.sweep ? (i.sweep.type === "bull" ? "sweep-bull" : "sweep-bear") : "";
         const swpTxt = i.sweep ? i.sweep.label : "";
+        const symNews = perpNewsBySymbol[i.symbol] || [];
+        const topNews = symNews[0] || null;
 
         return `
           <article class="card" onclick="window.open('detail.html?symbol=${i.symbol}&tf=${activeTf}', '_blank')">
@@ -1455,6 +1721,7 @@
                 <span class="badge ${i.bias}">${badgeText}</span>
               </div>
             </div>
+            ${topNews ? `<div class="c-news-line" title="${topNews.title.replace(/"/g, "&quot;")}"><span class="news-flag ${topNews.sentiment}">${topNews.sentiment}</span><span class="hl">${topNews.title}</span></div>` : ""}
             <div class="c-strip">
               <span>Rng <b>${i.rangePct.toFixed(1)}%</b></span>
               <span>OI <b class="${oiCls}">${oiText}</b></span>
