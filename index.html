@@ -1225,7 +1225,8 @@
 
         const pK = (a) => a.map(k => ({
           t: k[0], o: parseFloat(k[1]), h: parseFloat(k[2]), l: parseFloat(k[3]), c: parseFloat(k[4]),
-          v: parseFloat(k[5]), q: parseFloat(k[7] || 0), tr: parseInt(k[8] || 0, 10), tbq: parseFloat(k[10] || 0)
+          v: parseFloat(k[5]), q: parseFloat(k[7] || 0), tr: parseInt(k[8] || 0, 10), tbq: parseFloat(k[10] || 0),
+          closeTime: k[6] || (k[0] + 60000)
         }));
         const d1m = pK(k1m), d5m = pK(k5m), d15m = pK(k15m), d1h = pK(k1h), d4h = pK(k4h), d1d = pK(k1d), dCh = pK(kChart);
         const lastPx = parseFloat(tkr.lastPrice), chg24 = parseFloat(tkr.priceChangePercent), vol24 = parseFloat(tkr.quoteVolume);
@@ -1290,13 +1291,20 @@
         const symNews = perpNewsBySymbol[sym] || [];
         const topNewsFlag = symNews[0]?.sentiment || "NONE";
         const techBias = cached?.bias || "neutral";
+        const natr1hVal = natr(d1h);
+        const nowMs = Date.now();
 
         latestAiSnapshot = {
           symbol: sym,
           activeChartTimeframe: chartTf,
           screenerMode: activeMode,
-          exportedAtUtc: new Date().toISOString(),
+          exportedAtUtc: new Date(nowMs).toISOString(),
           sessionContext: latestSessionMeta,
+          higherTf1h: {
+            close1h: d1h.at(-1)?.c ?? null,
+            change1hPct: pctBack(d1h, 1) !== null ? Number(pctBack(d1h, 1).toFixed(3)) : null,
+            natr1hPct: natr1hVal !== null ? Number(natr1hVal.toFixed(3)) : null
+          },
           price: {
             last: lastPx,
             change5mPct: pctBack(d1m, 5),
@@ -1333,7 +1341,7 @@
           volatility: {
             activeTfAtr14: rawAtrCh !== null ? Number(rawAtrCh.toFixed(getPriceDecimals(lastPx))) : null,
             activeTfNatrPct: rawAtrCh && lastPx > 0 ? Number(((rawAtrCh / lastPx) * 100).toFixed(3)) : null,
-            natrPct: { m1: natr(d1m), m5: natr(d5m), m15: natr(d15m), h1: natr(d1h) }
+            natrPct: { m1: natr(d1m), m5: natr(d5m), m15: natr(d15m), h1: natr1hVal }
           },
           marketStructure: structureAnalysis,
           detectedSweep: sweep,
@@ -1376,6 +1384,7 @@
           } : null,
           recentCandles: dCh.slice(-24).map(k => ({
             tUtc: new Date(k.t).toISOString(),
+            isClosed: nowMs >= k.closeTime,
             o: k.o, h: k.h, l: k.l, c: k.c, v: k.v, q: k.q,
             buySharePct: k.q > 0 ? Math.round((k.tbq / k.q) * 100) : 50
           })),
