@@ -269,8 +269,18 @@
       flex-wrap: wrap;
       gap: 6px;
     }
-    .news-title { font-weight: 800; color: var(--text); display: flex; align-items: center; gap: 6px; }
-    .news-kw-wrap { display: flex; align-items: center; gap: 5px; flex: 1; max-width: 460px; min-width: 210px; }
+    .news-title { font-weight: 800; color: var(--text); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .alias-count-pill {
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: #181f2a;
+      border: 1px solid #2a3344;
+      color: var(--cyan);
+      font-variant-numeric: tabular-nums;
+    }
+    .news-kw-wrap { display: flex; align-items: center; gap: 6px; flex: 1; max-width: 480px; min-width: 220px; }
     .news-kw-input {
       width: 100%;
       background: var(--bg);
@@ -513,6 +523,7 @@
     }
     .mi-sec { font-size: 0.66rem; font-weight: 700; letter-spacing: 0.6px; color: var(--muted); margin: 10px 0 5px; }
     .mi-grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .mi-grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
     .mi-tile { background: #171b22; border: 1px solid #222833; border-radius: 8px; padding: 7px 9px; }
     .mi-lbl { font-size: 0.62rem; font-weight: 700; color: var(--muted); margin-bottom: 2px; }
     .mi-val { font-size: 0.85rem; font-weight: 800; }
@@ -570,10 +581,11 @@
     <div class="news-bar-top">
       <div class="news-title">
         <span>Binance Perp News</span>
+        <span id="aliasCountBadge" class="alias-count-pill">0 watch aliases</span>
         <span id="newsStatusBadge" style="font-size:0.68rem;color:var(--muted);font-weight:600">Scans active USDT perps on Scan Now</span>
       </div>
       <div class="news-kw-wrap" title="Optional custom keyword:SYMBOLUSDT mappings (saved automatically)">
-        <input id="watchKeywordsInput" class="news-kw-input" type="text" placeholder="Watch aliases (optional): KEYWORD:COINUSDT" />
+        <input id="watchKeywordsInput" class="news-kw-input" type="text" placeholder="Add watch aliases: KEYWORD:COINUSDT, ..." />
       </div>
     </div>
     <div id="breakingNewsList" class="news-feed-list">
@@ -726,10 +738,28 @@
     }
 
     const watchInput = document.getElementById("watchKeywordsInput");
+    const aliasCountBadge = document.getElementById("aliasCountBadge");
     const savedAliases = localStorage.getItem("perp_watch_keywords");
     watchInput.value = savedAliases && !/MELANIA|TRUMP/i.test(savedAliases) ? savedAliases : "";
+
+    function updateAliasCountBadge() {
+      const pairs = (watchInput.value || "")
+        .split(",")
+        .map(p => p.trim())
+        .filter(p => {
+          const [kw, sym] = p.split(":").map(x => (x || "").trim());
+          return Boolean(kw && sym);
+        });
+      aliasCountBadge.textContent = `${pairs.length} watch aliases`;
+    }
+    updateAliasCountBadge();
+
+    watchInput.addEventListener("input", () => {
+      updateAliasCountBadge();
+    });
     watchInput.addEventListener("change", () => {
       localStorage.setItem("perp_watch_keywords", watchInput.value.trim());
+      updateAliasCountBadge();
     });
 
     const RED_WORDS = /\b(quit|quits|resign|resigns|step down|steps down|hack|hacked|exploit|exploited|breach|lawsuit|sues|sued|sec|delist|delisting|unlock|dump|dumps|crash|crashes|investigation|probe|fraud|outflow|outflows|ban|banned|halted|suspend|suspended|slump|plunge|liquidation)\b/i;
@@ -1223,7 +1253,7 @@
           fetchJson(`${FAPI}/fapi/v1/klines?symbol=${sym}&interval=1m&limit=25`),
           fetchJson(`${FAPI}/fapi/v1/klines?symbol=${sym}&interval=5m&limit=25`),
           fetchJson(`${FAPI}/fapi/v1/klines?symbol=${sym}&interval=15m&limit=25`),
-          fetchJson(`${FAPI}/fapi/v1/klines?symbol=${sym}&interval=1h&limit=25`),
+          fetchJson(`${FAPI}/fapi/v1/klines?symbol=${sym}&interval=1h&limit=40`),
           fetchJson(`${FAPI}/fapi/v1/klines?symbol=${sym}&interval=4h&limit=25`),
           fetchJson(`${FAPI}/fapi/v1/klines?symbol=${sym}&interval=1d&limit=8`),
           fetchJson(`${FAPI}/fapi/v1/klines?symbol=${sym}&interval=${chartTf}&limit=120`),
@@ -1255,6 +1285,27 @@
         const emaStack = (ema6Val && ema12Val && ema50Val)
           ? (ema6Val > ema12Val && ema12Val > ema50Val ? "BULL_STACK" : ema6Val < ema12Val && ema12Val < ema50Val ? "BEAR_STACK" : "MIXED")
           : "INSUFFICIENT_DATA";
+
+        // Global Trend (1H/4H/EMA50/Supertrend) vs Local Trend (active TF/1M-5M/structure)
+        const h1Ema20 = calcEMA(d1h, 20).at(-1) ?? null;
+        const h1St = calcSupertrend(d1h, 10, 3.0).at(-1) ?? null;
+        const chg1h = pctBack(d1h, 1);
+        const chg4h = pctBack(d4h, 1);
+        let globalScore = 0;
+        if (chg4h !== null) globalScore += chg4h > 0.2 ? 1 : chg4h < -0.2 ? -1 : 0;
+        if (chg1h !== null) globalScore += chg1h > 0.15 ? 1 : chg1h < -0.15 ? -1 : 0;
+        if (h1St) globalScore += h1St.trend;
+        if (h1Ema20) globalScore += lastPx >= h1Ema20 ? 1 : -1;
+        const globalTrendDir = globalScore >= 2 ? "BULL" : globalScore <= -2 ? "BEAR" : "RANGE";
+
+        const structureAnalysis = analyzeStructureForAi(dCh.slice(-90), latestBtcSummary.klines);
+        const chg5m = pctBack(d1m, 5);
+        let localScore = 0;
+        if (ema6Val && ema12Val) localScore += ema6Val > ema12Val ? 1 : ema6Val < ema12Val ? -1 : 0;
+        if (structureAnalysis?.trendDirection === "BULL") localScore += 1;
+        else if (structureAnalysis?.trendDirection === "BEAR") localScore -= 1;
+        if (chg5m !== null) localScore += chg5m > 0.1 ? 1 : chg5m < -0.1 ? -1 : 0;
+        const localTrendDir = localScore >= 2 ? "BULL" : localScore <= -2 ? "BEAR" : "RANGE";
 
         const vol1h = d1h.at(-1)?.q || 0;
         const avg1h = d1h.slice(-13, -1).reduce((a, b) => a + b.q, 0) / Math.max(1, d1h.slice(-13, -1).length);
@@ -1294,11 +1345,11 @@
         const onboard = symbolInfoMap[sym]?.onboardDate;
         const yrs = onboard ? `${Math.max(1, Math.floor((Date.now() - onboard) / (86400 * 1000 * 365)))}y` : "Perp";
         const cCls = (v) => v > 0 ? "pos" : v < 0 ? "neg" : "";
+        const dirCls = (d) => d === "BULL" ? "pos" : d === "BEAR" ? "neg" : "warn";
 
         const autoLv = computeAutoIntradayLevels(dCh, chartTf);
         const distPct = (lvl) => (lvl && lastPx > 0) ? Number((((lvl - lastPx) / lastPx) * 100).toFixed(3)) : null;
         const sweep = cached?.sweep || detectLiquiditySweep(dCh, dMax, dMin);
-        const structureAnalysis = analyzeStructureForAi(dCh.slice(-90), latestBtcSummary.klines);
         const symNews = perpNewsBySymbol[sym] || [];
         const topNewsFlag = symNews[0]?.sentiment || "NONE";
         const techBias = cached?.bias || "neutral";
@@ -1311,16 +1362,34 @@
           screenerMode: activeMode,
           exportedAtUtc: new Date(nowMs).toISOString(),
           sessionContext: latestSessionMeta,
+          trendSummary: {
+            globalTrend: {
+              direction: globalTrendDir,
+              score: globalScore,
+              h1Supertrend: h1St ? (h1St.trend === 1 ? "BULL" : "BEAR") : null,
+              h1Ema20: h1Ema20 !== null ? Number(h1Ema20.toFixed(getPriceDecimals(lastPx))) : null,
+              chg1hPct: chg1h !== null ? Number(chg1h.toFixed(3)) : null,
+              chg4hPct: chg4h !== null ? Number(chg4h.toFixed(3)) : null
+            },
+            localTrend: {
+              timeframe: chartTf,
+              direction: localTrendDir,
+              score: localScore,
+              structureTrend: structureAnalysis?.trendDirection || null,
+              emaStack,
+              chg5mPct: chg5m !== null ? Number(chg5m.toFixed(3)) : null
+            }
+          },
           higherTf1h: {
             close1h: d1h.at(-1)?.c ?? null,
-            change1hPct: pctBack(d1h, 1) !== null ? Number(pctBack(d1h, 1).toFixed(3)) : null,
+            change1hPct: chg1h !== null ? Number(chg1h.toFixed(3)) : null,
             natr1hPct: natr1hVal !== null ? Number(natr1hVal.toFixed(3)) : null
           },
           price: {
             last: lastPx,
-            change5mPct: pctBack(d1m, 5),
-            change1hPct: pctBack(d1h, 1),
-            change4hPct: pctBack(d4h, 1),
+            change5mPct: chg5m,
+            change1hPct: chg1h,
+            change4hPct: chg4h,
             change24hPct: chg24,
             change1wPct: pctBack(d1d, Math.min(7, d1d.length - 1)),
             dMax,
@@ -1410,13 +1479,18 @@
             <div style="display:flex;align-items:center;gap:10px"><div class="mi-avatar">${base.slice(0, 3)}</div><div><div style="font-weight:800">${base}</div><div style="font-size:0.7rem;color:var(--muted)">${sym} · PERP</div></div></div>
             <div style="text-align:right;font-size:0.72rem;color:var(--muted)">Listed on Binance<br><strong style="color:var(--text)">${yrs}</strong></div>
           </div>
+          <div class="mi-sec">GLOBAL &amp; LOCAL TREND</div>
+          <div class="mi-grid2">
+            <div class="mi-tile"><div class="mi-lbl">GLOBAL TREND (1H/4H)</div><div class="mi-val ${dirCls(globalTrendDir)}">${globalTrendDir} (${globalScore >= 0 ? "+" : ""}${globalScore})</div></div>
+            <div class="mi-tile"><div class="mi-lbl">LOCAL TREND (${chartTf.toUpperCase()})</div><div class="mi-val ${dirCls(localTrendDir)}">${localTrendDir} (${localScore >= 0 ? "+" : ""}${localScore})</div></div>
+          </div>
           ${symNews.length ? `<div class="mi-sec">NEWS CATALYST (${computeConfluenceSignal(techBias, topNewsFlag)})</div><div style="background:#171b22;border:1px solid #222833;border-radius:8px;padding:7px 9px;font-size:0.76rem"><span class="news-flag ${topNewsFlag}" style="margin-right:6px">${topNewsFlag}</span>${symNews[0].title}</div>` : ""}
           <div class="mi-sec">PRICE</div>
           <div class="mi-grid3">
             <div class="mi-tile"><div class="mi-lbl">LAST</div><div class="mi-val">${fmtPrice(lastPx, lastPx)}</div></div>
-            <div class="mi-tile"><div class="mi-lbl">5M</div><div class="mi-val ${cCls(pctBack(d1m, 5))}">${fmtSignedPct(pctBack(d1m, 5))}</div></div>
-            <div class="mi-tile"><div class="mi-lbl">1H</div><div class="mi-val ${cCls(pctBack(d1h, 1))}">${fmtSignedPct(pctBack(d1h, 1))}</div></div>
-            <div class="mi-tile"><div class="mi-lbl">4H</div><div class="mi-val ${cCls(pctBack(d4h, 1))}">${fmtSignedPct(pctBack(d4h, 1))}</div></div>
+            <div class="mi-tile"><div class="mi-lbl">5M</div><div class="mi-val ${cCls(chg5m)}">${fmtSignedPct(chg5m)}</div></div>
+            <div class="mi-tile"><div class="mi-lbl">1H</div><div class="mi-val ${cCls(chg1h)}">${fmtSignedPct(chg1h)}</div></div>
+            <div class="mi-tile"><div class="mi-lbl">4H</div><div class="mi-val ${cCls(chg4h)}">${fmtSignedPct(chg4h)}</div></div>
             <div class="mi-tile"><div class="mi-lbl">24H</div><div class="mi-val ${cCls(chg24)}">${fmtSignedPct(chg24)}</div></div>
             <div class="mi-tile"><div class="mi-lbl">1W</div><div class="mi-val ${cCls(pctBack(d1d, Math.min(7, d1d.length - 1)))}">${fmtSignedPct(pctBack(d1d, Math.min(7, d1d.length - 1)))}</div></div>
           </div>
