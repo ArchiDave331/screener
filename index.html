@@ -214,7 +214,6 @@
     .ta-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; color: var(--muted); }
     .ta-tip { color: var(--cyan); font-weight: 600; }
 
-    /* World Session City Clocks */
     .city-clocks {
       display: flex;
       align-items: center;
@@ -339,20 +338,10 @@
       scrollbar-width: thin;
       scrollbar-color: #2b3444 #0b0e11;
     }
-    .news-feed-list::-webkit-scrollbar {
-      height: 7px;
-    }
-    .news-feed-list::-webkit-scrollbar-track {
-      background: #0b0e11;
-      border-radius: 999px;
-    }
-    .news-feed-list::-webkit-scrollbar-thumb {
-      background: #2b3444;
-      border-radius: 999px;
-    }
-    .news-feed-list::-webkit-scrollbar-thumb:hover {
-      background: #3b475c;
-    }
+    .news-feed-list::-webkit-scrollbar { height: 7px; }
+    .news-feed-list::-webkit-scrollbar-track { background: #0b0e11; border-radius: 999px; }
+    .news-feed-list::-webkit-scrollbar-thumb { background: #2b3444; border-radius: 999px; }
+    .news-feed-list::-webkit-scrollbar-thumb:hover { background: #3b475c; }
     .news-chip {
       display: inline-flex;
       align-items: center;
@@ -380,7 +369,15 @@
     .news-flag.NEUTRAL { background: #1c222d; color: var(--muted); }
     .news-headline-txt { color: #d6dbe2; white-space: nowrap; }
 
-    .modes { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 10px; padding-bottom: 2px; }
+    .modes-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .modes { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
     .mode-btn {
       background: var(--card);
       color: var(--muted);
@@ -394,6 +391,33 @@
     }
     .mode-btn.active { background: var(--yellow); color: #0b0e11; border-color: var(--yellow); }
 
+    .hl-win-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 3px 7px;
+      font-size: 0.7rem;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .hl-win-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 3px 6px;
+      border-radius: 6px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .hl-win-btn.active {
+      background: var(--cyan-bg);
+      color: var(--cyan);
+    }
+
     .controls {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -404,7 +428,7 @@
       padding: 8px;
       margin-bottom: 10px;
     }
-    @media (min-width: 640px) { .controls { grid-template-columns: repeat(4, 1fr); } }
+    @media (min-width: 640px) { .controls { grid-template-columns: repeat(5, 1fr); } }
     .ctrl label { display: block; font-size: 0.67rem; color: var(--muted); margin-bottom: 3px; }
     .ctrl input, .ctrl select {
       width: 100%;
@@ -459,7 +483,7 @@
 
     .c-row1 { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
     .c-left { display: flex; align-items: center; gap: 5px; min-width: 0; }
-    .c-right { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .c-right { display: flex; align-items: center; gap: 4px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
     .sym { font-size: 0.96rem; font-weight: 800; letter-spacing: 0.2px; }
     .open-ico { font-size: 0.72rem; color: var(--muted); }
     .live-px { font-size: 0.86rem; font-weight: 700; transition: color 0.2s; }
@@ -487,6 +511,17 @@
     }
     .sweep-bull { background: var(--cyan-bg); color: var(--cyan); border: 1px solid rgba(56, 189, 248, 0.4); }
     .sweep-bear { background: var(--yellow-bg); color: var(--yellow); border: 1px solid rgba(240, 185, 11, 0.4); }
+
+    .near-hl-pill {
+      font-size: 0.63rem;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 6px;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .near-hi { background: var(--green-bg); color: var(--green); border: 1px solid rgba(38, 166, 154, 0.4); }
+    .near-lo { background: var(--red-bg); color: var(--red); border: 1px solid rgba(239, 83, 80, 0.4); }
 
     .badge {
       font-size: 0.64rem;
@@ -647,13 +682,22 @@
     </div>
   </section>
 
-  <nav class="modes">
-    <button class="mode-btn active" data-mode="coil">Coil</button>
-    <button class="mode-btn" data-mode="surge">Surge</button>
-    <button class="mode-btn" data-mode="volume">Vol Spike</button>
-    <button class="mode-btn" data-mode="trend">Trend</button>
-    <button class="mode-btn" data-mode="squeeze">Squeeze</button>
-  </nav>
+  <div class="modes-row">
+    <nav class="modes">
+      <button class="mode-btn active" data-mode="coil">Coil</button>
+      <button class="mode-btn" data-mode="surge">Surge</button>
+      <button class="mode-btn" data-mode="volume">Vol Spike</button>
+      <button class="mode-btn" data-mode="trend">Trend</button>
+      <button class="mode-btn" data-mode="squeeze">Squeeze</button>
+      <button class="mode-btn" data-mode="nearhl">Near H/L</button>
+    </nav>
+    <div class="hl-win-box" title="Rolling High/Low proximity window">
+      <span>H/L Window:</span>
+      <button class="hl-win-btn active" data-hlwin="15m">15m</button>
+      <button class="hl-win-btn" data-hlwin="30m">30m</button>
+      <button class="hl-win-btn" data-hlwin="1h">1h</button>
+    </div>
+  </div>
 
   <section class="controls">
     <div class="ctrl">
@@ -663,6 +707,10 @@
     <div class="ctrl">
       <label for="maxRange">Coil Max Range (%)</label>
       <input id="maxRange" type="number" value="6" min="1" max="30" step="0.5" />
+    </div>
+    <div class="ctrl">
+      <label for="nearHlMaxPct">Near H/L Max Dist (%)</label>
+      <input id="nearHlMaxPct" type="number" value="0.35" min="0.05" max="3" step="0.05" />
     </div>
     <div class="ctrl">
       <label for="topN">Inspect Top N</label>
@@ -685,6 +733,9 @@
       <button class="tab" data-filter="bear">Bear</button>
       <button class="tab" data-filter="oi">OI (+)</button>
       <button class="tab" data-filter="sweep">Sweep</button>
+      <button class="tab" data-filter="nearhl">Near H/L</button>
+      <button class="tab" data-filter="nearhi">Near High</button>
+      <button class="tab" data-filter="nearlo">Near Low</button>
       <button class="tab" data-filter="news">News Flag</button>
     </div>
     <div class="status">
@@ -715,6 +766,7 @@
     const WS_MARKET_STREAM = "wss://fstream.binance.com/market/stream?streams=";
     const WALL_MULTIPLIER = 4.0;
     const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    const TF_MINUTES = { "1m": 1, "5m": 5, "15m": 15, "30m": 30, "1h": 60, "4h": 240 };
 
     const fmtUsd = (n) => {
       if (!n || isNaN(n)) return "$0";
@@ -1037,6 +1089,33 @@
       };
     }
 
+    function computeRollingWindowHL(klines, chartTf, hlWin, curPrice) {
+      if (!klines || !klines.length || !curPrice) return null;
+      const winMins = TF_MINUTES[hlWin] || 15;
+      const barMins = TF_MINUTES[chartTf] || 5;
+      const bars = Math.max(1, Math.min(klines.length, Math.ceil(winMins / barMins)));
+      const slice = klines.slice(-bars);
+      let hi = -Infinity, lo = Infinity;
+      for (const k of slice) {
+        if (k.h > hi) hi = k.h;
+        if (k.l < lo) lo = k.l;
+      }
+      const distToHiPct = hi > 0 ? Math.max(0, ((hi - curPrice) / hi) * 100) : 999;
+      const distToLoPct = curPrice > 0 ? Math.max(0, ((curPrice - lo) / curPrice) * 100) : 999;
+      const side = distToHiPct <= distToLoPct ? "high" : "low";
+      const minDistPct = Math.min(distToHiPct, distToLoPct);
+      return {
+        win: hlWin,
+        hi,
+        lo,
+        distToHiPct,
+        distToLoPct,
+        side,
+        minDistPct,
+        label: side === "high" ? `NR ${hlWin}H -${distToHiPct.toFixed(2)}%` : `NR ${hlWin}L +${distToLoPct.toFixed(2)}%`
+      };
+    }
+
     function computeAutoIntradayLevels(klines, tf) {
       if (!klines || !klines.length) return { hi: 0, lo: 0, lblH: "15mH", lblL: "15mL" };
       const map = {
@@ -1238,7 +1317,11 @@
 
     document.getElementById("miCloseBtn").addEventListener("click", () => miBackdrop.classList.remove("open"));
     miBackdrop.addEventListener("click", (e) => { if (e.target === miBackdrop) miBackdrop.classList.remove("open"); });
-    window.addEventListener("keydown", (e) => { if (e.key === "Escape" && miBackdrop.classList.contains("open")) miBackdrop.classList.remove("open"); });
+    window.addEventListener("keydown", (e) => {
+      if ((e.key === "Escape" || e.key === "m" || e.key === "M") && document.activeElement !== searchInput && miBackdrop.classList.contains("open")) {
+        miBackdrop.classList.remove("open");
+      }
+    });
 
     miExportBtn.addEventListener("click", () => {
       if (!latestAiSnapshot) return;
@@ -1473,7 +1556,8 @@
             bias: cached.bias,
             rangePct: Number(cached.rangePct.toFixed(2)),
             takerRatio: cached.takerRatio,
-            volSpikeMult: Number(cached.volSpike.toFixed(2))
+            volSpikeMult: Number(cached.volSpike.toFixed(2)),
+            nearWindowHL: cached.nearHL || null
           } : null,
           recentCandles: dCh.slice(-24).map(k => ({
             tUtc: new Date(k.t).toISOString(),
@@ -1572,7 +1656,6 @@
     });
     document.addEventListener("click", (e) => { if (!searchBox.contains(e.target)) searchDropdown.classList.remove("open"); });
 
-    // World Session Clocks (TYO, SIN, LON, NYC) with automatic DST & open/close color state
     const WORLD_SESSIONS = [
       { code: "TYO", name: "Tokyo", tz: "Asia/Tokyo", openMin: 9 * 60, closeMin: 15 * 60 + 30 },
       { code: "SIN", name: "Singapore", tz: "Asia/Singapore", openMin: 9 * 60, closeMin: 17 * 60 },
@@ -1645,7 +1728,7 @@
     updateTimeAdvisor();
     setInterval(updateTimeAdvisor, 1000);
 
-    let allItems = [], activeMode = "coil", activeTf = "5m", activeFilter = "all", isScanning = false;
+    let allItems = [], activeMode = "coil", activeTf = "5m", activeFilter = "all", activeHlWin = "15m", isScanning = false;
     let ws = null, wsReconnectTimer = null, currentWsSymbols = [], autoTimer = null, countdownTimer = null, nextRefreshSec = 0, lastScanTimeStr = "";
 
     const scanBtn = document.getElementById("scanBtn");
@@ -1689,6 +1772,19 @@
         runScan(false);
       });
     });
+    document.querySelectorAll(".hl-win-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        if (activeHlWin === btn.dataset.hlwin) return;
+        document.querySelectorAll(".hl-win-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeHlWin = btn.dataset.hlwin;
+        allItems.forEach(it => { it.nearHL = computeRollingWindowHL(it.klines, activeTf, activeHlWin, it.price); });
+        if (activeMode === "nearhl") {
+          allItems.sort((a, b) => (a.nearHL?.minDistPct ?? 999) - (b.nearHL?.minDistPct ?? 999));
+        }
+        render();
+      });
+    });
     document.querySelectorAll("#screenerTfGroup .tf-btn").forEach(btn => {
       btn.addEventListener("click", () => {
         if (activeTf === btn.dataset.tf) return;
@@ -1706,6 +1802,7 @@
         render();
       });
     });
+    document.getElementById("nearHlMaxPct").addEventListener("change", () => render());
     autoSelect.addEventListener("change", () => setupAutoRefresh());
     window.addEventListener("resize", () => allItems.forEach(drawCardChart));
 
@@ -1838,16 +1935,27 @@
           }
           if (d.e === "kline" && d.k) {
             const k = d.k, candle = { t: k.t, o: parseFloat(k.o), h: parseFloat(k.h), l: parseFloat(k.l), c: parseFloat(k.c), v: parseFloat(k.v) };
-            const limit = activeTf === "1m" ? 60 : 48;
+            const limit = activeTf === "1m" ? 65 : 52;
             const last = item.klines[item.klines.length - 1];
             if (last && last.t === candle.t) item.klines[item.klines.length - 1] = candle;
             else { item.klines.push(candle); if (item.klines.length > limit) item.klines.shift(); }
             item.price = candle.c;
             item.sweep = detectLiquiditySweep(item.klines, item.dMax, item.dMin);
+            item.nearHL = computeRollingWindowHL(item.klines, activeTf, activeHlWin, item.price);
             const swpEl = document.getElementById(`swp-${item.symbol}`);
             if (swpEl) {
               swpEl.style.display = item.sweep ? "inline-block" : "none";
               if (item.sweep) { swpEl.textContent = item.sweep.label; swpEl.className = `sweep-pill ${item.sweep.type === "bull" ? "sweep-bull" : "sweep-bear"}`; }
+            }
+            const nhlEl = document.getElementById(`nhl-${item.symbol}`);
+            if (nhlEl && item.nearHL) {
+              const maxDist = parseFloat(document.getElementById("nearHlMaxPct").value) || 0.35;
+              const showNhl = item.nearHL.minDistPct <= maxDist;
+              nhlEl.style.display = showNhl ? "inline-block" : "none";
+              if (showNhl) {
+                nhlEl.textContent = item.nearHL.label;
+                nhlEl.className = `near-hl-pill ${item.nearHL.side === "high" ? "near-hi" : "near-lo"}`;
+              }
             }
             drawCardChart(item);
           }
@@ -1872,7 +1980,7 @@
     }
 
     async function inspectPair(ticker, fundingMap, btcReturnsMap) {
-      const sym = ticker.symbol, price = parseFloat(ticker.lastPrice), limit = activeTf === "1m" ? 60 : 48;
+      const sym = ticker.symbol, price = parseFloat(ticker.lastPrice), limit = activeTf === "1m" ? 65 : 52;
       const [oiRes, takerRes, depthRes, klineRes] = await Promise.allSettled([
         fetchJson(`${FAPI}/futures/data/openInterestHist?symbol=${sym}&period=1h&limit=24`),
         fetchJson(`${FAPI}/futures/data/takerlongshortRatio?symbol=${sym}&period=15m&limit=4`),
@@ -1900,6 +2008,8 @@
       const btcCorr = calcBtcCorr(sym, klines, btcReturnsMap);
       const dMax = parseFloat(ticker.highPrice), dMin = parseFloat(ticker.lowPrice);
       const sweep = detectLiquiditySweep(klines, dMax, dMin);
+      const nearHL = computeRollingWindowHL(klines, activeTf, activeHlWin, price);
+
       let volSpike = 1;
       if (klines.length >= 10) {
         const rec = klines.slice(-3).reduce((s, k) => s + k.v, 0) / 3;
@@ -1925,8 +2035,12 @@
       else if (activeMode === "volume") score = volSpike * 25 + Math.log10(volUsd);
       else if (activeMode === "trend") score = Math.abs(chgPct) * 5 + (takerRatio ? Math.abs(takerRatio - 1) * 20 : 0);
       else if (activeMode === "squeeze") score = (funding !== null ? Math.abs(funding) * 800 : 0) + (oiChange && oiChange > 0 ? oiChange * 2 : 0);
+      else if (activeMode === "nearhl") {
+        const dist = nearHL ? nearHL.minDistPct : 999;
+        score = Math.max(0, (2.0 - dist) * 50) + (volSpike * 10) + (oiChange && oiChange > 0 ? Math.min(oiChange, 15) : 0);
+      }
 
-      return { symbol: sym, price, chgPct, rangePct, volUsd, funding, oiChange, takerRatio, btcCorr, sweep, bigBid, bigAsk, highWalls, bias, score, dMax, dMin, klines, volSpike };
+      return { symbol: sym, price, chgPct, rangePct, volUsd, funding, oiChange, takerRatio, btcCorr, sweep, nearHL, bigBid, bigAsk, highWalls, bias, score, dMax, dMin, klines, volSpike };
     }
 
     async function inspectInChunks(candidates, fundingMap, btcReturnsMap, chunkSize = 6) {
@@ -1942,12 +2056,17 @@
     async function runScan(silent = false) {
       if (isScanning) return;
       isScanning = true; scanBtn.disabled = true; scanBtn.textContent = "Scanning...";
-      if (!silent) { statusText.textContent = `Scanning (${activeMode.toUpperCase()})...`; resultsEl.innerHTML = `<div class="empty">Loading ${activeMode.toUpperCase()} setups...</div>`; }
+      if (!silent) {
+        activeFilter = "all";
+        document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.filter === "all"));
+        statusText.textContent = `Scanning (${activeMode.toUpperCase()})...`;
+        resultsEl.innerHTML = `<div class="empty">Loading ${activeMode.toUpperCase()} setups...</div>`;
+      }
       try {
         const minVol = (parseFloat(document.getElementById("minVol").value) || 25) * 1e6;
         const maxRange = parseFloat(document.getElementById("maxRange").value) || 6;
         const topN = Math.min(30, Math.max(5, parseInt(document.getElementById("topN").value, 10) || 18));
-        const limit = activeTf === "1m" ? 60 : 48;
+        const limit = activeTf === "1m" ? 65 : 52;
 
         const [tickers, premiums, btcRaw] = await Promise.all([
           fetchJson(`${FAPI}/fapi/v1/ticker/24hr`),
@@ -1977,6 +2096,7 @@
         else if (activeMode === "volume") pool.sort((a, b) => (b._vol * b._nearEdge) - (a._vol * a._nearEdge));
         else if (activeMode === "trend") pool.sort((a, b) => b._chg - a._chg);
         else if (activeMode === "squeeze") pool.sort((a, b) => b._fund - a._fund);
+        else if (activeMode === "nearhl") pool.sort((a, b) => (b._nearEdge * Math.log10(b._vol)) - (a._nearEdge * Math.log10(a._vol)));
 
         const candidates = pool.slice(0, topN);
         if (!candidates.length) { allItems = []; closeWs(); setLiveBadge(false, "IDLE"); statusText.textContent = "0 pairs matched."; render(); return; }
@@ -1996,11 +2116,15 @@
     }
 
     function render() {
+      const maxDist = parseFloat(document.getElementById("nearHlMaxPct").value) || 0.35;
       const list = allItems.filter(item => {
         if (activeFilter === "bull") return item.bias === "bull";
         if (activeFilter === "bear") return item.bias === "bear";
         if (activeFilter === "oi") return item.oiChange !== null && item.oiChange > 2;
         if (activeFilter === "sweep") return item.sweep !== null;
+        if (activeFilter === "nearhl") return item.nearHL && item.nearHL.minDistPct <= maxDist;
+        if (activeFilter === "nearhi") return item.nearHL && item.nearHL.side === "high" && item.nearHL.distToHiPct <= maxDist;
+        if (activeFilter === "nearlo") return item.nearHL && item.nearHL.side === "low" && item.nearHL.distToLoPct <= maxDist;
         if (activeFilter === "news") return (perpNewsBySymbol[item.symbol] || []).length > 0;
         return true;
       });
@@ -2020,6 +2144,12 @@
         const swpDisp = i.sweep ? "inline-block" : "none";
         const swpCls = i.sweep ? (i.sweep.type === "bull" ? "sweep-bull" : "sweep-bear") : "";
         const swpTxt = i.sweep ? i.sweep.label : "";
+
+        const showNhl = i.nearHL && i.nearHL.minDistPct <= maxDist;
+        const nhlDisp = showNhl ? "inline-block" : "none";
+        const nhlCls = i.nearHL?.side === "high" ? "near-hi" : "near-lo";
+        const nhlTxt = i.nearHL ? i.nearHL.label : "";
+
         const symNews = perpNewsBySymbol[i.symbol] || [];
         const topNews = symNews[0] || null;
 
@@ -2034,6 +2164,7 @@
                 <span id="chg-${i.symbol}" class="chg ${i.chgPct >= 0 ? "pos" : "neg"}">${i.chgPct >= 0 ? "+" : ""}${i.chgPct.toFixed(2)}%</span>
               </div>
               <div class="c-right">
+                <span id="nhl-${i.symbol}" class="near-hl-pill ${nhlCls}" style="display:${nhlDisp}">${nhlTxt}</span>
                 <span id="swp-${i.symbol}" class="sweep-pill ${swpCls}" style="display:${swpDisp}">${swpTxt}</span>
                 <span class="corr-pill ${corrCls}">BTC ${corrText}</span>
                 <span class="badge ${i.bias}">${badgeText}</span>
