@@ -168,8 +168,11 @@
       grid-template-columns: 1fr;
       gap: 10px;
     }
+    .workspace.book-open {
+      grid-template-columns: 1fr;
+    }
     @media (min-width: 960px) {
-      .workspace { grid-template-columns: 1fr 295px; }
+      .workspace.book-open { grid-template-columns: 1fr 295px; }
     }
 
     .chart-panel {
@@ -204,16 +207,19 @@
     }
     #detailCanvas {
       width: 100%;
-      height: 510px;
+      height: 520px;
       display: block;
       cursor: crosshair;
     }
 
     .side-panel {
-      display: flex;
+      display: none;
       flex-direction: column;
       gap: 8px;
       min-width: 0;
+    }
+    .side-panel.open {
+      display: flex;
     }
 
     .ob-card {
@@ -355,6 +361,7 @@
         <button class="tf-btn" data-tf="4h">4h</button>
       </div>
       <button id="toggleWallsBtn" class="toggle-btn active">Walls: ON</button>
+      <button id="toggleBookBtn" class="toggle-btn">Book: OFF</button>
       <button id="toggleSmcBtn" class="toggle-btn active">SMC: ON</button>
       <button id="exportJsonBtn" class="export-btn" title="Download full JSON snapshot for Google AI Studio">Export AI JSON</button>
     </div>
@@ -368,9 +375,10 @@
     <span>Taker B/S <b id="mTaker">--</b></span>
     <span>24h Vol <b id="mVol">--</b></span>
     <span>1H Trend <b id="mHtf">--</b></span>
+    <span>Active Walls <b id="mWallsSummary">--</b></span>
   </section>
 
-  <div class="workspace">
+  <div id="workspace" class="workspace">
     <section class="chart-panel">
       <div class="chart-legend">
         <div class="legend-items">
@@ -388,7 +396,7 @@
       </div>
     </section>
 
-    <aside class="side-panel">
+    <aside id="sidePanel" class="side-panel">
       <div class="ob-card">
         <div class="ob-head">
           <span>Live Order Book (Top 20)</span>
@@ -436,6 +444,7 @@
     const SYMBOL = (params.get("symbol") || "BTCUSDT").toUpperCase();
     let activeTf = TF_MINUTES[params.get("tf")] ? params.get("tf") : "5m";
     let showWalls = true;
+    let showBook = false;
     let showSmc = true;
 
     document.title = `${SYMBOL.replace("USDT", "")}/USDT · Perp Detail`;
@@ -725,6 +734,15 @@
     function renderOrderBookDom() {
       const { bids, asks, walls, bidTot, askTot, bidImbalancePct, threshold } = state.book;
       const refPx = state.price || (bids[0]?.price || asks[0]?.price || 1);
+
+      const wallTxt = walls.length
+        ? walls.map(w => `${w.side === "bid" ? "Bid" : "Ask"} ${fmtUsdShort(w.usd)} @ ${fmtPrice(w.price, refPx)}`).join(" · ")
+        : "None in top 20";
+      document.getElementById("mWallsSummary").textContent = wallTxt;
+      document.getElementById("stWalls").textContent = wallTxt;
+
+      if (!showBook) return;
+
       const askDisp = [...asks].slice(0, 8).reverse();
       const bidDisp = [...bids].slice(0, 8);
       const maxUsd = Math.max(...askDisp.map(x => x.usd), ...bidDisp.map(x => x.usd), 1);
@@ -759,11 +777,6 @@
         const isWall = r.usd >= threshold;
         return `<div class="ob-row bid ${isWall ? "wall-hit" : ""}"><div class="ob-bg" style="width:${pct}%"></div><span class="ob-px pos">${fmtPrice(r.price, refPx)}</span><span class="ob-usd">${fmtUsdShort(r.usd)}${isWall ? " 🔥" : ""}</span></div>`;
       }).join("");
-
-      const wallTxt = walls.length
-        ? walls.map(w => `${w.side === "bid" ? "B" : "A"} ${fmtUsdShort(w.usd)} @ ${fmtPrice(w.price, refPx)}`).join(" · ")
-        : "None in top 20";
-      document.getElementById("stWalls").textContent = wallTxt;
     }
 
     function updateMetricsAndBadges() {
@@ -1011,9 +1024,9 @@
         for (const wall of state.book.walls) {
           if (!inView(wall.price)) continue;
           const y = Math.round(yOf(wall.price)), isBid = wall.side === "bid";
-          const beamW = Math.min(plotW * 0.28, 120), beamX = plotW - beamW;
+          const beamW = Math.min(plotW * 0.30, 130), beamX = plotW - beamW;
           const barCol = isBid ? "#0ecb81" : "#f6465d";
-          ctx.fillStyle = isBid ? "rgba(14,203,129,0.13)" : "rgba(246,70,93,0.13)";
+          ctx.fillStyle = isBid ? "rgba(14,203,129,0.14)" : "rgba(246,70,93,0.14)";
           ctx.fillRect(0, y - 2, plotW, 4);
           ctx.fillStyle = barCol;
           ctx.fillRect(beamX, y - 2, beamW, 4);
@@ -1025,7 +1038,7 @@
           ctx.font = "700 9.5px -apple-system, BlinkMacSystemFont, sans-serif";
           ctx.textAlign = "right";
           ctx.textBaseline = "middle";
-          ctx.fillText(`${isBid ? "BID" : "ASK"} ${fmtUsdShort(wall.usd)}`, plotW - 6, lblY);
+          ctx.fillText(`${isBid ? "BID WALL" : "ASK WALL"} ${fmtUsdShort(wall.usd)}`, plotW - 6, lblY);
         }
       }
 
@@ -1268,6 +1281,16 @@
       e.target.classList.toggle("active", showWalls);
       e.target.textContent = `Walls: ${showWalls ? "ON" : "OFF"}`;
       drawDetailChart();
+    });
+
+    document.getElementById("toggleBookBtn").addEventListener("click", (e) => {
+      showBook = !showBook;
+      e.target.classList.toggle("active", showBook);
+      e.target.textContent = `Book: ${showBook ? "ON" : "OFF"}`;
+      document.getElementById("workspace").classList.toggle("book-open", showBook);
+      document.getElementById("sidePanel").classList.toggle("open", showBook);
+      renderOrderBookDom();
+      requestAnimationFrame(drawDetailChart);
     });
 
     document.getElementById("toggleSmcBtn").addEventListener("click", (e) => {
