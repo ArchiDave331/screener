@@ -428,7 +428,7 @@
       padding: 8px;
       margin-bottom: 10px;
     }
-    @media (min-width: 640px) { .controls { grid-template-columns: repeat(5, 1fr); } }
+    @media (min-width: 720px) { .controls { grid-template-columns: repeat(6, 1fr); } }
     .ctrl label { display: block; font-size: 0.67rem; color: var(--muted); margin-bottom: 3px; }
     .ctrl input, .ctrl select {
       width: 100%;
@@ -557,11 +557,13 @@
       background: var(--bg);
       border-radius: 7px;
       padding: 5px 8px;
+      font-variant-numeric: tabular-nums;
     }
     .c-strip b { color: var(--text); font-weight: 700; }
     .pos { color: var(--green) !important; }
     .neg { color: var(--red) !important; }
     .warn { color: var(--yellow) !important; }
+    .cyan { color: var(--cyan) !important; }
 
     .c-walls {
       display: flex;
@@ -690,6 +692,7 @@
       <button class="mode-btn" data-mode="trend">Trend</button>
       <button class="mode-btn" data-mode="squeeze">Squeeze</button>
       <button class="mode-btn" data-mode="nearhl">Near H/L</button>
+      <button class="mode-btn" data-mode="volatility">Volatility</button>
     </nav>
     <div class="hl-win-box" title="Rolling High/Low proximity window">
       <span>H/L Window:</span>
@@ -707,6 +710,10 @@
     <div class="ctrl">
       <label for="maxRange">Coil Max Range (%)</label>
       <input id="maxRange" type="number" value="6" min="1" max="30" step="0.5" />
+    </div>
+    <div class="ctrl">
+      <label for="minNatr">Min NATR 14 (%)</label>
+      <input id="minNatr" type="number" value="0.35" min="0.05" max="10" step="0.05" />
     </div>
     <div class="ctrl">
       <label for="nearHlMaxPct">Near H/L Max Dist (%)</label>
@@ -731,6 +738,7 @@
       <button class="tab active" data-filter="all">All</button>
       <button class="tab" data-filter="bull">Bull</button>
       <button class="tab" data-filter="bear">Bear</button>
+      <button class="tab" data-filter="highvola">High Vola</button>
       <button class="tab" data-filter="oi">OI (+)</button>
       <button class="tab" data-filter="sweep">Sweep</button>
       <button class="tab" data-filter="nearhl">Near H/L</button>
@@ -980,6 +988,12 @@
       out[period - 1] = atr;
       for (let i = period; i < n; i++) { atr = (atr * (period - 1) + tr[i]) / period; out[i] = atr; }
       return out;
+    }
+
+    function calcNatrPct(klines, refPrice, period = 14) {
+      if (!klines || klines.length < period || !refPrice || refPrice <= 0) return null;
+      const atr = calcATRSeries(klines, period).at(-1);
+      return (atr !== null && atr > 0) ? (atr / refPrice) * 100 : null;
     }
 
     function calcSupertrend(klines, atrPeriod = 10, mult = 3.0) {
@@ -1555,6 +1569,7 @@
           screenerMetrics: cached ? {
             bias: cached.bias,
             rangePct: Number(cached.rangePct.toFixed(2)),
+            natrPct: cached.natrPct !== null ? Number(cached.natrPct.toFixed(3)) : null,
             takerRatio: cached.takerRatio,
             volSpikeMult: Number(cached.volSpike.toFixed(2)),
             nearWindowHL: cached.nearHL || null
@@ -1802,6 +1817,7 @@
         render();
       });
     });
+    document.getElementById("minNatr").addEventListener("change", () => render());
     document.getElementById("nearHlMaxPct").addEventListener("change", () => render());
     autoSelect.addEventListener("change", () => setupAutoRefresh());
     window.addEventListener("resize", () => allItems.forEach(drawCardChart));
@@ -1940,8 +1956,16 @@
             if (last && last.t === candle.t) item.klines[item.klines.length - 1] = candle;
             else { item.klines.push(candle); if (item.klines.length > limit) item.klines.shift(); }
             item.price = candle.c;
+            item.natrPct = calcNatrPct(item.klines, item.price, 14);
             item.sweep = detectLiquiditySweep(item.klines, item.dMax, item.dMin);
             item.nearHL = computeRollingWindowHL(item.klines, activeTf, activeHlWin, item.price);
+
+            const natrEl = document.getElementById(`natr-${item.symbol}`);
+            if (natrEl && item.natrPct !== null) {
+              const minNatr = parseFloat(document.getElementById("minNatr").value) || 0.35;
+              natrEl.textContent = `${item.natrPct.toFixed(2)}%`;
+              natrEl.className = item.natrPct >= minNatr ? "cyan" : "";
+            }
             const swpEl = document.getElementById(`swp-${item.symbol}`);
             if (swpEl) {
               swpEl.style.display = item.sweep ? "inline-block" : "none";
@@ -2009,6 +2033,7 @@
       const dMax = parseFloat(ticker.highPrice), dMin = parseFloat(ticker.lowPrice);
       const sweep = detectLiquiditySweep(klines, dMax, dMin);
       const nearHL = computeRollingWindowHL(klines, activeTf, activeHlWin, price);
+      const natrPct = calcNatrPct(klines, price, 14);
 
       let volSpike = 1;
       if (klines.length >= 10) {
@@ -2038,9 +2063,11 @@
       else if (activeMode === "nearhl") {
         const dist = nearHL ? nearHL.minDistPct : 999;
         score = Math.max(0, (2.0 - dist) * 50) + (volSpike * 10) + (oiChange && oiChange > 0 ? Math.min(oiChange, 15) : 0);
+      } else if (activeMode === "volatility") {
+        score = (natrPct !== null ? natrPct * 120 : 0) + (volSpike * 12) + Math.log10(volUsd);
       }
 
-      return { symbol: sym, price, chgPct, rangePct, volUsd, funding, oiChange, takerRatio, btcCorr, sweep, nearHL, bigBid, bigAsk, highWalls, bias, score, dMax, dMin, klines, volSpike };
+      return { symbol: sym, price, chgPct, rangePct, natrPct, volUsd, funding, oiChange, takerRatio, btcCorr, sweep, nearHL, bigBid, bigAsk, highWalls, bias, score, dMax, dMin, klines, volSpike };
     }
 
     async function inspectInChunks(candidates, fundingMap, btcReturnsMap, chunkSize = 6) {
@@ -2097,6 +2124,7 @@
         else if (activeMode === "trend") pool.sort((a, b) => b._chg - a._chg);
         else if (activeMode === "squeeze") pool.sort((a, b) => b._fund - a._fund);
         else if (activeMode === "nearhl") pool.sort((a, b) => (b._nearEdge * Math.log10(b._vol)) - (a._nearEdge * Math.log10(a._vol)));
+        else if (activeMode === "volatility") pool.sort((a, b) => (b._range * Math.log10(b._vol)) - (a._range * Math.log10(a._vol)));
 
         const candidates = pool.slice(0, topN);
         if (!candidates.length) { allItems = []; closeWs(); setLiveBadge(false, "IDLE"); statusText.textContent = "0 pairs matched."; render(); return; }
@@ -2117,9 +2145,11 @@
 
     function render() {
       const maxDist = parseFloat(document.getElementById("nearHlMaxPct").value) || 0.35;
+      const minNatr = parseFloat(document.getElementById("minNatr").value) || 0.35;
       const list = allItems.filter(item => {
         if (activeFilter === "bull") return item.bias === "bull";
         if (activeFilter === "bear") return item.bias === "bear";
+        if (activeFilter === "highvola") return item.natrPct !== null && item.natrPct >= minNatr;
         if (activeFilter === "oi") return item.oiChange !== null && item.oiChange > 2;
         if (activeFilter === "sweep") return item.sweep !== null;
         if (activeFilter === "nearhl") return item.nearHL && item.nearHL.minDistPct <= maxDist;
@@ -2137,6 +2167,8 @@
         const tkrText = i.takerRatio !== null ? i.takerRatio.toFixed(2) : "N/A";
         const tkrCls = i.takerRatio !== null ? (i.takerRatio >= 1.05 ? "pos" : i.takerRatio <= 0.95 ? "neg" : "") : "";
         const fndText = i.funding !== null ? `${i.funding >= 0 ? "+" : ""}${i.funding.toFixed(3)}%` : "N/A";
+        const natrText = i.natrPct !== null ? `${i.natrPct.toFixed(2)}%` : "--";
+        const natrCls = i.natrPct !== null && i.natrPct >= minNatr ? "cyan" : "";
         const corrText = i.btcCorr !== null ? i.btcCorr.toFixed(2) : "N/A";
         const corrCls = i.btcCorr === null ? "" : (i.btcCorr >= 0.7 ? "pos" : i.btcCorr <= -0.3 ? "neg" : Math.abs(i.btcCorr) < 0.3 ? "warn" : "");
         const bidTag = i.bigBid.mult >= WALL_MULTIPLIER ? ` 🔥${i.bigBid.mult.toFixed(0)}x` : "";
@@ -2173,6 +2205,7 @@
             ${topNews ? `<div class="c-news-line" title="${(topNews.fullTitle || topNews.title).replace(/"/g, "&quot;")}"><span class="news-flag ${topNews.sentiment}">${topNews.sentiment}</span><span class="hl">${topNews.title}</span></div>` : ""}
             <div class="c-strip">
               <span>Rng <b>${i.rangePct.toFixed(1)}%</b></span>
+              <span>NATR <b id="natr-${i.symbol}" class="${natrCls}">${natrText}</b></span>
               <span>OI <b class="${oiCls}">${oiText}</b></span>
               <span>Tkr <b class="${tkrCls}">${tkrText}</b></span>
               <span>Fnd <b>${fndText}</b></span>
