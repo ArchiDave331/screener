@@ -480,33 +480,54 @@
       gap: 6px;
       cursor: pointer;
       transition: border-color 0.15s;
+      min-width: 0;
     }
     .card:hover { border-color: var(--yellow); }
 
-    .c-row1 { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-    .c-left { display: flex; align-items: center; gap: 5px; min-width: 0; }
-    .c-right { display: flex; align-items: center; gap: 4px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
-    .sym { font-size: 0.96rem; font-weight: 800; letter-spacing: 0.2px; }
-    .open-ico { font-size: 0.72rem; color: var(--muted); }
-    .live-px { font-size: 0.86rem; font-weight: 700; transition: color 0.2s; }
-    .chg { font-size: 0.75rem; font-weight: 700; }
+    .c-row1 {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .c-left {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+      flex: 1 1 auto;
+      overflow: hidden;
+    }
+    .c-right {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex: 0 0 auto;
+      flex-wrap: nowrap;
+    }
+    .sym { font-size: 0.94rem; font-weight: 800; letter-spacing: 0.2px; white-space: nowrap; }
+    .open-ico { font-size: 0.72rem; color: var(--muted); flex-shrink: 0; }
+    .live-px { font-size: 0.84rem; font-weight: 700; white-space: nowrap; transition: color 0.2s; font-variant-numeric: tabular-nums; }
+    .chg { font-size: 0.73rem; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .flash-up { color: var(--green) !important; }
     .flash-dn { color: var(--red) !important; }
 
     .corr-pill {
-      font-size: 0.64rem;
+      font-size: 0.62rem;
       font-weight: 700;
-      padding: 2px 6px;
+      padding: 2px 5px;
       border-radius: 6px;
       background: var(--bg);
       border: 1px solid var(--border);
       color: var(--muted);
       white-space: nowrap;
+      font-variant-numeric: tabular-nums;
     }
     .sweep-pill {
-      font-size: 0.63rem;
+      font-size: 0.61rem;
       font-weight: 800;
-      padding: 2px 6px;
+      padding: 2px 5px;
       border-radius: 6px;
       text-transform: uppercase;
       white-space: nowrap;
@@ -515,9 +536,9 @@
     .sweep-bear { background: var(--yellow-bg); color: var(--yellow); border: 1px solid rgba(240, 185, 11, 0.4); }
 
     .reclaim-pill {
-      font-size: 0.63rem;
+      font-size: 0.61rem;
       font-weight: 800;
-      padding: 2px 6px;
+      padding: 2px 5px;
       border-radius: 6px;
       text-transform: uppercase;
       white-space: nowrap;
@@ -527,9 +548,9 @@
     }
 
     .near-hl-pill {
-      font-size: 0.63rem;
+      font-size: 0.61rem;
       font-weight: 800;
-      padding: 2px 6px;
+      padding: 2px 5px;
       border-radius: 6px;
       white-space: nowrap;
       font-variant-numeric: tabular-nums;
@@ -538,9 +559,9 @@
     .near-lo { background: var(--red-bg); color: var(--red); border: 1px solid rgba(239, 83, 80, 0.4); }
 
     .badge {
-      font-size: 0.64rem;
+      font-size: 0.62rem;
       font-weight: 700;
-      padding: 2px 7px;
+      padding: 2px 6px;
       border-radius: 6px;
       text-transform: uppercase;
       white-space: nowrap;
@@ -1141,11 +1162,10 @@
         distToLoPct,
         side,
         minDistPct,
-        label: side === "high" ? `NR ${hlWin}H -${distToHiPct.toFixed(2)}%` : `NR ${hlWin}L +${distToLoPct.toFixed(2)}%`
+        label: side === "high" ? `${hlWin}H -${distToHiPct.toFixed(2)}%` : `${hlWin}L +${distToLoPct.toFixed(2)}%`
       };
     }
 
-    // Detects when price dipped into/below prior 15mL or 30mL within the last 3 bars and reclaimed back above it with rising volume
     function detectNySweepReclaim(klines, chartTf, hlWin = "15m") {
       if (!klines || klines.length < 8) return null;
       const winMins = TF_MINUTES[hlWin] || 15;
@@ -1173,7 +1193,7 @@
       if (dippedBelowLow && reclaimedAboveLow && volConfirmed && latest.c < refHigh) {
         return {
           type: "bull",
-          label: `NY RECLAIM ${hlWin}L`,
+          label: `RECLAIM ${hlWin}L`,
           reclaimedLevel: refLow,
           targetHigh: refHigh
         };
@@ -1194,13 +1214,13 @@
       return { hi, lo, lblH, lblL };
     }
 
-    function drawStaggeredLevels(ctx, levels, { padTop, plotH, plotW, axisW, w, yOf, fmtPx, fontSize = 9, boxH = 14, minGap = 14, dashLen = [2, 2] }) {
+    function drawStaggeredLevels(ctx, levels, { padTop, plotH, plotW, axisW, w, yOf, fmtPx, fontSize = 9, boxH = 15, minGap = 17, dashLen = [2, 2] }) {
       if (!levels.length) return;
       const sorted = [...levels].sort((a, b) => b.prio - a.prio);
       const merged = [];
       for (const lv of sorted) {
         const yRaw = Math.max(padTop + boxH / 2, Math.min(padTop + plotH - boxH / 2, yOf(lv.p)));
-        const hit = merged.find(m => Math.abs(m.yLine - yRaw) <= 2);
+        const hit = merged.find(m => Math.abs(m.yLine - yRaw) <= 2.5);
         if (hit) {
           if (lv.lbl && !hit.lbls.includes(lv.lbl)) hit.lbls.push(lv.lbl);
           if (lv.drawLine) hit.drawLine = true;
@@ -1285,7 +1305,7 @@
       return den > 0 ? num / den : 0;
     }
 
-    function extractHighDensityWalls(levels, side, refPrice, maxWalls = 2) {
+    function extractHighDensityWalls(levels, side, refPrice, maxWalls = 1) {
       if (!levels || !levels.length) return { biggest: { price: 0, usd: 0, qty: 0, dist: 0, mult: 0 }, walls: [], top20Usd: 0 };
       const parsed = levels.map(([pStr, qStr]) => {
         const price = parseFloat(pStr), qty = parseFloat(qStr), usd = price * qty;
@@ -1492,8 +1512,8 @@
 
         let bookSummary = { bidTop20Usd: 0, askTop20Usd: 0, bidImbalancePct: 50, walls: [] };
         if (depthRes?.bids && depthRes?.asks) {
-          const bW = extractHighDensityWalls(depthRes.bids, "bid", lastPx, 3);
-          const aW = extractHighDensityWalls(depthRes.asks, "ask", lastPx, 3);
+          const bW = extractHighDensityWalls(depthRes.bids, "bid", lastPx, 2);
+          const aW = extractHighDensityWalls(depthRes.asks, "ask", lastPx, 2);
           const tot = Math.max(bW.top20Usd + aW.top20Usd, 1);
           bookSummary = {
             bidTop20Usd: Math.round(bW.top20Usd),
@@ -1923,17 +1943,24 @@
       ctx.save(); ctx.fillStyle = "rgba(255,255,255,0.05)"; ctx.font = "700 36px -apple-system, BlinkMacSystemFont, sans-serif";
       ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(item.symbol.replace("USDT", ""), plotW / 2, padTop + plotH / 2); ctx.restore();
 
+      const drawnWallLabelYs = [];
       for (const wall of (item.highWalls || [])) {
         if (!inView(wall.price)) continue;
         const y = Math.round(yOf(wall.price)), isBid = wall.side === "bid";
-        const beamW = Math.min(plotW * 0.42, 130), beamX = plotW - beamW;
+        const beamW = Math.min(plotW * 0.24, 72), beamX = plotW - beamW;
         const barCol = isBid ? "#0ecb81" : "#f6465d";
-        ctx.fillStyle = isBid ? "rgba(14,203,129,0.14)" : "rgba(246,70,93,0.14)";
-        ctx.fillRect(0, y - 2, plotW, 4);
-        ctx.fillStyle = barCol; ctx.fillRect(beamX, y - 2, beamW, 4);
-        ctx.fillStyle = barCol; ctx.font = "700 9.5px -apple-system, BlinkMacSystemFont, sans-serif";
+        ctx.fillStyle = isBid ? "rgba(14,203,129,0.12)" : "rgba(246,70,93,0.12)";
+        ctx.fillRect(0, y - 1.5, plotW, 3);
+        ctx.fillStyle = barCol; ctx.fillRect(beamX, y - 1.5, beamW, 3);
+
+        let lblY = y - 7;
+        if (lblY < padTop + 7 || drawnWallLabelYs.some(py => Math.abs(py - lblY) < 13)) {
+          lblY = y + 8;
+        }
+        drawnWallLabelYs.push(lblY);
+        ctx.fillStyle = barCol; ctx.font = "700 9px -apple-system, BlinkMacSystemFont, sans-serif";
         ctx.textAlign = "right"; ctx.textBaseline = "middle";
-        ctx.fillText(fmtUsdShort(wall.usd), beamX - 5, y + 0.5);
+        ctx.fillText(fmtUsdShort(wall.usd), plotW - 4, lblY);
       }
 
       const volMaxH = plotH * 0.22, barW = Math.max(1.5, step * 0.58);
@@ -1962,13 +1989,10 @@
       if (inView(item.dMin)) levels.push({ p: item.dMin, lbl: "dmin", col: "#d97706", dash: false, prio: 2.6, drawLine: true });
       if (inView(autoLv.hi)) levels.push({ p: autoLv.hi, lbl: autoLv.lblH, col: "#1f8a70", dash: false, prio: 2.0, drawLine: true });
       if (inView(autoLv.lo)) levels.push({ p: autoLv.lo, lbl: autoLv.lblL, col: "#b91c1c", dash: false, prio: 2.0, drawLine: true });
-      for (const wall of (item.highWalls || [])) {
-        if (inView(wall.price)) levels.push({ p: wall.price, lbl: "", col: wall.side === "bid" ? "#0ecb81" : "#f6465d", dash: false, prio: 2.4, drawLine: false });
-      }
       const lastK = item.klines[item.klines.length - 1];
       levels.push({ p: item.price, lbl: "", col: lastK && lastK.c >= lastK.o ? "#26a69a" : "#ef5350", dash: true, prio: 3.0, drawLine: true });
 
-      drawStaggeredLevels(ctx, levels, { padTop, plotH, plotW, axisW, w, yOf, fmtPx: (p) => fmtPrice(p, item.price) });
+      drawStaggeredLevels(ctx, levels, { padTop, plotH, plotW, axisW, w, yOf, fmtPx: (p) => fmtPrice(p, item.price), boxH: 15, minGap: 17 });
     }
 
     function setLiveBadge(connected, label) {
@@ -2084,8 +2108,8 @@
       }
       let bigBid = { price: 0, usd: 0, qty: 0, dist: 0, mult: 0 }, bigAsk = { price: 0, usd: 0, qty: 0, dist: 0, mult: 0 }, highWalls = [];
       if (depthRes.status === "fulfilled" && depthRes.value.bids && depthRes.value.asks) {
-        const b = extractHighDensityWalls(depthRes.value.bids, "bid", price, 2);
-        const a = extractHighDensityWalls(depthRes.value.asks, "ask", price, 2);
+        const b = extractHighDensityWalls(depthRes.value.bids, "bid", price, 1);
+        const a = extractHighDensityWalls(depthRes.value.asks, "ask", price, 1);
         bigBid = b.biggest; bigAsk = a.biggest; highWalls = [...b.walls, ...a.walls];
       }
       const klines = (klineRes.status === "fulfilled" && Array.isArray(klineRes.value))
