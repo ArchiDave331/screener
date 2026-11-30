@@ -60,7 +60,7 @@
     .back-btn:hover { border-color: var(--yellow); }
 
     .sym-title { font-size: 1.15rem; font-weight: 800; letter-spacing: 0.2px; }
-    .live-px { font-size: 1.05rem; font-weight: 800; font-variant-numeric: tabular-nums; transition: color 0.12s; }
+    .live-px { font-size: 1.05rem; font-weight: 800; font-variant-numeric: tabular-nums; transition: color 0.1s; }
     .chg { font-size: 0.8rem; font-weight: 700; font-variant-numeric: tabular-nums; }
     .pos { color: var(--green) !important; }
     .neg { color: var(--red) !important; }
@@ -87,7 +87,7 @@
       border-color: rgba(38, 166, 154, 0.45);
     }
     .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-    .live-pill.on .dot { animation: pulse 1.6s infinite; }
+    .live-pill.on .dot { animation: pulse 1.2s infinite; }
     @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
 
     .pill-tag {
@@ -740,11 +740,16 @@
       });
     }
 
-    function syncLivePriceToLatestCandle(px, tsMs = Date.now()) {
+    function applyTradeTickToCandle(px, qty = 0, tsMs = Date.now()) {
       if (!px || isNaN(px)) return;
+      if (state.dMax > 0 && px > state.dMax) state.dMax = px;
+      if (state.dMin > 0 && px < state.dMin) state.dMin = px;
+
       const last = state.klines.at(-1);
       if (!last) return;
       const tfMs = (TF_MINUTES[activeTf] || 5) * 60000;
+      const tradeUsd = px * (qty || 0);
+
       if (tsMs >= last.t + tfMs) {
         const openNext = Math.floor(tsMs / tfMs) * tfMs;
         state.klines.push({
@@ -753,8 +758,8 @@
           h: Math.max(last.c, px),
           l: Math.min(last.c, px),
           c: px,
-          v: 0,
-          q: 0,
+          v: qty || 0,
+          q: tradeUsd,
           tbq: 0,
           closeTime: openNext + tfMs
         });
@@ -763,6 +768,10 @@
         last.c = px;
         if (px > last.h) last.h = px;
         if (px < last.l) last.l = px;
+        if (qty > 0) {
+          last.v = (last.v || 0) + qty;
+          last.q = (last.q || 0) + tradeUsd;
+        }
       }
     }
 
@@ -1162,13 +1171,23 @@
       drawStaggeredLevels(ctx, levels, { padTop, plotH, plotW, axisW, w, yOf, fmtPx: (p) => fmtPrice(p, state.price) });
     }
 
-    let ws = null, wsTimer = null;
+    let ws = null, wsTimer = null, heartbeatTimer = null;
+    function startHeartbeat() {
+      if (heartbeatTimer) clearInterval(heartbeatTimer);
+      heartbeatTimer = setInterval(() => {
+        if (!document.hidden && state.price > 0) {
+          applyTradeTickToCandle(state.price, 0, Date.now());
+          scheduleChartRedraw();
+        }
+      }, 500);
+    }
+
     function connectLiveStreams() {
       if (wsTimer) { clearTimeout(wsTimer); wsTimer = null; }
       if (ws) { ws.onclose = ws.onerror = ws.onmessage = null; ws.close(); ws = null; }
 
       const sLower = SYMBOL.toLowerCase();
-      const streams = `${sLower}@ticker/${sLower}@kline_${activeTf}/${sLower}@depth20@100ms`;
+      const streams = `${sLower}@aggTrade/${sLower}@ticker/${sLower}@kline_${activeTf}/${sLower}@depth20@100ms`;
       ws = new WebSocket(WS_STREAM + streams);
 
       const pill = document.getElementById("livePill");
@@ -1176,7 +1195,7 @@
 
       ws.onopen = () => {
         pill.classList.add("on");
-        txt.textContent = `LIVE ${activeTf.toUpperCase()} + BOOK`;
+        txt.textContent = `LIVE 1S (${activeTf.toUpperCase()})`;
       };
 
       ws.onmessage = (evt) => {
@@ -1185,21 +1204,35 @@
           const stream = msg.stream || "";
           const d = msg.data || msg;
 
-          if (stream.endsWith("@ticker") || d.e === "24hrTicker") {
+          if (stream.endsWith("@aggTrade") || d.e === "aggTrade") {
+            const px = parseFloat(d.p);
+            const qty = parseFloat(d.q || 0);
+            const ts = d.T || d.E || Date.now();
+            if (!px || isNaN(px)) return;
+
             const oldPx = state.price;
-            state.price = parseFloat(d.c);
+            state.price = px;
+            const pxEl = document.getElementById("livePx");
+            if (pxEl) {
+              pxEl.textContent = `$${fmtPrice(px, px)}`;
+              if (px !== oldPx) {
+                pxEl.classList.remove("flash-up", "flash-dn");
+                void pxEl.offsetWidth;
+                pxEl.classList.add(px > oldPx ? "flash-up" : "flash-dn");
+              }
+            }
+            applyTradeTickToCandle(px, qty, ts);
+            scheduleChartRedraw();
+          } else if (stream.endsWith("@ticker") || d.e === "24hrTicker") {
             state.chg24hPct = parseFloat(d.P);
             state.dMax = parseFloat(d.h);
             state.dMin = parseFloat(d.l);
             state.vol24h = parseFloat(d.q);
-
-            const pxEl = document.getElementById("livePx");
-            if (pxEl && state.price !== oldPx) {
-              pxEl.classList.remove("flash-up", "flash-dn");
-              void pxEl.offsetWidth;
-              pxEl.classList.add(state.price > oldPx ? "flash-up" : "flash-dn");
+            const tPx = parseFloat(d.c);
+            if (tPx > 0) {
+              state.price = tPx;
+              applyTradeTickToCandle(tPx, 0, d.E || Date.now());
             }
-            syncLivePriceToLatestCandle(state.price, d.E || Date.now());
             updateMetricsAndBadges();
             scheduleChartRedraw();
           } else if (stream.includes("@kline_") || d.e === "kline") {
@@ -1217,16 +1250,18 @@
             };
             const last = state.klines.at(-1);
             if (last && last.t === candle.t) {
+              const mergedPx = state.price > 0 ? state.price : candle.c;
               state.klines[state.klines.length - 1] = {
                 ...candle,
-                h: Math.max(last.h, candle.h),
-                l: Math.min(last.l, candle.l)
+                c: mergedPx,
+                h: Math.max(last.h, candle.h, mergedPx),
+                l: Math.min(last.l, candle.l, mergedPx)
               };
             } else {
               state.klines.push(candle);
               if (state.klines.length > 100) state.klines.shift();
+              state.price = candle.c;
             }
-            state.price = candle.c;
             updateMetricsAndBadges();
             scheduleChartRedraw();
           } else if (stream.includes("@depth20") || d.e === "depthUpdate" || (Array.isArray(d.b) && Array.isArray(d.a))) {
@@ -1248,7 +1283,7 @@
       ws.onclose = () => {
         pill.classList.remove("on");
         txt.textContent = "RECONNECTING";
-        wsTimer = setTimeout(connectLiveStreams, 2500);
+        wsTimer = setTimeout(connectLiveStreams, 1500);
       };
     }
 
@@ -1302,6 +1337,7 @@
       renderOrderBookDom();
       scheduleChartRedraw();
       connectLiveStreams();
+      startHeartbeat();
     }
 
     document.querySelectorAll("#detailTfGroup .tf-btn").forEach(btn => {
