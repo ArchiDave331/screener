@@ -60,7 +60,7 @@
     .back-btn:hover { border-color: var(--yellow); }
 
     .sym-title { font-size: 1.15rem; font-weight: 800; letter-spacing: 0.2px; }
-    .live-px { font-size: 1.05rem; font-weight: 800; font-variant-numeric: tabular-nums; transition: color 0.15s; }
+    .live-px { font-size: 1.05rem; font-weight: 800; font-variant-numeric: tabular-nums; transition: color 0.12s; }
     .chg { font-size: 0.8rem; font-weight: 700; font-variant-numeric: tabular-nums; }
     .pos { color: var(--green) !important; }
     .neg { color: var(--red) !important; }
@@ -258,7 +258,7 @@
     .ob-imb-fill {
       height: 100%;
       background: var(--green);
-      transition: width 0.12s ease;
+      transition: width 0.1s ease;
     }
     .ob-imb-labels {
       display: flex;
@@ -299,7 +299,7 @@
       right: 0;
       bottom: 0;
       z-index: 0;
-      transition: width 0.1s linear;
+      transition: width 0.08s linear;
     }
     .ob-row.ask .ob-bg { background: rgba(239, 83, 80, 0.15); }
     .ob-row.bid .ob-bg { background: rgba(38, 166, 154, 0.15); }
@@ -731,6 +731,41 @@
       hoverIdx: -1
     };
 
+    let rafRedrawId = null;
+    function scheduleChartRedraw() {
+      if (rafRedrawId !== null) return;
+      rafRedrawId = requestAnimationFrame(() => {
+        rafRedrawId = null;
+        drawDetailChart();
+      });
+    }
+
+    function syncLivePriceToLatestCandle(px, tsMs = Date.now()) {
+      if (!px || isNaN(px)) return;
+      const last = state.klines.at(-1);
+      if (!last) return;
+      const tfMs = (TF_MINUTES[activeTf] || 5) * 60000;
+      if (tsMs >= last.t + tfMs) {
+        const openNext = Math.floor(tsMs / tfMs) * tfMs;
+        state.klines.push({
+          t: openNext,
+          o: last.c,
+          h: Math.max(last.c, px),
+          l: Math.min(last.c, px),
+          c: px,
+          v: 0,
+          q: 0,
+          tbq: 0,
+          closeTime: openNext + tfMs
+        });
+        if (state.klines.length > 100) state.klines.shift();
+      } else {
+        last.c = px;
+        if (px > last.h) last.h = px;
+        if (px < last.l) last.l = px;
+      }
+    }
+
     function renderOrderBookDom() {
       const { bids, asks, walls, bidTot, askTot, bidImbalancePct, threshold } = state.book;
       const refPx = state.price || (bids[0]?.price || asks[0]?.price || 1);
@@ -913,12 +948,12 @@
       } else {
         state.hoverIdx = -1;
       }
-      drawDetailChart();
+      scheduleChartRedraw();
     });
     canvas.addEventListener("mouseleave", () => {
       state.hoverIdx = -1;
       document.getElementById("hoverReadout").textContent = "Move cursor over chart for OHLCV";
-      drawDetailChart();
+      scheduleChartRedraw();
     });
 
     function drawDetailChart() {
@@ -1164,7 +1199,9 @@
               void pxEl.offsetWidth;
               pxEl.classList.add(state.price > oldPx ? "flash-up" : "flash-dn");
             }
+            syncLivePriceToLatestCandle(state.price, d.E || Date.now());
             updateMetricsAndBadges();
+            scheduleChartRedraw();
           } else if (stream.includes("@kline_") || d.e === "kline") {
             const k = d.k;
             const candle = {
@@ -1179,21 +1216,26 @@
               closeTime: k.T || (k.t + 60000)
             };
             const last = state.klines.at(-1);
-            if (last && last.t === candle.t) state.klines[state.klines.length - 1] = candle;
-            else {
+            if (last && last.t === candle.t) {
+              state.klines[state.klines.length - 1] = {
+                ...candle,
+                h: Math.max(last.h, candle.h),
+                l: Math.min(last.l, candle.l)
+              };
+            } else {
               state.klines.push(candle);
               if (state.klines.length > 100) state.klines.shift();
             }
             state.price = candle.c;
             updateMetricsAndBadges();
-            drawDetailChart();
+            scheduleChartRedraw();
           } else if (stream.includes("@depth20") || d.e === "depthUpdate" || (Array.isArray(d.b) && Array.isArray(d.a))) {
             const rawBids = d.b || d.bids || [];
             const rawAsks = d.a || d.asks || [];
             const refPx = state.price || (rawBids[0] ? parseFloat(rawBids[0][0]) : 1);
             state.book = extractWallsFromOrderBook(rawBids, rawAsks, refPx, 2);
             renderOrderBookDom();
-            if (showWalls) drawDetailChart();
+            if (showWalls) scheduleChartRedraw();
           }
         } catch (_) {}
       };
@@ -1258,7 +1300,7 @@
 
       updateMetricsAndBadges();
       renderOrderBookDom();
-      drawDetailChart();
+      scheduleChartRedraw();
       connectLiveStreams();
     }
 
@@ -1280,7 +1322,7 @@
       showWalls = !showWalls;
       e.target.classList.toggle("active", showWalls);
       e.target.textContent = `Walls: ${showWalls ? "ON" : "OFF"}`;
-      drawDetailChart();
+      scheduleChartRedraw();
     });
 
     document.getElementById("toggleBookBtn").addEventListener("click", (e) => {
@@ -1290,14 +1332,14 @@
       document.getElementById("workspace").classList.toggle("book-open", showBook);
       document.getElementById("sidePanel").classList.toggle("open", showBook);
       renderOrderBookDom();
-      requestAnimationFrame(drawDetailChart);
+      scheduleChartRedraw();
     });
 
     document.getElementById("toggleSmcBtn").addEventListener("click", (e) => {
       showSmc = !showSmc;
       e.target.classList.toggle("active", showSmc);
       e.target.textContent = `SMC: ${showSmc ? "ON" : "OFF"}`;
-      drawDetailChart();
+      scheduleChartRedraw();
     });
 
     document.getElementById("exportJsonBtn").addEventListener("click", () => {
@@ -1363,7 +1405,7 @@
           takerRatio: state.takerRatio,
           nyReclaimSignal: state.nyReclaim
         },
-        recentCandles: state.klines.slice(-24).map(k => ({
+        recentCandles: state.klines.slice(-12).map(k => ({
           tUtc: new Date(k.t).toISOString(),
           isClosed: nowMs >= k.closeTime,
           o: k.o, h: k.h, l: k.l, c: k.c, v: k.v, q: k.q
@@ -1379,7 +1421,7 @@
       URL.revokeObjectURL(url);
     });
 
-    window.addEventListener("resize", drawDetailChart);
+    window.addEventListener("resize", scheduleChartRedraw);
     loadInitialData();
   </script>
 </body>
