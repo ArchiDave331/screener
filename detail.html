@@ -59,6 +59,28 @@
     }
     .back-btn:hover { border-color: var(--yellow); }
 
+    .info-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      background: #19202b;
+      border: 1px solid #2c3545;
+      color: var(--cyan);
+      font-size: 0.75rem;
+      font-weight: 800;
+      line-height: 1;
+      cursor: pointer;
+      transition: background 0.14s, border-color 0.14s, transform 0.1s;
+    }
+    .info-btn:hover {
+      background: var(--cyan-bg);
+      border-color: var(--cyan);
+      transform: scale(1.06);
+    }
+
     .sym-title { font-size: 1.15rem; font-weight: 800; letter-spacing: 0.2px; }
     .live-px { font-size: 1.05rem; font-weight: 800; font-variant-numeric: tabular-nums; transition: color 0.1s; }
     .chg { font-size: 0.8rem; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -350,6 +372,45 @@
       gap: 8px;
     }
     .struct-lbl { color: var(--muted); }
+
+    /* Market Info Modal */
+    .mi-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(5, 7, 10, 0.78);
+      z-index: 100; align-items: center; justify-content: center; padding: 14px;
+    }
+    .mi-backdrop.open { display: flex; }
+    .mi-modal {
+      width: 100%; max-width: 490px; max-height: 90vh; overflow-y: auto;
+      background: #111419; border: 1px solid #262d3a; border-radius: 14px; padding: 14px 16px;
+      font-variant-numeric: tabular-nums;
+    }
+    .mi-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; }
+    .mi-head-actions { display: flex; align-items: center; gap: 6px; }
+    .mi-export-btn {
+      background: var(--cyan-bg); color: var(--cyan); border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 7px; padding: 4px 9px; font-size: 0.7rem; font-weight: 800; cursor: pointer;
+    }
+    .mi-export-btn:hover { background: rgba(56, 189, 248, 0.26); }
+    .mi-copy-btn {
+      background: var(--green-bg); color: var(--green); border: 1px solid rgba(38, 166, 154, 0.45);
+      border-radius: 7px; padding: 4px 9px; font-size: 0.7rem; font-weight: 800; cursor: pointer;
+    }
+    .mi-copy-btn:hover { background: rgba(38, 166, 154, 0.26); }
+    .mi-close { background: transparent; border: none; color: var(--muted); font-size: 1.25rem; cursor: pointer; }
+    .mi-banner {
+      display: flex; justify-content: space-between; align-items: center;
+      background: #171b22; border: 1px solid #232934; border-radius: 10px; padding: 10px 12px; margin-bottom: 10px;
+    }
+    .mi-avatar {
+      width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #fff; font-weight: 800; font-size: 0.85rem; display: flex; align-items: center; justify-content: center;
+    }
+    .mi-sec { font-size: 0.66rem; font-weight: 700; letter-spacing: 0.6px; color: var(--muted); margin: 10px 0 5px; }
+    .mi-grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .mi-grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+    .mi-tile { background: #171b22; border: 1px solid #222833; border-radius: 8px; padding: 7px 9px; }
+    .mi-lbl { font-size: 0.62rem; font-weight: 700; color: var(--muted); margin-bottom: 2px; }
+    .mi-val { font-size: 0.85rem; font-weight: 800; }
   </style>
 </head>
 <body>
@@ -357,6 +418,7 @@
     <div class="h-left">
       <a href="index.html" class="back-btn">← Screener</a>
       <span id="symTitle" class="sym-title">BTC/USDT</span>
+      <button id="openMarketInfoBtn" class="info-btn" title="Market Info (Shortcut: I)">i</button>
       <span id="livePill" class="live-pill"><span class="dot"></span><span id="liveText">CONNECTING</span></span>
       <span id="livePx" class="live-px">$0.00</span>
       <span id="liveChg" class="chg">+0.00%</span>
@@ -450,6 +512,21 @@
     </aside>
   </div>
 
+  <!-- Market Info Modal -->
+  <div id="marketInfoBackdrop" class="mi-backdrop">
+    <div class="mi-modal">
+      <div class="mi-head">
+        <strong id="miModalTitle">Market info</strong>
+        <div class="mi-head-actions">
+          <button id="miCopyBtn" class="mi-copy-btn" title="Copy JSON snapshot to clipboard for Google AI Studio">Copy JSON</button>
+          <button id="miExportBtn" class="mi-export-btn" title="Download JSON snapshot">Export JSON</button>
+          <button id="miCloseBtn" class="mi-close">×</button>
+        </div>
+      </div>
+      <div id="miContent"></div>
+    </div>
+  </div>
+
   <script>
     const FAPI = "https://fapi.binance.com";
     const WS_MARKET_STREAM = "wss://fstream.binance.com/market/stream?streams=";
@@ -484,6 +561,7 @@
       if (n >= 1e3) return (n / 1e3).toFixed(0) + "K";
       return n.toFixed(0);
     };
+    const fmtSignedPct = (v, d = 2) => (v === null || v === undefined || isNaN(v)) ? "--" : `${v >= 0 ? "+" : ""}${v.toFixed(d)}%`;
     function getPriceDecimals(refPrice) {
       if (!refPrice || isNaN(refPrice)) return 2;
       if (refPrice >= 1000 || refPrice >= 50) return 2;
@@ -773,6 +851,8 @@
       oiChange24hPct: null,
       takerRatio: null,
       klines: [],
+      klines1m: [],
+      klines5m: [],
       klines15m: [],
       klines1h: [],
       klines4h: [],
@@ -1549,6 +1629,150 @@
       a.click();
       URL.revokeObjectURL(url);
     });
+
+    // Market Info Modal Logic
+    const miBackdrop = document.getElementById("marketInfoBackdrop");
+    const miContent = document.getElementById("miContent");
+    const miCopyBtn = document.getElementById("miCopyBtn");
+    const miExportBtn = document.getElementById("miExportBtn");
+
+    document.getElementById("miCloseBtn").addEventListener("click", () => miBackdrop.classList.remove("open"));
+    miBackdrop.addEventListener("click", (e) => { if (e.target === miBackdrop) miBackdrop.classList.remove("open"); });
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && miBackdrop.classList.contains("open")) miBackdrop.classList.remove("open");
+      if ((e.key === "i" || e.key === "I") && !e.ctrlKey && !e.metaKey) {
+        if (miBackdrop.classList.contains("open")) miBackdrop.classList.remove("open");
+        else openMarketInfoModal();
+      }
+    });
+
+    miCopyBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(JSON.stringify(buildDetailSnapshot(), null, 2));
+        miCopyBtn.textContent = "Copied!";
+        setTimeout(() => { miCopyBtn.textContent = "Copy JSON"; }, 1400);
+      } catch (_) {}
+    });
+
+    miExportBtn.addEventListener("click", () => {
+      const snapshot = buildDetailSnapshot();
+      const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${SYMBOL}_${activeTf}_ai_snapshot.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    async function openMarketInfoModal() {
+      const base = SYMBOL.replace("USDT", "");
+      document.getElementById("miModalTitle").textContent = `Market info — ${base}/USDT`;
+      miBackdrop.classList.add("open");
+      miContent.innerHTML = `<div style="padding:20px;text-align:center;color:var(--muted);font-size:0.8rem">Loading ${base} metrics...</div>`;
+      try {
+        const [exInfo, k1m, k5m] = await Promise.all([
+          fetchJson(`${FAPI}/fapi/v1/exchangeInfo`).catch(() => null),
+          fetchJson(`${FAPI}/fapi/v1/klines?symbol=${SYMBOL}&interval=1m&limit=25`),
+          fetchJson(`${FAPI}/fapi/v1/klines?symbol=${SYMBOL}&interval=5m&limit=25`)
+        ]);
+        const pK = (a) => a.map(k => ({
+          t: k[0], o: parseFloat(k[1]), h: parseFloat(k[2]), l: parseFloat(k[3]), c: parseFloat(k[4]),
+          v: parseFloat(k[5]), q: parseFloat(k[7] || 0), tr: parseInt(k[8] || 0, 10), tbq: parseFloat(k[10] || 0)
+        }));
+        const d1m = pK(k1m), d5m = pK(k5m);
+        const d15m = state.klines15m, d1h = state.klines1h, d4h = state.klines4h, d1d = state.klines1d;
+        const lastPx = state.price || d1m.at(-1)?.c || 0;
+        const pctBack = (s, b) => s.length > b && s[s.length - 1 - b].c > 0 ? ((lastPx - s[s.length - 1 - b].c) / s[s.length - 1 - b].c) * 100 : null;
+        const natr = (s) => { const v = calcATRSeries(s, 14).at(-1); return v && lastPx > 0 ? (v / lastPx) * 100 : null; };
+
+        const chg5m = pctBack(d1m, 5), chg1h = pctBack(d1h, 1), chg4h = pctBack(d4h, 1);
+        const chg1w = pctBack(d1d, Math.min(7, d1d.length - 1));
+
+        const h1Ema20 = calcEMA(d1h, 20).at(-1) ?? null;
+        const h1St = calcSupertrend(d1h, 10, 3.0).at(-1) ?? null;
+        let globalScore = 0;
+        if (chg4h !== null) globalScore += chg4h > 0.2 ? 1 : chg4h < -0.2 ? -1 : 0;
+        if (chg1h !== null) globalScore += chg1h > 0.15 ? 1 : chg1h < -0.15 ? -1 : 0;
+        if (h1St) globalScore += h1St.trend;
+        if (h1Ema20) globalScore += lastPx >= h1Ema20 ? 1 : -1;
+        const globalTrendDir = globalScore >= 2 ? "BULL" : globalScore <= -2 ? "BEAR" : "RANGE";
+
+        const ema6Val = calcEMA(state.klines, 6).at(-1) ?? null;
+        const ema12Val = calcEMA(state.klines, 12).at(-1) ?? null;
+        let localScore = 0;
+        if (ema6Val && ema12Val) localScore += ema6Val > ema12Val ? 1 : ema6Val < ema12Val ? -1 : 0;
+        if (state.smcLocal?.trendDirection === "BULL") localScore += 1;
+        else if (state.smcLocal?.trendDirection === "BEAR") localScore -= 1;
+        if (chg5m !== null) localScore += chg5m > 0.1 ? 1 : chg5m < -0.1 ? -1 : 0;
+        const localTrendDir = localScore >= 2 ? "BULL" : localScore <= -2 ? "BEAR" : "RANGE";
+
+        const vol1h = d1h.at(-1)?.q || 0;
+        const avg1h = d1h.slice(-13, -1).reduce((a, b) => a + b.q, 0) / Math.max(1, d1h.slice(-13, -1).length);
+        const last5 = d1m.slice(-5);
+        const q5 = last5.reduce((a, b) => a + b.q, 0), b5 = last5.reduce((a, b) => a + b.tbq, 0), tr5 = last5.reduce((a, b) => a + b.tr, 0);
+        const buys5Pct = q5 > 0 ? Math.round((b5 / q5) * 100) : 50;
+        const flow5Pct = q5 > 0 ? Math.round(((b5 - (q5 - b5)) / q5) * 100) : 0;
+        const avgTr = tr5 > 0 ? q5 / tr5 : 0;
+
+        const symMeta = exInfo?.symbols?.find(s => s.symbol === SYMBOL);
+        const yrs = symMeta?.onboardDate ? `${Math.max(1, Math.floor((Date.now() - symMeta.onboardDate) / (86400 * 1000 * 365)))}y` : "Perp";
+        const cCls = (v) => v > 0 ? "pos" : v < 0 ? "neg" : "";
+        const dirCls = (d) => d === "BULL" ? "pos" : d === "BEAR" ? "neg" : "warn";
+
+        miContent.innerHTML = `
+          <div class="mi-banner">
+            <div style="display:flex;align-items:center;gap:10px"><div class="mi-avatar">${base.slice(0, 3)}</div><div><div style="font-weight:800">${base}</div><div style="font-size:0.7rem;color:var(--muted)">${SYMBOL} · PERP</div></div></div>
+            <div style="text-align:right;font-size:0.72rem;color:var(--muted)">Listed on Binance<br><strong style="color:var(--text)">${yrs}</strong></div>
+          </div>
+          <div class="mi-sec">GLOBAL &amp; LOCAL TREND</div>
+          <div class="mi-grid2">
+            <div class="mi-tile"><div class="mi-lbl">GLOBAL TREND (1H/4H)</div><div class="mi-val ${dirCls(globalTrendDir)}">${globalTrendDir} (${globalScore >= 0 ? "+" : ""}${globalScore})</div></div>
+            <div class="mi-tile"><div class="mi-lbl">LOCAL TREND (${activeTf.toUpperCase()})</div><div class="mi-val ${dirCls(localTrendDir)}">${localTrendDir} (${localScore >= 0 ? "+" : ""}${localScore})</div></div>
+          </div>
+          <div class="mi-sec">PRICE</div>
+          <div class="mi-grid3">
+            <div class="mi-tile"><div class="mi-lbl">LAST</div><div class="mi-val">${fmtPrice(lastPx, lastPx)}</div></div>
+            <div class="mi-tile"><div class="mi-lbl">5M</div><div class="mi-val ${cCls(chg5m)}">${fmtSignedPct(chg5m)}</div></div>
+            <div class="mi-tile"><div class="mi-lbl">1H</div><div class="mi-val ${cCls(chg1h)}">${fmtSignedPct(chg1h)}</div></div>
+            <div class="mi-tile"><div class="mi-lbl">4H</div><div class="mi-val ${cCls(chg4h)}">${fmtSignedPct(chg4h)}</div></div>
+            <div class="mi-tile"><div class="mi-lbl">24H</div><div class="mi-val ${cCls(state.chg24hPct)}">${fmtSignedPct(state.chg24hPct)}</div></div>
+            <div class="mi-tile"><div class="mi-lbl">1W</div><div class="mi-val ${cCls(chg1w)}">${fmtSignedPct(chg1w)}</div></div>
+          </div>
+          <div class="mi-sec">SESSION LEVELS (UTC)</div>
+          <div class="mi-grid2">
+            <div class="mi-tile"><div class="mi-lbl">ASIA H / L (00-07)</div><div class="mi-val">${state.sess.asiaHi ? fmtPrice(state.sess.asiaHi, lastPx) : "--"} / ${state.sess.asiaLo ? fmtPrice(state.sess.asiaLo, lastPx) : "--"}</div></div>
+            <div class="mi-tile"><div class="mi-lbl">LONDON H / L (07-13)</div><div class="mi-val">${state.sess.lonHi ? fmtPrice(state.sess.lonHi, lastPx) : "--"} / ${state.sess.lonLo ? fmtPrice(state.sess.lonLo, lastPx) : "--"}</div></div>
+          </div>
+          <div class="mi-sec">VOLATILITY (NATR)</div>
+          <div class="mi-grid3">
+            <div class="mi-tile"><div class="mi-lbl">1M</div><div class="mi-val">${natr(d1m) !== null ? natr(d1m).toFixed(2) + "%" : "--"}</div></div>
+            <div class="mi-tile"><div class="mi-lbl">5M</div><div class="mi-val">${natr(d5m) !== null ? natr(d5m).toFixed(2) + "%" : "--"}</div></div>
+            <div class="mi-tile"><div class="mi-lbl">1H</div><div class="mi-val">${natr(d1h) !== null ? natr(d1h).toFixed(2) + "%" : "--"}</div></div>
+          </div>
+          <div class="mi-sec">VOLUME &amp; TRADES</div>
+          <div class="mi-grid3">
+            <div class="mi-tile"><div class="mi-lbl">VOL 1H</div><div class="mi-val">${fmtUsdShort(vol1h)}</div></div>
+            <div class="mi-tile"><div class="mi-lbl">VOL 24H</div><div class="mi-val">${fmtUsdShort(state.vol24h)}</div></div>
+            <div class="mi-tile"><div class="mi-lbl">VOL GROWTH</div><div class="mi-val ${avg1h > 0 && vol1h / avg1h >= 1.2 ? "pos" : ""}">${(avg1h > 0 ? vol1h / avg1h : 1).toFixed(2)}x</div></div>
+            <div class="mi-tile"><div class="mi-lbl">BUYS 5M</div><div class="mi-val ${buys5Pct >= 52 ? "pos" : buys5Pct <= 48 ? "neg" : ""}">${buys5Pct}%</div></div>
+            <div class="mi-tile"><div class="mi-lbl">AVG TRADE</div><div class="mi-val">${fmtUsd(avgTr)}</div></div>
+            <div class="mi-tile"><div class="mi-lbl">FLOW 5M</div><div class="mi-val ${cCls(flow5Pct)}">${flow5Pct >= 0 ? "+" : ""}${flow5Pct}%</div></div>
+          </div>
+          <div class="mi-sec">DERIVATIVES</div>
+          <div class="mi-grid3">
+            <div class="mi-tile"><div class="mi-lbl">FUNDING</div><div class="mi-val ${cCls(state.fundingPct)}">${fmtSignedPct(state.fundingPct, 4)}</div></div>
+            <div class="mi-tile"><div class="mi-lbl">PREMIUM</div><div class="mi-val ${cCls(state.premiumPct)}">${fmtSignedPct(state.premiumPct, 3)}</div></div>
+            <div class="mi-tile"><div class="mi-lbl">OPEN INT.</div><div class="mi-val">${fmtUsd(state.oiUsd)}</div></div>
+            <div class="mi-tile"><div class="mi-lbl">OI CHG 24H</div><div class="mi-val ${cCls(state.oiChange24hPct)}">${fmtSignedPct(state.oiChange24hPct, 1)}</div></div>
+          </div>
+        `;
+      } catch (e) {
+        miContent.innerHTML = `<div style="padding:18px;color:var(--red)">Error: ${e.message}</div>`;
+      }
+    }
+
+    document.getElementById("openMarketInfoBtn").addEventListener("click", openMarketInfoModal);
 
     window.addEventListener("resize", scheduleChartRedraw);
     loadInitialData();
