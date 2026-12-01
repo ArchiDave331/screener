@@ -138,7 +138,7 @@
   <header>
     <div>
       <h1>Screener &amp; Chart Educational Guide</h1>
-      <div class="sub">Controls, session pick windows (MUT / UTC / ET), exchange holidays, chart levels, SMC &amp; Tiger.com execution</div>
+      <div class="sub">Controls, session pick windows (MUT / UTC / ET), Top-5 pinning, Auto Trade Plan, SMC &amp; Tiger.com execution</div>
     </div>
     <div class="nav-links">
       <a href="index.html" class="nav-btn primary">← Screener</a>
@@ -152,11 +152,12 @@
     <a href="#sec-start">1. Scan Now &amp; Header</a>
     <a href="#sec-sessions">2. London / NY Pick &amp; Holidays</a>
     <a href="#sec-days">3. Mon–Sun Strip &amp; Time</a>
-    <a href="#sec-modes">4. Setup Modes &amp; Pinning</a>
+    <a href="#sec-modes">4. Setup Modes &amp; Top-5 Pinning</a>
     <a href="#sec-filters">5. Filters &amp; Quick Tabs</a>
     <a href="#sec-card">6. Card Metrics &amp; Chart Levels</a>
-    <a href="#sec-smc">7. BOS, CHoCH &amp; SMC</a>
-    <a href="#sec-tiger">8. Tiger.com &amp; AI JSON</a>
+    <a href="#sec-detail">7. Big Chart &amp; Auto Trade Plan</a>
+    <a href="#sec-smc">8. BOS, CHoCH &amp; SMC</a>
+    <a href="#sec-tiger">9. Tiger.com &amp; AI JSON</a>
   </nav>
 
   <section id="sec-start" class="guide-sec">
@@ -209,7 +210,7 @@
   </section>
 
   <section id="sec-modes" class="guide-sec">
-    <h2>4. Setup Modes &amp; Watchlist Pinning</h2>
+    <h2>4. Setup Modes &amp; Top-5 Watchlist Pinning</h2>
     <div class="item"><span class="term">London Pick / NY Pick</span> Pre-session composite modes weighting proximity to rolling highs/lows, range compression, rising Open Interest, <code>4x</code> walls, taker flow, and <code>RECLAIM</code> / <code>SWEEP</code> signals.</div>
     <div class="item"><span class="term">Coil</span> Finds pairs compressed inside a narrow 24h price range (<span class="hi-y">Rng</span> below your Coil Max Range %) with rising Open Interest—spotting tight consolidation before an expansion move.</div>
     <div class="item"><span class="term">Surge</span> Surfaces coins making sharp short-term price moves near their intraday/24h range edges.</div>
@@ -217,7 +218,7 @@
     <div class="item"><span class="term">Trend</span> Ranks coins with strong directional 24h momentum backed by taker flow.</div>
     <div class="item"><span class="term">Squeeze</span> Focuses on extreme funding rates (<span class="hi-y">Fnd</span>) and rising Open Interest where crowded positions risk a squeeze.</div>
     <div class="item"><span class="term">Near H/L &amp; Volatility</span> <code>Near H/L</code> ranks pairs closest to the selected rolling window high or low (<code>15m</code>, <code>30m</code>, or <code>1h</code>); <code>Volatility</code> ranks pairs with high <code>NATR 14</code> and volume.</div>
-    <div class="item"><span class="term">★ Star Pinning &amp; Pinned Tab</span> Click <strong>☆ / ★</strong> on any card to lock your chosen top 5 pairs at the top of the grid across auto-refreshes, or click <span class="hi-y">Pinned</span> to view only your starred watchlist.</div>
+    <div class="item"><span class="term">★ Top-5 Pinning &amp; Pinned Tab</span> Click <strong>☆ / ★</strong> on up to <strong>5 pairs</strong> (<code>0/5</code> to <code>5/5</code>) to lock your top watchlist at the top of the grid across auto-refreshes, or click <span class="hi-y">Pinned</span> to view only your starred pairs. Unpin a pair first if you want to swap in a 6th.</div>
   </section>
 
   <section id="sec-filters" class="guide-sec">
@@ -239,11 +240,18 @@
     <div class="item"><span class="term">Fnd</span> Funding rate. High positive values indicate crowded longs paying shorts; negative values indicate shorts paying longs.</div>
     <div class="item"><span class="term">BTC Corr</span> Return correlation against <span class="hi-c">BTCUSDT</span> (<span class="hi-c">+1.00</span> = moves closely with BTC; near <span class="hi-y">0.00</span> = more independent movement).</div>
     <div class="item"><span class="term">Bid / Ask Walls (🔥 4x+)</span> Largest resting limit clusters in the order book and their % distance from spot. <span class="hi-y">🔥</span> flags walls at least 4x larger than average book depth.</div>
-    <div class="item"><span class="term">15mH / 15mL · AsiaH / AsiaL · LonH / LonL · dmax / dmin</span> Key liquidity levels plotted on charts: rolling intraday highs/lows (<code>15mH</code>/<code>15mL</code>), <strong>Asia range</strong> (<code>00:00–07:00 UTC / 04:00–11:00 MUT</code>), <strong>London range</strong> (<code>07:00–13:00 UTC / 11:00–17:00 MUT</code>), and 24h highs/lows (<code>dmax</code>/<code>dmin</code>). On <code>detail.html</code>, <span class="hi-p">EMAs</span> and <span class="hi-p">SMC</span> default to <strong>OFF</strong> to keep the chart clean before order-flow execution.</div>
+    <div class="item"><span class="term">15mH / 15mL · AsiaH / AsiaL · LonH / LonL · dmax / dmin</span> Key liquidity levels plotted on charts: rolling intraday highs/lows (<code>15mH</code>/<code>15mL</code>), <strong>Asia range</strong> (<code>00:00–07:00 UTC / 04:00–11:00 MUT</code>, labeled <code>(early)</code> before <code>03:00 UTC</code>), <strong>London range</strong> (<code>07:00–13:00 UTC / 11:00–17:00 MUT</code>), and 24h highs/lows (<code>dmax</code>/<code>dmin</code>).</div>
+  </section>
+
+  <section id="sec-detail" class="guide-sec">
+    <h2>7. Big Chart (`detail.html`), Market Info (`I`) &amp; Auto Trade Plan (`P`)</h2>
+    <div class="item"><span class="term">Decluttered Defaults</span> On <code>detail.html</code>, candles, volume, <code>15mH</code>/<code>15mL</code>, <code>dmax</code>/<code>dmin</code>, <code>Asia</code>/<code>London</code> H/L, <code>1h SwH</code>/<code>SwL</code>, <code>4x</code> walls, and <code>SWEEP</code>/<code>RECLAIM</code> tags start <strong>ON</strong>; <span class="hi-p">EMAs</span>, <span class="hi-p">SMC</span>, and <span class="hi-p">Plan</span> start <strong>OFF</strong> until toggled.</div>
+    <div class="item"><span class="term">Market Info (i / Shortcut I)</span> Opens full multi-timeframe price changes (<code>5m</code> to <code>1w</code>), session levels, <code>NATR</code>, 5m flow, derivatives, and <strong>Copy JSON / Export JSON</strong>.</div>
+    <div class="item"><span class="term">Auto Trade Plan (Plan: OFF/ON / Shortcut P)</span> Reveals an on-demand live plan drawer with <strong>Bull / Bear / Wait %</strong>, <strong>Long Breakout + Pullback</strong> entries, <strong>Short Sweep-Fail / Breakdown</strong> entries, <strong>Stop / Invalidation</strong>, <strong>ATR-scaled TP1 &amp; TP2 (`R:R`)</strong>, and a one-click <strong>Copy Plan</strong> button.</div>
   </section>
 
   <section id="sec-smc" class="guide-sec">
-    <h2>7. BOS, CHoCH &amp; SMC Abbreviations</h2>
+    <h2>8. BOS, CHoCH &amp; SMC Abbreviations</h2>
     <div class="item"><span class="term">1h BOS / BOS</span> <strong>Break of Structure:</strong> A candle closes beyond a prior swing high (in an uptrend) or swing low (in a downtrend), confirming trend continuation.</div>
     <div class="item"><span class="term">1h SwH / 1h SwL</span> <strong>1-Hour Swing High / Swing Low:</strong> Key 1h pivot high/low liquidity levels shown alongside 1h structure.</div>
     <div class="item"><span class="term">CHoCH</span> <strong>Change of Character:</strong> First break against the prior swing trend, flagging a potential momentum shift or reversal.</div>
@@ -253,7 +261,7 @@
   </section>
 
   <section id="sec-tiger" class="guide-sec">
-    <h2>8. Tiger.com Execution Routine &amp; AI JSON Export</h2>
+    <h2>9. Tiger.com Execution Routine &amp; AI JSON Export</h2>
     <h3>Pre-Session &amp; Opening Buffer</h3>
     <div class="item">Pick your top 5 pairs with <span class="hi-g">London Pick</span> or <span class="hi-g">NY Pick</span>, star them with <strong>★</strong>, and open them in <strong>Tiger.com</strong>. Avoid market orders during the first 5 minutes of the NY cash open (<code>14:25–14:35 UTC / 18:25–18:35 MUT</code>) while spreads spike.</div>
     <h3>Bounce / Reclaim (Sweep &amp; Rejection)</h3>
@@ -261,7 +269,7 @@
     <h3>Bull or Bear Breakout (Expansion)</h3>
     <div class="item">A full-bodied <code>5m</code> candle closes cleanly beyond the boundary aligned with the <code>1H</code> trend while Tiger.com shows the wall eaten, <strong>Cumulative Delta</strong> expanding, and <code>OI (+)</code> rising. Enter on the first clean retest of the broken level with a stop back inside the prior range.</div>
     <h3>Copy AI JSON &amp; Export JSON</h3>
-    <div class="item"><span class="term">Copy AI JSON / Export JSON</span> Copies or downloads a full JSON snapshot (including session levels, distances to Asia/London/15m/24h levels, SMC, order book walls, and recent candles) for quick paste or upload into Google AI Studio.</div>
+    <div class="item"><span class="term">Copy AI JSON / Export JSON</span> Copies or downloads a full JSON snapshot (including session levels, distances to Asia/London/15m/24h levels, SMC, order book walls, and recent candles) for quick paste or upload into OrderFlow Desk / Google AI Studio.</div>
   </section>
 
   <script>
