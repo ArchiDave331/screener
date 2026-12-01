@@ -538,6 +538,7 @@
       padding: 15px 17px;
       font-size: 0.78rem;
       line-height: 1.55;
+      font-variant-numeric: tabular-nums;
     }
     .modal-head {
       display: flex;
@@ -1174,6 +1175,163 @@
       ctx.fillText(`${activeTf.toUpperCase()} · ${n} bars`, 6, padTop + plotH + 3);
     }
 
+    async function openCardMarketInfoModal(sym) {
+      const it = scannedItems.find(x => x.symbol === sym);
+      const base = sym.replace("USDT", "");
+      const backdrop = document.getElementById("infoModalBackdrop");
+      const titleEl = document.getElementById("modalTitle");
+      const bodyEl = document.getElementById("modalBody");
+
+      titleEl.textContent = `Market info — ${base}/USDT`;
+      backdrop.classList.add("open");
+      bodyEl.innerHTML = `<div style="padding:20px;text-align:center;color:var(--muted);font-size:0.8rem">Loading ${base} market metrics...</div>`;
+
+      try {
+        const safeFetch = (url, fb = null) => fetchJson(url).catch(() => fb);
+        const [exInfo, prem, oiNow, k1m, k5m, k15m, k1h, k4h, k1d] = await Promise.all([
+          safeFetch(`${FAPI}/fapi/v1/exchangeInfo`, null),
+          safeFetch(`${FAPI}/fapi/v1/premiumIndex?symbol=${sym}`, {}),
+          safeFetch(`${FAPI}/fapi/v1/openInterest?symbol=${sym}`, {}),
+          safeFetch(`${FAPI}/fapi/v1/klines?symbol=${sym}&interval=1m&limit=25`, []),
+          safeFetch(`${FAPI}/fapi/v1/klines?symbol=${sym}&interval=5m&limit=25`, []),
+          safeFetch(`${FAPI}/fapi/v1/klines?symbol=${sym}&interval=15m&limit=65`, []),
+          safeFetch(`${FAPI}/fapi/v1/klines?symbol=${sym}&interval=1h&limit=60`, []),
+          safeFetch(`${FAPI}/fapi/v1/klines?symbol=${sym}&interval=4h&limit=30`, []),
+          safeFetch(`${FAPI}/fapi/v1/klines?symbol=${sym}&interval=1d&limit=8`, [])
+        ]);
+
+        const pK = (a) => Array.isArray(a)
+          ? a.map(k => ({
+              t: k[0], o: parseFloat(k[1]), h: parseFloat(k[2]), l: parseFloat(k[3]), c: parseFloat(k[4]),
+              v: parseFloat(k[5]), q: parseFloat(k[7] || 0), tr: parseInt(k[8] || 0, 10), tbq: parseFloat(k[10] || 0)
+            }))
+          : [];
+
+        const d1m = pK(k1m), d5m = pK(k5m), d15m = pK(k15m), d1h = pK(k1h), d4h = pK(k4h), d1d = pK(k1d);
+        const lastPx = it?.price || d1m.at(-1)?.c || 0;
+        const pctBack = (s, b) => s.length > b && s[s.length - 1 - b].c > 0
+          ? ((lastPx - s[s.length - 1 - b].c) / s[s.length - 1 - b].c) * 100
+          : null;
+        const natr = (s) => {
+          const v = calcATRSeries(s, 14).at(-1);
+          return v && lastPx > 0 ? (v / lastPx) * 100 : null;
+        };
+        const fmtSigned = (v, d = 2) => (v === null || v === undefined || isNaN(v)) ? "--" : `${v >= 0 ? "+" : ""}${v.toFixed(d)}%`;
+
+        const chg5m = pctBack(d1m, 5), chg1h = pctBack(d1h, 1), chg4h = pctBack(d4h, 1);
+        const chg24h = it?.chgPct ?? pctBack(d1d, 1);
+        const chg1w = pctBack(d1d, Math.min(7, d1d.length - 1));
+
+        let asiaHi = null, asiaLo = null, lonHi = null, lonLo = null;
+        if (d15m.length) {
+          const latestDate = new Date(d15m.at(-1).t);
+          const dayStart = Date.UTC(latestDate.getUTCFullYear(), latestDate.getUTCMonth(), latestDate.getUTCDate());
+          for (const k of d15m) {
+            if (k.t < dayStart) continue;
+            const hr = new Date(k.t).getUTCHours();
+            if (hr >= 0 && hr < 7) {
+              asiaHi = asiaHi === null ? k.h : Math.max(asiaHi, k.h);
+              asiaLo = asiaLo === null ? k.l : Math.min(asiaLo, k.l);
+            } else if (hr >= 7 && hr < 13) {
+              lonHi = lonHi === null ? k.h : Math.max(lonHi, k.h);
+              lonLo = lonLo === null ? k.l : Math.min(lonLo, k.l);
+            }
+          }
+        }
+
+        const h1Ema20 = calcEMA(d1h, 20).at(-1) ?? null;
+        let globalScore = 0;
+        if (chg4h !== null) globalScore += chg4h > 0.2 ? 1 : chg4h < -0.2 ? -1 : 0;
+        if (chg1h !== null) globalScore += chg1h > 0.15 ? 1 : chg1h < -0.15 ? -1 : 0;
+        if (h1Ema20) globalScore += lastPx >= h1Ema20 ? 1 : -1;
+        const globalDir = globalScore >= 2 ? "BULL" : globalScore <= -2 ? "BEAR" : "RANGE";
+
+        const localDir = it?.bias || "RANGE";
+        const vol1h = d1h.at(-1)?.q || 0;
+        const avg1h = d1h.slice(-13, -1).reduce((a, b) => a + b.q, 0) / Math.max(1, d1h.slice(-13, -1).length);
+        const last5 = d1m.slice(-5);
+        const q5 = last5.reduce((a, b) => a + b.q, 0), b5 = last5.reduce((a, b) => a + b.tbq, 0), tr5 = last5.reduce((a, b) => a + b.tr, 0);
+        const buys5Pct = q5 > 0 ? Math.round((b5 / q5) * 100) : 50;
+        const flow5Pct = q5 > 0 ? Math.round(((b5 - (q5 - b5)) / q5) * 100) : 0;
+        const avgTr = tr5 > 0 ? q5 / tr5 : 0;
+
+        const fundingPct = (parseFloat(prem?.lastFundingRate) || 0) * 100;
+        const idxPx = parseFloat(prem?.indexPrice) || lastPx;
+        const premiumPct = idxPx > 0 ? (((parseFloat(prem?.markPrice) || lastPx) - idxPx) / idxPx) * 100 : 0;
+        const oiUsd = (parseFloat(oiNow?.openInterest) || 0) * lastPx;
+        const oiChg24h = it?.oiChgPct ?? null;
+
+        const symMeta = exInfo?.symbols?.find(s => s.symbol === sym);
+        const yrs = symMeta?.onboardDate ? `${Math.max(1, Math.floor((Date.now() - symMeta.onboardDate) / (86400 * 1000 * 365)))}y` : "Perp";
+        const cCls = (v) => v > 0 ? "pos" : v < 0 ? "neg" : "";
+        const dirCls = (d) => d === "BULL" ? "pos" : d === "BEAR" ? "neg" : "warn";
+        const tile = (lbl, val, cls = "") => `<div style="background:#171b22;border:1px solid #222833;border-radius:8px;padding:7px 9px"><div style="font-size:0.62rem;font-weight:700;color:var(--muted);margin-bottom:2px">${lbl}</div><div style="font-size:0.84rem;font-weight:800" class="${cls}">${val}</div></div>`;
+
+        bodyEl.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;background:#171b22;border:1px solid #232934;border-radius:10px;padding:10px 12px;margin-bottom:10px">
+            <div style="display:flex;align-items:center;gap:10px">
+              <div style="width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;font-weight:800;font-size:0.85rem;display:flex;align-items:center;justify-content:center">${base.slice(0, 3)}</div>
+              <div><div style="font-weight:800">${base}</div><div style="font-size:0.7rem;color:var(--muted)">${sym} · PERP</div></div>
+            </div>
+            <div style="text-align:right;font-size:0.72rem;color:var(--muted)">Listed on Binance<br><strong style="color:var(--text)">${yrs}</strong></div>
+          </div>
+
+          <div style="font-size:0.66rem;font-weight:700;letter-spacing:0.6px;color:var(--muted);margin:10px 0 5px">GLOBAL &amp; LOCAL TREND</div>
+          <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px">
+            ${tile("GLOBAL TREND (1H/4H)", `${globalDir} (${globalScore >= 0 ? "+" : ""}${globalScore})`, dirCls(globalDir))}
+            ${tile(`LOCAL TREND (${activeTf.toUpperCase()})`, localDir, dirCls(localDir))}
+          </div>
+
+          <div style="font-size:0.66rem;font-weight:700;letter-spacing:0.6px;color:var(--muted);margin:10px 0 5px">PRICE</div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">
+            ${tile("LAST", fmtPrice(lastPx, lastPx))}
+            ${tile("5M", fmtSigned(chg5m), cCls(chg5m))}
+            ${tile("1H", fmtSigned(chg1h), cCls(chg1h))}
+            ${tile("4H", fmtSigned(chg4h), cCls(chg4h))}
+            ${tile("24H", fmtSigned(chg24h), cCls(chg24h))}
+            ${tile("1W", fmtSigned(chg1w), cCls(chg1w))}
+          </div>
+
+          <div style="font-size:0.66rem;font-weight:700;letter-spacing:0.6px;color:var(--muted);margin:10px 0 5px">SESSION LEVELS (UTC)</div>
+          <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px">
+            ${tile("ASIA H / L (00-07)", `${asiaHi ? fmtPrice(asiaHi, lastPx) : "--"} / ${asiaLo ? fmtPrice(asiaLo, lastPx) : "--"}`)}
+            ${tile("LONDON H / L (07-13)", `${lonHi ? fmtPrice(lonHi, lastPx) : "--"} / ${lonLo ? fmtPrice(lonLo, lastPx) : "--"}`)}
+          </div>
+
+          <div style="font-size:0.66rem;font-weight:700;letter-spacing:0.6px;color:var(--muted);margin:10px 0 5px">VOLATILITY (NATR)</div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">
+            ${tile("1M", natr(d1m) !== null ? natr(d1m).toFixed(2) + "%" : "--")}
+            ${tile("5M", natr(d5m) !== null ? natr(d5m).toFixed(2) + "%" : "--")}
+            ${tile("1H", natr(d1h) !== null ? natr(d1h).toFixed(2) + "%" : "--")}
+          </div>
+
+          <div style="font-size:0.66rem;font-weight:700;letter-spacing:0.6px;color:var(--muted);margin:10px 0 5px">VOLUME &amp; TRADES</div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">
+            ${tile("VOL 1H", fmtUsdShort(vol1h))}
+            ${tile("VOL 24H", fmtUsdShort(it?.vol24h || 0))}
+            ${tile("VOL GROWTH", `${(avg1h > 0 ? vol1h / avg1h : 1).toFixed(2)}x`, avg1h > 0 && vol1h / avg1h >= 1.2 ? "pos" : "")}
+            ${tile("BUYS 5M", `${buys5Pct}%`, buys5Pct >= 52 ? "pos" : buys5Pct <= 48 ? "neg" : "")}
+            ${tile("AVG TRADE", fmtUsd(avgTr))}
+            ${tile("FLOW 5M", `${flow5Pct >= 0 ? "+" : ""}${flow5Pct}%`, cCls(flow5Pct))}
+          </div>
+
+          <div style="font-size:0.66rem;font-weight:700;letter-spacing:0.6px;color:var(--muted);margin:10px 0 5px">DERIVATIVES</div>
+          <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px">
+            ${tile("FUNDING", fmtSigned(fundingPct, 4), cCls(fundingPct))}
+            ${tile("PREMIUM", fmtSigned(premiumPct, 3), cCls(premiumPct))}
+            ${tile("OPEN INT.", fmtUsd(oiUsd))}
+            ${tile("OI CHG 24H", fmtSigned(oiChg24h, 1), cCls(oiChg24h))}
+          </div>
+
+          <div style="margin-top:10px;text-align:right">
+            <a href="detail.html?symbol=${encodeURIComponent(sym)}&tf=${encodeURIComponent(activeTf)}" target="_blank" rel="noopener noreferrer" class="cyan" style="font-weight:800;text-decoration:none">Open Full Detail Chart in New Tab →</a>
+          </div>
+        `;
+      } catch (err) {
+        bodyEl.innerHTML = `<div style="padding:18px;color:var(--red)">Error loading market info: ${err.message}</div>`;
+      }
+    }
+
     function renderCards() {
       const grid = document.getElementById("cardsGrid");
       const q = searchQuery.trim().toLowerCase();
@@ -1234,7 +1392,7 @@
               <div class="card-id">
                 <button type="button" class="star-btn ${isPinned ? "active" : ""}" data-pin="${it.symbol}" title="Pin / Unpin (max 5)">${isPinned ? "★" : "☆"}</button>
                 <a class="sym-link" href="detail.html?symbol=${encodeURIComponent(it.symbol)}&tf=${encodeURIComponent(activeTf)}" target="_blank" rel="noopener noreferrer">${it.base}</a>
-                <button type="button" class="card-info-btn" data-info="${it.symbol}" title="Quick summary">i</button>
+                <button type="button" class="card-info-btn" data-info="${it.symbol}" title="Market info">i</button>
                 <span class="card-px">$${fmtPrice(it.price, it.price)}</span>
                 <span class="card-chg ${it.chgPct >= 0 ? "pos" : "neg"}">${it.chgPct >= 0 ? "+" : ""}${it.chgPct.toFixed(2)}%</span>
               </div>
@@ -1303,19 +1461,7 @@
         btn.addEventListener("click", (e) => {
           e.preventDefault();
           e.stopPropagation();
-          const sym = btn.dataset.info;
-          const it = scannedItems.find(x => x.symbol === sym);
-          if (!it) return;
-          document.getElementById("modalTitle").textContent = `${it.base}/USDT (${activeTf}) Quick Read`;
-          document.getElementById("modalBody").innerHTML = `
-            <p><strong>Price:</strong> $${fmtPrice(it.price, it.price)} (${it.chgPct >= 0 ? "+" : ""}${it.chgPct.toFixed(2)}%)</p>
-            <p><strong>Bias &amp; Verdict:</strong> ${it.bias} · <b>${it.verdict}</b> (Bull ${it.bullPct}% · Wait ${it.waitPct}% · Bear ${it.bearPct}%)</p>
-            ${it.isPreBurst ? `<p class="purple"><strong>PRE-BURST COIL DETECTED:</strong> Tight NATR (${it.natrPct.toFixed(2)}%) + rising OI (${it.oiChgPct.toFixed(1)}%) right at range boundary.</p>` : ""}
-            <p><strong>Volatility:</strong> NATR 14 is <b>${it.natrPct.toFixed(2)}%</b>${it.isHighVol ? " (High Volatility ≥0.75% — size down &amp; watch wicks)" : ""}</p>
-            <p><strong>Flow:</strong> 24h OI ${it.oiChgPct !== null ? `${it.oiChgPct.toFixed(1)}%` : "--"} · Taker B/S ${it.takerRatio !== null ? it.takerRatio.toFixed(2) : "--"} · 24h Vol ${fmtUsd(it.vol24h)}</p>
-            <p style="margin-top:8px"><a href="detail.html?symbol=${encodeURIComponent(it.symbol)}&tf=${encodeURIComponent(activeTf)}" target="_blank" rel="noopener noreferrer" class="cyan">Open Full Detail Chart in New Tab →</a></p>
-          `;
-          document.getElementById("infoModalBackdrop").classList.add("open");
+          openCardMarketInfoModal(btn.dataset.info);
         });
       });
 
