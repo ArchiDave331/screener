@@ -325,6 +325,11 @@
       color: var(--yellow);
       border-color: rgba(240, 185, 11, 0.48);
     }
+    .filter-chip.pre-burst-chip.active {
+      background: var(--purple-bg);
+      color: var(--purple);
+      border-color: rgba(192, 132, 252, 0.55);
+    }
     .scan-meta {
       font-size: 0.73rem;
       color: var(--muted);
@@ -352,10 +357,12 @@
       flex-direction: column;
       gap: 7px;
       min-width: 0;
-      transition: border-color 0.14s;
+      cursor: pointer;
+      transition: border-color 0.14s, transform 0.1s;
     }
-    .perp-card:hover { border-color: #323c4d; }
+    .perp-card:hover { border-color: #3a4559; }
     .perp-card.pinned { border-color: rgba(240, 185, 11, 0.45); }
+    .perp-card.pre-burst-card { border-color: rgba(192, 132, 252, 0.48); }
 
     .card-top {
       display: flex;
@@ -438,6 +445,7 @@
     .mini-badge.bear { background: var(--red-bg); color: var(--red); border-color: rgba(239, 83, 80, 0.4); }
     .mini-badge.range { background: var(--yellow-bg); color: var(--yellow); border-color: rgba(240, 185, 11, 0.35); }
     .mini-badge.high-vol { background: rgba(240, 185, 11, 0.16); color: var(--yellow); border-color: rgba(240, 185, 11, 0.45); }
+    .mini-badge.pre-burst { background: var(--purple-bg); color: var(--purple); border-color: rgba(192, 132, 252, 0.5); }
 
     .card-stats {
       display: grid;
@@ -642,6 +650,7 @@
     <div class="filter-chips" id="filterChips">
       <button class="filter-chip active" data-filter="all">All</button>
       <button class="filter-chip" data-filter="pinned">Pinned (<span id="pinnedCount">0</span>/5)</button>
+      <button class="filter-chip pre-burst-chip" data-filter="preBurst">Pre-Burst (Coil+OI)</button>
       <button class="filter-chip" data-filter="bull">Bull</button>
       <button class="filter-chip" data-filter="bear">Bear</button>
       <button class="filter-chip high-vol-chip" data-filter="highVol">High Vol (≥0.75%)</button>
@@ -705,6 +714,11 @@
 
     let scannedItems = [];
     let latestNews = [];
+
+    function openSymbolDetail(sym) {
+      if (!sym) return;
+      window.location.href = `detail.html?symbol=${encodeURIComponent(sym)}&tf=${encodeURIComponent(activeTf)}`;
+    }
 
     const fmtUsd = (n) => {
       if (!n || isNaN(n)) return "$0";
@@ -942,6 +956,7 @@
       const winHl = computeWindowHighLow(klines, activeTf, hlWindow);
       const distHiPct = winHl.hi > 0 ? Math.abs((winHl.hi - px) / px) * 100 : 99;
       const distLoPct = winHl.lo > 0 ? Math.abs((px - winHl.lo) / px) * 100 : 99;
+      const minEdgeDist = Math.min(distHiPct, distLoPct);
 
       let oiChgPct = null;
       if (Array.isArray(oiHist) && oiHist.length >= 2) {
@@ -958,6 +973,25 @@
       const walls = extractBookWalls(bookRes?.bids, bookRes?.asks, px);
       const sweep = detectSweep(klines, dMax, dMin);
       const reclaim = detectReclaim(klines, activeTf, hlWindow);
+
+      const coilMaxRng = parseFloat(document.getElementById("coilMaxRngInput").value) || 6;
+      const nearDistFilter = parseFloat(document.getElementById("nearDistInput").value) || 0.35;
+      const minNatrFilter = parseFloat(document.getElementById("minNatrInput").value) || 0;
+
+      const hasFlowOrWall = Boolean(
+        reclaim ||
+        sweep ||
+        walls.topBid ||
+        walls.topAsk ||
+        (takerRatio !== null && (takerRatio >= 1.04 || takerRatio <= 0.96))
+      );
+      const isPreBurst = Boolean(
+        natrPct <= 0.45 &&
+        rngPct <= Math.max(coilMaxRng, 6.5) &&
+        (oiChgPct !== null && oiChgPct >= 1.5) &&
+        minEdgeDist <= Math.max(nearDistFilter, 0.35) &&
+        hasFlowOrWall
+      );
 
       let bias = "RANGE";
       if (ema6 > ema12 && ema12 > ema50 && chgPct >= 0) bias = "BULL";
@@ -982,7 +1016,7 @@
       if (reclaim || sweep?.type === "bull") bullScore += 14;
       if (sweep?.type === "bear") bearScore += 14;
 
-      if (Math.min(distHiPct, distLoPct) <= 0.08) waitScore += 14;
+      if (minEdgeDist <= 0.08) waitScore += 14;
       if (natrPct < 0.20) waitScore += 12;
 
       const total = Math.max(1, bullScore + bearScore + waitScore);
@@ -1003,16 +1037,13 @@
       const baseTicker = raw.symbol.replace("USDT", "").toLowerCase();
       const hasNews = latestNews.some(n => n.title.toLowerCase().includes(baseTicker) || n.body.includes(` ${baseTicker} `));
 
-      const minNatrFilter = parseFloat(document.getElementById("minNatrInput").value) || 0;
-      const nearDistFilter = parseFloat(document.getElementById("nearDistInput").value) || 0.35;
-
       let finalScore = bullPct - bearPct;
       if (activeMode === "trend") {
         finalScore = Math.abs(chgPct) * 5 + (takerRatio ? Math.abs(takerRatio - 1) * 20 : 0) + (bias !== "RANGE" ? 15 : 0);
       } else if (activeMode === "ny_pick" || activeMode === "london_pick") {
-        finalScore += (Math.min(distHiPct, distLoPct) <= nearDistFilter ? 20 : 0) + (reclaim ? 16 : 0) + (sweep ? 12 : 0);
+        finalScore += (minEdgeDist <= nearDistFilter ? 20 : 0) + (reclaim ? 16 : 0) + (sweep ? 12 : 0) + (isPreBurst ? 18 : 0);
       } else if (activeMode === "coil" || activeMode === "squeeze") {
-        finalScore = (10 - rngPct) * 6 + (Math.min(distHiPct, distLoPct) <= nearDistFilter ? 18 : 0);
+        finalScore = (10 - rngPct) * 6 + (minEdgeDist <= nearDistFilter ? 18 : 0) + (isPreBurst ? 24 : 0);
       } else if (activeMode === "volatility" || activeMode === "surge") {
         finalScore = natrPct * 35 + Math.abs(chgPct) * 2;
       }
@@ -1043,11 +1074,12 @@
         reclaim,
         hasNews,
         klines: klines.slice(-60),
+        isPreBurst,
         isHighVol: natrPct >= HIGH_VOL_NATR_THRESHOLD,
         isHighVola: natrPct >= Math.max(minNatrFilter, 0.35),
         isNearHi: distHiPct <= nearDistFilter,
         isNearLo: distLoPct <= nearDistFilter,
-        isNearHl: Math.min(distHiPct, distLoPct) <= nearDistFilter,
+        isNearHl: minEdgeDist <= nearDistFilter,
         _score: finalScore
       };
     }
@@ -1150,6 +1182,7 @@
         if (q && !it.symbol.toLowerCase().includes(q) && !it.base.toLowerCase().includes(q)) return false;
 
         if (activeFilters.has("pinned") && !isPinned) return false;
+        if (activeFilters.has("preBurst") && !it.isPreBurst) return false;
         if (activeFilters.has("bull") && it.bias !== "BULL") return false;
         if (activeFilters.has("bear") && it.bias !== "BEAR") return false;
         if (activeFilters.has("highVol") && !it.isHighVol) return false;
@@ -1195,16 +1228,17 @@
           : `<span style="color:var(--muted)">No ${WALL_MULTIPLIER}x Ask</span>`;
 
         return `
-          <article class="perp-card ${isPinned ? "pinned" : ""}" data-sym="${it.symbol}">
+          <article class="perp-card ${isPinned ? "pinned" : ""} ${it.isPreBurst ? "pre-burst-card" : ""}" data-sym="${it.symbol}">
             <div class="card-top">
               <div class="card-id">
-                <button class="star-btn ${isPinned ? "active" : ""}" data-pin="${it.symbol}" title="Pin / Unpin (max 5)">${isPinned ? "★" : "☆"}</button>
-                <a class="sym-link" href="detail.html?symbol=${it.symbol}&tf=${activeTf}">${it.base}</a>
-                <button class="card-info-btn" data-info="${it.symbol}" title="Quick summary">i</button>
+                <button type="button" class="star-btn ${isPinned ? "active" : ""}" data-pin="${it.symbol}" title="Pin / Unpin (max 5)">${isPinned ? "★" : "☆"}</button>
+                <a class="sym-link" href="detail.html?symbol=${encodeURIComponent(it.symbol)}&tf=${encodeURIComponent(activeTf)}">${it.base}</a>
+                <button type="button" class="card-info-btn" data-info="${it.symbol}" title="Quick summary">i</button>
                 <span class="card-px">$${fmtPrice(it.price, it.price)}</span>
                 <span class="card-chg ${it.chgPct >= 0 ? "pos" : "neg"}">${it.chgPct >= 0 ? "+" : ""}${it.chgPct.toFixed(2)}%</span>
               </div>
               <div class="card-badges">
+                ${it.isPreBurst ? `<span class="mini-badge pre-burst">PRE-BURST</span>` : ""}
                 <span class="mini-badge">${nearTag}</span>
                 ${it.isHighVol ? `<span class="mini-badge high-vol">HIGH VOL</span>` : ""}
                 <span class="mini-badge ${biasCls}">${it.bias}</span>
@@ -1250,6 +1284,7 @@
 
       grid.querySelectorAll("[data-pin]").forEach(btn => {
         btn.addEventListener("click", (e) => {
+          e.preventDefault();
           e.stopPropagation();
           const sym = btn.dataset.pin;
           if (pinnedSymbols.has(sym)) {
@@ -1265,6 +1300,7 @@
 
       grid.querySelectorAll("[data-info]").forEach(btn => {
         btn.addEventListener("click", (e) => {
+          e.preventDefault();
           e.stopPropagation();
           const sym = btn.dataset.info;
           const it = scannedItems.find(x => x.symbol === sym);
@@ -1273,20 +1309,24 @@
           document.getElementById("modalBody").innerHTML = `
             <p><strong>Price:</strong> $${fmtPrice(it.price, it.price)} (${it.chgPct >= 0 ? "+" : ""}${it.chgPct.toFixed(2)}%)</p>
             <p><strong>Bias &amp; Verdict:</strong> ${it.bias} · <b>${it.verdict}</b> (Bull ${it.bullPct}% · Wait ${it.waitPct}% · Bear ${it.bearPct}%)</p>
+            ${it.isPreBurst ? `<p class="purple"><strong>PRE-BURST COIL DETECTED:</strong> Tight NATR (${it.natrPct.toFixed(2)}%) + rising OI (${it.oiChgPct.toFixed(1)}%) right at range boundary.</p>` : ""}
             <p><strong>Volatility:</strong> NATR 14 is <b>${it.natrPct.toFixed(2)}%</b>${it.isHighVol ? " (High Volatility ≥0.75% — size down &amp; watch wicks)" : ""}</p>
             <p><strong>Flow:</strong> 24h OI ${it.oiChgPct !== null ? `${it.oiChgPct.toFixed(1)}%` : "--"} · Taker B/S ${it.takerRatio !== null ? it.takerRatio.toFixed(2) : "--"} · 24h Vol ${fmtUsd(it.vol24h)}</p>
-            <p style="margin-top:8px"><a href="detail.html?symbol=${it.symbol}&tf=${activeTf}" class="cyan">Open Full Detail Chart →</a></p>
+            <p style="margin-top:8px"><a href="detail.html?symbol=${encodeURIComponent(it.symbol)}&tf=${encodeURIComponent(activeTf)}" class="cyan">Open Full Detail Chart →</a></p>
           `;
           document.getElementById("infoModalBackdrop").classList.add("open");
         });
       });
 
-      grid.querySelectorAll(".card-canvas").forEach(cv => {
-        const sym = cv.dataset.sym;
+      grid.querySelectorAll(".perp-card").forEach(card => {
+        const sym = card.dataset.sym;
+        const cv = card.querySelector(".card-canvas");
         const it = scannedItems.find(x => x.symbol === sym);
-        if (it) drawCardCanvas(cv, it);
-        cv.addEventListener("click", () => {
-          window.location.href = `detail.html?symbol=${sym}&tf=${activeTf}`;
+        if (cv && it) drawCardCanvas(cv, it);
+
+        card.addEventListener("click", (e) => {
+          if (e.target.closest("[data-pin], [data-info], a")) return;
+          openSymbolDetail(sym);
         });
       });
     }
@@ -1489,9 +1529,9 @@
     document.getElementById("guideBtn").addEventListener("click", () => {
       document.getElementById("modalTitle").textContent = "How to Use the Screener";
       document.getElementById("modalBody").innerHTML = `
-        <p><strong>1. Pin Up to 5 Pairs (★):</strong> Pinned contracts stay at the top of your grid across scans.</p>
-        <p><strong>2. Trend Mode + High Vol Filter:</strong> Use <b>Trend</b> to spot active directional leaders, and click <b>High Vol (≥0.75%)</b> to isolate or filter high-NATR movers.</p>
-        <p><strong>3. Click Any Card or Symbol:</strong> Opens <b>detail.html</b> with live order book depth, walls, and R-scaled profit targets.</p>
+        <p><strong>1. Pre-Burst (Coil+OI):</strong> Flags tight ranges (NATR ≤ 0.45%) with rising Open Interest (≥ +1.5%) right at a boundary—ideal for catching breakouts before they explode.</p>
+        <p><strong>2. Trend + High Vol (≥0.75%):</strong> Finds already-moving directional runners and filters high-NATR movers.</p>
+        <p><strong>3. Click Any Card:</strong> Opens <b>detail.html</b> with live order book depth, walls, and R-scaled profit targets.</p>
       `;
       document.getElementById("infoModalBackdrop").classList.add("open");
     });
