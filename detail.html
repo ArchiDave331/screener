@@ -314,6 +314,17 @@
     .verdict-chip.bear { background: var(--red-bg); color: var(--red); border: 1px solid rgba(239, 83, 80, 0.45); }
     .verdict-chip.wait { background: var(--yellow-bg); color: var(--yellow); border: 1px solid rgba(240, 185, 11, 0.45); }
 
+    .strat-chip {
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 4px 8px;
+      border-radius: 7px;
+      background: var(--cyan-bg);
+      color: var(--cyan);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      text-transform: uppercase;
+    }
+
     .rec-sections-grid {
       display: grid;
       grid-template-columns: 1fr;
@@ -649,8 +660,8 @@
         <button class="tf-btn" data-tf="1h">1h</button>
         <button class="tf-btn" data-tf="4h">4h</button>
       </div>
-      <button id="toggleRecBtn" class="toggle-btn rec-btn" title="Show/Hide Math & Probability Recommendation (Shortcut: R)">Rec: OFF</button>
-      <button id="togglePlanBtn" class="toggle-btn plan-btn" title="Show/Hide Auto Trade Plan (Shortcut: P)">Plan: OFF</button>
+      <button id="toggleRecBtn" class="toggle-btn rec-btn" title="Show/Hide Spot Strategy & Chart Markers (Shortcut: R)">Rec: OFF</button>
+      <button id="togglePlanBtn" class="toggle-btn plan-btn" title="Show/Hide Human Spot Plan & Chart Markers (Shortcut: P)">Plan: OFF</button>
       <button id="toggleWallsBtn" class="toggle-btn active">Walls: ON</button>
       <button id="toggleSessBtn" class="toggle-btn active">Sessions: ON</button>
       <button id="toggleEmasBtn" class="toggle-btn">EMAs: OFF</button>
@@ -672,7 +683,7 @@
     <span>Active Walls <b id="mWallsSummary">--</b></span>
   </section>
 
-  <section id="recPanel" class="rec-panel" aria-label="Statistical Recommendation & Probability">
+  <section id="recPanel" class="rec-panel" aria-label="Statistical Recommendation & Spot Strategy">
     <div class="rec-prob-top">
       <div class="prob-card-bull">
         <div class="prob-hdr">
@@ -705,7 +716,8 @@
 
     <div class="rec-actions-row">
       <div class="rr-pills">
-        <span id="recVerdictBadge" class="verdict-chip wait">WAIT / NO-EDGE</span>
+        <span id="recVerdictBadge" class="verdict-chip wait">STAND ASIDE</span>
+        <span id="recStratBadge" class="strat-chip">STRATEGY: WAIT</span>
         <span class="rr-chip">Spot Risk: <b id="recLongRisk" class="neg">--</b> · Target: <b id="recLongTp1Rr" class="pos">--</b></span>
         <span class="rr-chip">Expectancy Guide: <b id="recBeWr" class="warn">--</b></span>
       </div>
@@ -717,7 +729,7 @@
 
     <div class="rec-sections-grid">
       <div class="rec-box">
-        <h4>Spot Entry &amp; Exit</h4>
+        <h4>Spot Entry &amp; Exit (Marked on Chart)</h4>
         <div id="recEnterBody">--</div>
       </div>
       <div class="rec-box">
@@ -739,6 +751,7 @@
     <div class="plan-top">
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
         <span id="planVerdictBadge" class="plan-verdict wait">STAND ASIDE</span>
+        <span id="planStratBadge" class="strat-chip">STRATEGY: WAIT</span>
         <div class="plan-probs">
           <span class="pos">Bull <b id="planBullPct">--%</b></span>
           <span class="neg">Bear <b id="planBearPct">--%</b></span>
@@ -752,7 +765,7 @@
     </div>
     <div class="plan-grid">
       <div class="plan-box">
-        <div class="plan-box-title cyan">Action &amp; Spot Levels</div>
+        <div class="plan-box-title cyan">Spot Level &amp; Trigger</div>
         <div id="planLongBody">Calculating levels...</div>
       </div>
       <div class="plan-box">
@@ -773,8 +786,8 @@
           <span><i class="lg-dot" style="background:#1f8a70"></i>15mH / 15mL</span>
           <span><i class="lg-dot" style="background:#0284c7"></i>Asia H/L</span>
           <span><i class="lg-dot" style="background:#7c3aed"></i>London H/L</span>
-          <span><i class="lg-dot" style="background:#0ecb81"></i>Bid Wall</span>
-          <span><i class="lg-dot" style="background:#f6465d"></i>Ask Wall</span>
+          <span><i class="lg-dot" style="background:#0ecb81"></i>Bid Wall / Entry</span>
+          <span><i class="lg-dot" style="background:#f6465d"></i>Ask Wall / Stop</span>
         </div>
         <span id="hoverReadout">Move cursor over chart for OHLCV</span>
       </div>
@@ -1258,6 +1271,7 @@
 
       let verdictText = "STAND ASIDE (NO EDGE)";
       let verdictCls = "wait";
+      let strategyName = "STAND ASIDE + ALERTS";
       let side = "WAIT";
       let spotEntry = null;
       let spotStop = null;
@@ -1269,28 +1283,57 @@
 
       if (isBullEdge) {
         side = "LONG";
-        spotEntry = px <= longPullbackEntry * 1.0015 ? longPullbackEntry : longBreakEntry;
+        const isSweepReclaim = Boolean(state.nyReclaim || state.sweep?.type === "bull");
+        const isPullbackSpot = px <= longPullbackEntry * 1.0015;
+
+        if (isSuperHighVol) {
+          strategyName = "HALF-SIZE (0.5x) RETEST";
+          spotEntry = longPullbackEntry;
+        } else if (isSweepReclaim) {
+          strategyName = "SWEEP RECLAIM";
+          spotEntry = isPullbackSpot ? longPullbackEntry : px;
+        } else if (isPullbackSpot) {
+          strategyName = "TREND PULLBACK";
+          spotEntry = longPullbackEntry;
+        } else {
+          strategyName = "BREAKOUT / EXPANSION";
+          spotEntry = longBreakEntry;
+        }
+
         spotStop = longStop;
         spotTarget = longTp1;
         verdictText = isSuperHighVol ? "LONG SPOT · SIZE 0.5x" : "LONG SPOT";
         verdictCls = "bull";
-        spotTriggerRule = px <= longPullbackEntry * 1.0015
-          ? `Buy spot near <b>${fmtPrice(longPullbackEntry, px)}</b> once a ${activeTf} candle holds/reclaims above support.`
-          : `Buy spot once a ${activeTf} candle closes above <b>${fmtPrice(longBreakEntry, px)}</b> (${autoLv.lblH} break).`;
-        spotCircumstances = `1H is <b>${d1h}</b>, Bull edge is <b>${bullPct}%</b> vs Bear <b>${bearPct}%</b>, and flow/book supports upside (${state.takerRatio !== null ? "Taker " + state.takerRatio.toFixed(2) : "flow neutral"}, Bid ${state.book.bidImbalancePct}%).`;
+
+        spotTriggerRule = strategyName === "BREAKOUT / EXPANSION"
+          ? `Buy spot once a ${activeTf} candle closes above <b>${fmtPrice(spotEntry, px)}</b> (${autoLv.lblH} break).`
+          : `Buy spot at/above <b>${fmtPrice(spotEntry, px)}</b> once a ${activeTf} candle holds/reclaims support.`;
+        spotCircumstances = `<b>${strategyName}:</b> 1H is <b>${d1h}</b>, Bull edge is <b>${bullPct}%</b> vs Bear <b>${bearPct}%</b>, and flow/book supports upside (${state.takerRatio !== null ? "Taker " + state.takerRatio.toFixed(2) : "flow neutral"}, Bid ${state.book.bidImbalancePct}%).`;
         standAsideReason = isSuperHighVol
-          ? `NATR is <b>${natrPct.toFixed(2)}%</b> (high volatility): only take a half-size spot and avoid chasing extended spikes.`
-          : `If price stalls mid-range or volume dries up on the break, wait for a clean retest rather than forcing an entry.`;
+          ? `NATR is <b>${natrPct.toFixed(2)}%</b> (high volatility): use half-size and wait for a retest rather than chasing extended spikes.`
+          : `If price stalls mid-range or volume dries up on the trigger, wait for a clean retest instead of forcing an entry.`;
         abortRule = `Close back below <b>${fmtPrice(spotStop, px)}</b> or sudden loss of buyer flow/bid support.`;
       } else if (isBearEdge) {
         side = "SHORT";
+        const isSweepFail = state.sweep?.type === "bear";
+        if (isSuperHighVol) {
+          strategyName = "HALF-SIZE (0.5x) RETEST";
+        } else if (isSweepFail) {
+          strategyName = "FAILED SWEEP REVERSAL";
+        } else if (zone === "PREMIUM") {
+          strategyName = "PREMIUM REJECTION";
+        } else {
+          strategyName = "BREAKDOWN / EXPANSION";
+        }
+
         spotEntry = shortBreakEntry;
         spotStop = shortStop;
         spotTarget = shortTp1;
         verdictText = isSuperHighVol ? "SHORT SPOT · SIZE 0.5x" : "SHORT SPOT";
         verdictCls = "bear";
-        spotTriggerRule = `Enter short spot once a ${activeTf} candle closes below <b>${fmtPrice(shortBreakEntry, px)}</b> (or fails a sweep at <b>${fmtPrice(autoLv.hi, px)}</b>).`;
-        spotCircumstances = `Bear edge is <b>${bearPct}%</b> vs Bull <b>${bullPct}%</b> in a <b>${zone}</b> context (${state.takerRatio !== null ? "Taker " + state.takerRatio.toFixed(2) : "flow neutral"}, Bid ${state.book.bidImbalancePct}%).`;
+
+        spotTriggerRule = `Enter short spot once a ${activeTf} candle closes below <b>${fmtPrice(spotEntry, px)}</b> (or fails a sweep at <b>${fmtPrice(autoLv.hi, px)}</b>).`;
+        spotCircumstances = `<b>${strategyName}:</b> Bear edge is <b>${bearPct}%</b> vs Bull <b>${bullPct}%</b> in a <b>${zone}</b> context (${state.takerRatio !== null ? "Taker " + state.takerRatio.toFixed(2) : "flow neutral"}, Bid ${state.book.bidImbalancePct}%).`;
         standAsideReason = isSuperHighVol
           ? `NATR is <b>${natrPct.toFixed(2)}%</b> (high volatility): halve position size and watch for sharp short-covering wicks.`
           : `If price bounces cleanly off support or buyer flow flips aggressive, skip the short.`;
@@ -1298,6 +1341,7 @@
       } else {
         verdictText = "STAND ASIDE (NO EDGE)";
         verdictCls = "wait";
+        strategyName = "STAND ASIDE + ALERTS";
         spotTriggerRule = `Set two price alerts only: <b>Alert ≥ ${fmtPrice(longBreakEntry, px)}</b> (bull trigger) and <b>Alert ≤ ${fmtPrice(shortBreakEntry, px)}</b> (bear trigger).`;
         spotCircumstances = `Only enter once price reaches an alert level <b>and</b> a ${activeTf} candle closes past the trigger with clearer momentum/flow.`;
         standAsideReason = `Wait is <b>${waitPct}%</b> (Bull ${bullPct}% · Bear ${bearPct}%): no side has a decisive statistical cushion yet, so sitting out protects you from chop and fees.`;
@@ -1309,7 +1353,7 @@
         distHiPct, distLoPct, bullPct, bearPct, waitPct,
         longBreakEntry, longPullbackEntry, longStop, longTp1, longTp2,
         shortBreakEntry, shortStop, shortTp1, shortTp2,
-        verdictText, verdictCls, side, spotEntry, spotStop, spotTarget,
+        verdictText, verdictCls, strategyName, side, spotEntry, spotStop, spotTarget,
         spotTriggerRule, spotCircumstances, standAsideReason, abortRule
       };
     }
@@ -1317,7 +1361,7 @@
     function renderStatisticalRecommendation() {
       if (!showRec || !state.klines.length || !state.price) return;
       const m = computeModelSnapshot();
-      const { px, autoLv, natrPct, isSuperHighVol, eq50, zone, d1h, distHiPct, distLoPct, bullPct, bearPct, waitPct, longBreakEntry, longPullbackEntry, longStop, longTp1, shortBreakEntry, shortStop, shortTp1, verdictText, verdictCls, side, spotEntry, spotStop, spotTarget, spotTriggerRule, spotCircumstances, standAsideReason, abortRule } = m;
+      const { px, autoLv, natrPct, isSuperHighVol, eq50, zone, d1h, distHiPct, distLoPct, bullPct, bearPct, waitPct, longBreakEntry, longStop, longTp1, shortBreakEntry, shortStop, shortTp1, verdictText, verdictCls, strategyName, side, spotEntry, spotStop, spotTarget, spotTriggerRule, spotCircumstances, standAsideReason, abortRule } = m;
 
       document.getElementById("recBullPct").textContent = `${bullPct}%`;
       document.getElementById("recBearPct").textContent = `${bearPct}%`;
@@ -1338,6 +1382,7 @@
       const vBadge = document.getElementById("recVerdictBadge");
       vBadge.textContent = verdictText;
       vBadge.className = `verdict-chip ${verdictCls}`;
+      document.getElementById("recStratBadge").textContent = `STRATEGY: ${strategyName}`;
 
       const refEntry = spotEntry || (side === "BEAR" ? shortBreakEntry : longBreakEntry);
       const refStop = spotStop || (side === "BEAR" ? shortStop : longStop);
@@ -1352,7 +1397,7 @@
         : "Wait for trigger";
 
       document.getElementById("recEnterBody").innerHTML = side === "WAIT"
-        ? `<div><b>No active spot entry right now.</b></div><div>${spotTriggerRule}</div>`
+        ? `<div><b>No active spot entry right now (lines hidden on chart).</b></div><div>${spotTriggerRule}</div>`
         : `<div><strong>Spot Entry:</strong> <b>${fmtPrice(spotEntry, px)}</b> · <strong>Stop:</strong> <span class="neg">${fmtPrice(spotStop, px)}</span> · <strong>Target:</strong> <span class="pos">${fmtPrice(spotTarget, px)}</span> (${calcRrStr(spotEntry, spotStop, spotTarget)})</div><div>${spotTriggerRule}</div>`;
 
       document.getElementById("recExitBody").innerHTML = `<div>${spotCircumstances}</div>`;
@@ -1360,11 +1405,11 @@
       document.getElementById("recRulesBody").innerHTML = `<div>${abortRule}</div>`;
 
       latestRecOrderText = side === "WAIT"
-        ? `${SYMBOL} (${activeTf}) — ${verdictText} | Bull ${bullPct}% · Bear ${bearPct}% · Wait ${waitPct}%\nAlerts: Bull >= ${fmtPrice(longBreakEntry, px)} | Bear <= ${fmtPrice(shortBreakEntry, px)}`
-        : `${SYMBOL} (${activeTf}) — ${verdictText} | Bull ${bullPct}% · Bear ${bearPct}% · Wait ${waitPct}%\nSpot Entry: ${fmtPrice(spotEntry, px)} | Stop: ${fmtPrice(spotStop, px)} | Target: ${fmtPrice(spotTarget, px)} (${calcRrStr(spotEntry, spotStop, spotTarget)})`;
+        ? `${SYMBOL} (${activeTf}) — ${verdictText} [${strategyName}] | Bull ${bullPct}% · Bear ${bearPct}% · Wait ${waitPct}%\nAlerts: Bull >= ${fmtPrice(longBreakEntry, px)} | Bear <= ${fmtPrice(shortBreakEntry, px)}`
+        : `${SYMBOL} (${activeTf}) — ${verdictText} [${strategyName}] | Bull ${bullPct}% · Bear ${bearPct}% · Wait ${waitPct}%\nSpot Entry: ${fmtPrice(spotEntry, px)} | Stop: ${fmtPrice(spotStop, px)} | Target: ${fmtPrice(spotTarget, px)} (${calcRrStr(spotEntry, spotStop, spotTarget)})`;
 
       latestRecMarkdown = [
-        `### ${SYMBOL} (${activeTf}) @ ${fmtPrice(px, px)} — ${verdictText}`,
+        `### ${SYMBOL} (${activeTf}) @ ${fmtPrice(px, px)} — ${verdictText} (${strategyName})`,
         `- **BULL:** ${bullPct}% · **BEAR:** ${bearPct}% · **WAIT:** ${waitPct}%`,
         side === "WAIT"
           ? `- **Alerts:** Bull ≥ ${fmtPrice(longBreakEntry, px)} · Bear ≤ ${fmtPrice(shortBreakEntry, px)}`
@@ -1375,11 +1420,12 @@
     function renderAutoTradePlan() {
       if (!showPlan || !state.klines.length || !state.price) return;
       const m = computeModelSnapshot();
-      const { px, atr, natrPct, eq50, zone, bullPct, bearPct, waitPct, verdictText, verdictCls, side, spotEntry, spotStop, spotTarget, spotTriggerRule, spotCircumstances, standAsideReason, abortRule } = m;
+      const { px, atr, natrPct, eq50, zone, bullPct, bearPct, waitPct, verdictText, verdictCls, strategyName, side, spotEntry, spotStop, spotTarget, spotTriggerRule, spotCircumstances, standAsideReason, abortRule } = m;
 
       const vEl = document.getElementById("planVerdictBadge");
       vEl.textContent = verdictText;
       vEl.className = `plan-verdict ${verdictCls}`;
+      document.getElementById("planStratBadge").textContent = `STRATEGY: ${strategyName}`;
       document.getElementById("planBullPct").textContent = `${bullPct}%`;
       document.getElementById("planBearPct").textContent = `${bearPct}%`;
       document.getElementById("planWaitPct").textContent = `${waitPct}%`;
@@ -1828,6 +1874,43 @@
       if (state.smc1h?.lastSwingHigh && inView(state.smc1h.lastSwingHigh.price)) levels.push({ p: state.smc1h.lastSwingHigh.price, lbl: "1h SwH", col: "#0284c7", dash: true, prio: 1.6, drawLine: true });
       if (state.smc1h?.lastSwingLow && inView(state.smc1h.lastSwingLow.price)) levels.push({ p: state.smc1h.lastSwingLow.price, lbl: "1h SwL", col: "#7c3aed", dash: true, prio: 1.6, drawLine: true });
 
+      // Mark active spot entry, stop, and target directly on chart when Rec or Plan is active
+      if (showPlan || showRec) {
+        const snap = computeModelSnapshot();
+        if (snap.side !== "WAIT" && snap.spotEntry) {
+          if (inView(snap.spotEntry)) {
+            levels.push({
+              p: snap.spotEntry,
+              lbl: `${snap.side} ENTRY`,
+              col: snap.side === "LONG" ? "#0ecb81" : "#f6465d",
+              dash: false,
+              prio: 2.8,
+              drawLine: true
+            });
+          }
+          if (snap.spotStop && inView(snap.spotStop)) {
+            levels.push({
+              p: snap.spotStop,
+              lbl: "STOP",
+              col: "#ef5350",
+              dash: true,
+              prio: 2.4,
+              drawLine: true
+            });
+          }
+          if (snap.spotTarget && inView(snap.spotTarget)) {
+            levels.push({
+              p: snap.spotTarget,
+              lbl: "TARGET",
+              col: "#26a69a",
+              dash: true,
+              prio: 2.2,
+              drawLine: true
+            });
+          }
+        }
+      }
+
       const lastK = klines[klines.length - 1];
       levels.push({ p: state.price, lbl: "", col: lastK && lastK.c >= lastK.o ? "#26a69a" : "#ef5350", dash: true, prio: 3.0, drawLine: true });
 
@@ -1939,7 +2022,7 @@
           renderOrderBookDom();
           if (showRec) renderStatisticalRecommendation();
           if (showPlan) renderAutoTradePlan();
-          if (showWalls) scheduleChartRedraw();
+          if (showWalls || showPlan || showRec) scheduleChartRedraw();
         } catch (_) {}
       };
 
@@ -2061,6 +2144,7 @@
       btn.textContent = `Rec: ${showRec ? "ON" : "OFF"}`;
       document.getElementById("recPanel").classList.toggle("open", showRec);
       if (showRec) renderStatisticalRecommendation();
+      scheduleChartRedraw();
     }
 
     document.getElementById("toggleRecBtn").addEventListener("click", toggleRecDrawer);
@@ -2090,6 +2174,7 @@
       btn.textContent = `Plan: ${showPlan ? "ON" : "OFF"}`;
       document.getElementById("planPanel").classList.toggle("open", showPlan);
       if (showPlan) renderAutoTradePlan();
+      scheduleChartRedraw();
     }
 
     document.getElementById("togglePlanBtn").addEventListener("click", togglePlanDrawer);
