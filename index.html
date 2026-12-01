@@ -668,6 +668,44 @@
     .chart-box { background: #080a0d; border: 1px solid #1c222b; border-radius: 8px; overflow: hidden; }
     .chart-canvas { width: 100%; height: 205px; display: block; }
 
+    /* Live Mini Probability Bar Under Pinned Cards */
+    .pin-prob-footer {
+      background: var(--bg);
+      border: 1px solid #1f2633;
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-variant-numeric: tabular-nums;
+    }
+    .pin-prob-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.67rem;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+    .pin-verdict {
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 0.61rem;
+      text-transform: uppercase;
+    }
+    .pin-verdict.bull { background: var(--green-bg); color: var(--green); border: 1px solid rgba(38, 166, 154, 0.45); }
+    .pin-verdict.bear { background: var(--red-bg); color: var(--red); border: 1px solid rgba(239, 83, 80, 0.45); }
+    .pin-verdict.wait { background: var(--yellow-bg); color: var(--yellow); border: 1px solid rgba(240, 185, 11, 0.45); }
+    .pin-prob-track {
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      background: #181e28;
+    }
+    .pin-seg-bull { background: var(--green); height: 100%; transition: width 0.18s ease; }
+    .pin-seg-wait { background: var(--yellow); height: 100%; transition: width 0.18s ease; }
+    .pin-seg-bear { background: var(--red); height: 100%; transition: width 0.18s ease; }
+
     .empty {
       text-align: center;
       color: var(--muted);
@@ -1344,6 +1382,63 @@
       return { hi, lo, lblH, lblL };
     }
 
+    function computeCardProbabilities(item) {
+      const px = item.price || 0;
+      if (!px || !item.klines || !item.klines.length) {
+        return { bullPct: 33, waitPct: 34, bearPct: 33, verdictText: "WAIT / NO-EDGE", verdictCls: "wait" };
+      }
+
+      const autoLv = computeAutoIntradayLevels(item.klines, activeTf);
+      const ema6 = calcEMA(item.klines, 6).at(-1) || px;
+      const ema12 = calcEMA(item.klines, 12).at(-1) || px;
+      const ema50 = calcEMA(item.klines, 50).at(-1) || px;
+      const natrPct = item.natrPct ?? calcNatrPct(item.klines, px, 14) ?? 0.25;
+
+      let bullScore = 0, bearScore = 0, waitScore = 24;
+      if (item.bias === "bull") bullScore += 18;
+      else if (item.bias === "bear") bearScore += 18;
+      else waitScore += 10;
+
+      if (ema6 > ema12 && ema12 > ema50) bullScore += 14;
+      else if (ema6 < ema12 && ema12 < ema50) bearScore += 14;
+
+      if (item.oiChange !== null && item.oiChange !== undefined) {
+        if (item.oiChange > 2) bullScore += 8;
+        else if (item.oiChange < -2) bearScore += 6;
+      }
+      if (item.takerRatio !== null && item.takerRatio !== undefined) {
+        if (item.takerRatio >= 1.06) bullScore += 10;
+        else if (item.takerRatio <= 0.94) bearScore += 10;
+      }
+      if (item.bigBid?.usd > item.bigAsk?.usd * 1.25) bullScore += 8;
+      else if (item.bigAsk?.usd > item.bigBid?.usd * 1.25) bearScore += 8;
+
+      if (item.nyReclaim || item.sweep?.type === "bull") bullScore += 14;
+      if (item.sweep?.type === "bear") bearScore += 14;
+
+      const distHiPct = autoLv.hi > 0 ? Math.abs((autoLv.hi - px) / px) * 100 : 99;
+      const distLoPct = autoLv.lo > 0 ? Math.abs((px - autoLv.lo) / px) * 100 : 99;
+      if (distHiPct <= 0.08 || distLoPct <= 0.08) waitScore += 14;
+      if (natrPct < 0.20) waitScore += 12;
+
+      const total = Math.max(1, bullScore + bearScore + waitScore);
+      const bullPct = Math.round((bullScore / total) * 100);
+      const bearPct = Math.round((bearScore / total) * 100);
+      const waitPct = Math.max(0, 100 - bullPct - bearPct);
+
+      let verdictText = "WAIT / NO-EDGE";
+      let verdictCls = "wait";
+      if (bullPct >= 48 && bullPct > bearPct + 12 && waitPct <= 35) {
+        verdictText = "CONDITIONAL LONG";
+        verdictCls = "bull";
+      } else if (bearPct >= 48 && bearPct > bullPct + 12 && waitPct <= 35) {
+        verdictText = "CONDITIONAL SHORT";
+        verdictCls = "bear";
+      }
+
+      return { bullPct, waitPct, bearPct, verdictText, verdictCls };
+    }
+
     function drawStaggeredLevels(ctx, levels, { padTop, plotH, plotW, axisW, w, yOf, fmtPx, fontSize = 9, boxH = 15, minGap = 17, dashLen = [2, 2] }) {
       if (!levels.length) return;
       const sorted = [...levels].sort((a, b) => b.prio - a.prio);
@@ -1798,11 +1893,7 @@
             isClosed: nowMs >= k.closeTime,
             o: k.o, h: k.h, l: k.l, c: k.c, v: k.v, q: k.q,
             buySharePct: k.q > 0 ? Math.round((k.tbq / k.q) * 100) : 50
-          })),
-          tigerExecutionChecklist: [
-            "Verify resting bid/ask density and absorption at entry level on Tiger.com",
-            "Confirm cumulative delta and aggressive taker reaction before executing"
-          ]
+          }))
         };
 
         miContent.innerHTML = `
@@ -1895,7 +1986,7 @@
     });
     document.addEventListener("click", (e) => { if (!searchBox.contains(e.target)) searchDropdown.classList.remove("open"); });
 
-    // 2026–2027 Equity Exchange Holidays & Half-Days (Binance perps run 24/7; indicates local institutional liquidity closures)
+    // 2026–2027 Equity Exchange Holidays & Half-Days
     const EXCHANGE_HOLIDAYS = {
       TYO: {
         "2026-01-01": "New Year's Day", "2026-01-02": "Market Holiday", "2026-01-12": "Coming of Age Day",
@@ -2104,6 +2195,25 @@
     const dirtySymbols = new Set();
     let cardDrawTimer = null;
 
+    function updatePinnedCardProbDom(item) {
+      if (!pinnedSymbols.has(item.symbol)) return;
+      const vEl = document.getElementById(`pin-verdict-${item.symbol}`);
+      if (!vEl) return;
+      const p = computeCardProbabilities(item);
+      vEl.textContent = p.verdictText;
+      vEl.className = `pin-verdict ${p.verdictCls}`;
+      const txtEl = document.getElementById(`pin-prob-txt-${item.symbol}`);
+      if (txtEl) {
+        txtEl.innerHTML = `<span class="pos">Bull ${p.bullPct}%</span> · <span class="warn">Wait ${p.waitPct}%</span> · <span class="neg">Bear ${p.bearPct}%</span>`;
+      }
+      const bSeg = document.getElementById(`pin-seg-b-${item.symbol}`);
+      const wSeg = document.getElementById(`pin-seg-w-${item.symbol}`);
+      const rSeg = document.getElementById(`pin-seg-r-${item.symbol}`);
+      if (bSeg) bSeg.style.width = `${p.bullPct}%`;
+      if (wSeg) wSeg.style.width = `${p.waitPct}%`;
+      if (rSeg) rSeg.style.width = `${p.bearPct}%`;
+    }
+
     function queueCardRedraw(symbol) {
       if (!symbol) return;
       dirtySymbols.add(symbol);
@@ -2113,7 +2223,10 @@
         requestAnimationFrame(() => {
           for (const sym of dirtySymbols) {
             const it = allItems.find(x => x.symbol === sym);
-            if (it) drawCardChart(it);
+            if (it) {
+              drawCardChart(it);
+              updatePinnedCardProbDom(it);
+            }
           }
           dirtySymbols.clear();
         });
@@ -2334,6 +2447,7 @@
             }
             const chgEl = document.getElementById(`chg-${item.symbol}`);
             if (chgEl) { chgEl.textContent = `${newChg >= 0 ? "+" : ""}${newChg.toFixed(2)}%`; chgEl.className = `chg ${newChg >= 0 ? "pos" : "neg"}`; }
+            updatePinnedCardProbDom(item);
           }
           if (d.e === "kline" && d.k) {
             const k = d.k, candle = { t: k.t, o: parseFloat(k.o), h: parseFloat(k.h), l: parseFloat(k.l), c: parseFloat(k.c), v: parseFloat(k.v) };
@@ -2554,7 +2668,9 @@
           pool.sort((a, b) => ((b._nearEdge * 1.4 + (10 / Math.max(b._range, 1.5))) * Math.log10(b._vol)) - ((a._nearEdge * 1.4 + (10 / Math.max(a._range, 1.5))) * Math.log10(a._vol)));
         }
 
-        const pinnedPool = pool.filter(t => pinnedSymbols.has(t.symbol));
+        const pinnedPool = tickers
+          .filter(t => pinnedSymbols.has(t.symbol))
+          .map(t => ({ ...t }));
         const unpinnedPool = pool.filter(t => !pinnedSymbols.has(t.symbol));
         const candidates = [...pinnedPool, ...unpinnedPool].slice(0, topN);
 
@@ -2630,6 +2746,7 @@
 
         const symNews = perpNewsBySymbol[i.symbol] || [];
         const topNews = symNews[0] || null;
+        const prob = isPinned ? computeCardProbabilities(i) : null;
 
         return `
           <article class="card ${isPinned ? "is-pinned" : ""}" onclick="window.open('detail.html?symbol=${i.symbol}&tf=${activeTf}', '_blank')">
@@ -2665,6 +2782,19 @@
               <span class="neg">Ask ${fmtUsd(i.bigAsk.usd)} (+${i.bigAsk.dist.toFixed(2)}%)${askTag}</span>
             </div>
             <div class="chart-box"><canvas id="chart-${i.symbol}" class="chart-canvas"></canvas></div>
+            ${prob ? `
+              <div class="pin-prob-footer" title="Live statistical probability split (updates on every tick)">
+                <div class="pin-prob-top">
+                  <span id="pin-verdict-${i.symbol}" class="pin-verdict ${prob.verdictCls}">${prob.verdictText}</span>
+                  <span id="pin-prob-txt-${i.symbol}"><span class="pos">Bull ${prob.bullPct}%</span> · <span class="warn">Wait ${prob.waitPct}%</span> · <span class="neg">Bear ${prob.bearPct}%</span></span>
+                </div>
+                <div class="pin-prob-track">
+                  <div id="pin-seg-b-${i.symbol}" class="pin-seg-bull" style="width:${prob.bullPct}%"></div>
+                  <div id="pin-seg-w-${i.symbol}" class="pin-seg-wait" style="width:${prob.waitPct}%"></div>
+                  <div id="pin-seg-r-${i.symbol}" class="pin-seg-bear" style="width:${prob.bearPct}%"></div>
+                </div>
+              </div>
+            ` : ""}
           </article>
         `;
       }).join("");
