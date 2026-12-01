@@ -833,7 +833,7 @@
   <div class="subbar">
     <div class="tabs">
       <button class="tab active" data-filter="all">All</button>
-      <button id="pinnedTabBtn" class="tab" data-filter="pinned">Pinned (0)</button>
+      <button id="pinnedTabBtn" class="tab" data-filter="pinned">Pinned (0/5)</button>
       <button class="tab" data-filter="bull">Bull</button>
       <button class="tab" data-filter="bear">Bear</button>
       <button class="tab" data-filter="reclaim">NY Reclaim</button>
@@ -873,6 +873,7 @@
     const FAPI = "https://fapi.binance.com";
     const WS_MARKET_STREAM = "wss://fstream.binance.com/market/stream?streams=";
     const WALL_MULTIPLIER = 4.0;
+    const MAX_PINS = 5;
     const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
     const TF_MINUTES = { "1m": 1, "5m": 5, "15m": 15, "30m": 30, "1h": 60, "4h": 240 };
     const PIN_STORAGE_KEY = "binance_perp_pinned_v1";
@@ -880,19 +881,27 @@
     let pinnedSymbols = new Set();
     try {
       const savedPins = JSON.parse(localStorage.getItem(PIN_STORAGE_KEY) || "[]");
-      if (Array.isArray(savedPins)) pinnedSymbols = new Set(savedPins);
+      if (Array.isArray(savedPins)) pinnedSymbols = new Set(savedPins.slice(0, MAX_PINS));
     } catch (_) {}
 
     function savePins() {
       try { localStorage.setItem(PIN_STORAGE_KEY, JSON.stringify([...pinnedSymbols])); } catch (_) {}
       const tab = document.getElementById("pinnedTabBtn");
-      if (tab) tab.textContent = `Pinned (${pinnedSymbols.size})`;
+      if (tab) tab.textContent = `Pinned (${pinnedSymbols.size}/${MAX_PINS})`;
     }
     savePins();
 
     function togglePinSymbol(sym) {
-      if (pinnedSymbols.has(sym)) pinnedSymbols.delete(sym);
-      else pinnedSymbols.add(sym);
+      if (pinnedSymbols.has(sym)) {
+        pinnedSymbols.delete(sym);
+      } else {
+        if (pinnedSymbols.size >= MAX_PINS) {
+          const st = document.getElementById("statusText");
+          if (st) st.textContent = `Top-${MAX_PINS} watchlist full — unpin a pair before adding ${sym.replace("USDT", "")}.`;
+          return;
+        }
+        pinnedSymbols.add(sym);
+      }
       savePins();
       render();
     }
@@ -1142,14 +1151,16 @@
 
     function computeSessionRanges(klines) {
       if (!Array.isArray(klines) || !klines.length) {
-        return { asiaHi: null, asiaLo: null, lonHi: null, lonLo: null };
+        return { asiaHi: null, asiaLo: null, asiaEarly: false, lonHi: null, lonLo: null };
       }
       const latestMs = klines.at(-1).t;
+      const latestDate = new Date(latestMs);
       const latestDayStart = Date.UTC(
-        new Date(latestMs).getUTCFullYear(),
-        new Date(latestMs).getUTCMonth(),
-        new Date(latestMs).getUTCDate()
+        latestDate.getUTCFullYear(),
+        latestDate.getUTCMonth(),
+        latestDate.getUTCDate()
       );
+      const asiaEarly = latestDate.getUTCHours() < 3;
       let asiaHi = -Infinity, asiaLo = Infinity, hasAsia = false;
       let lonHi = -Infinity, lonLo = Infinity, hasLon = false;
       for (const k of klines) {
@@ -1168,6 +1179,7 @@
       return {
         asiaHi: hasAsia ? asiaHi : null,
         asiaLo: hasAsia ? asiaLo : null,
+        asiaEarly: hasAsia ? asiaEarly : false,
         lonHi: hasLon ? lonHi : null,
         lonLo: hasLon ? lonLo : null
       };
@@ -1815,7 +1827,7 @@
           </div>
           <div class="mi-sec">SESSION LEVELS (UTC)</div>
           <div class="mi-grid2">
-            <div class="mi-tile"><div class="mi-lbl">ASIA H / L (00-07)</div><div class="mi-val">${sessLv.asiaHi ? fmtPrice(sessLv.asiaHi, lastPx) : "--"} / ${sessLv.asiaLo ? fmtPrice(sessLv.asiaLo, lastPx) : "--"}</div></div>
+            <div class="mi-tile"><div class="mi-lbl">ASIA H / L (00-07)${sessLv.asiaEarly ? " · EARLY" : ""}</div><div class="mi-val">${sessLv.asiaHi ? fmtPrice(sessLv.asiaHi, lastPx) : "--"} / ${sessLv.asiaLo ? fmtPrice(sessLv.asiaLo, lastPx) : "--"}</div></div>
             <div class="mi-tile"><div class="mi-lbl">LONDON H / L (07-13)</div><div class="mi-val">${sessLv.lonHi ? fmtPrice(sessLv.lonHi, lastPx) : "--"} / ${sessLv.lonLo ? fmtPrice(sessLv.lonLo, lastPx) : "--"}</div></div>
           </div>
           <div class="mi-sec">VOLATILITY (NATR)</div>
@@ -1980,7 +1992,6 @@
       const lonState = cityStates.find(c => c.code === "LON");
       const nyState = cityStates.find(c => c.code === "NYC");
 
-      // London Pick prime window: 06:30–07:15 UTC (10:30–11:15 MUT), Mon–Fri non-holiday
       const utcH = now.getUTCHours(), utcM = now.getUTCMinutes(), utcDay = now.getUTCDay();
       const utcMins = utcH * 60 + utcM;
       const isLonWeekday = utcDay >= 1 && utcDay <= 5;
@@ -2002,7 +2013,6 @@
         }
       }
 
-      // NY Pick prime window: 08:15–09:15 ET (automatically adjusts for EST/EDT), Mon–Fri non-holiday
       const isNyWeekday = nyState && !["Sat", "Sun"].includes(nyState.wd);
       const isNyHoliday = Boolean(nyState?.holidayName);
       const nyMins = nyState ? nyState.mins : 0;
@@ -2275,13 +2285,14 @@
 
       drawSweepMarker(ctx, item.klines, step, yOf, item.sweep);
 
+      const asiaSuffix = item.sess?.asiaEarly ? " (early)" : "";
       const levels = [];
       if (inView(item.dMax)) levels.push({ p: item.dMax, lbl: "dmax", col: "#c2185b", dash: false, prio: 2.6, drawLine: true });
       if (inView(item.dMin)) levels.push({ p: item.dMin, lbl: "dmin", col: "#d97706", dash: false, prio: 2.6, drawLine: true });
       if (inView(autoLv.hi)) levels.push({ p: autoLv.hi, lbl: autoLv.lblH, col: "#1f8a70", dash: false, prio: 2.2, drawLine: true });
       if (inView(autoLv.lo)) levels.push({ p: autoLv.lo, lbl: autoLv.lblL, col: "#b91c1c", dash: false, prio: 2.2, drawLine: true });
-      if (item.sess?.asiaHi && inView(item.sess.asiaHi)) levels.push({ p: item.sess.asiaHi, lbl: "AsiaH", col: "#0284c7", dash: true, prio: 1.7, drawLine: true });
-      if (item.sess?.asiaLo && inView(item.sess.asiaLo)) levels.push({ p: item.sess.asiaLo, lbl: "AsiaL", col: "#0369a1", dash: true, prio: 1.7, drawLine: true });
+      if (item.sess?.asiaHi && inView(item.sess.asiaHi)) levels.push({ p: item.sess.asiaHi, lbl: "AsiaH" + asiaSuffix, col: "#0284c7", dash: true, prio: 1.7, drawLine: true });
+      if (item.sess?.asiaLo && inView(item.sess.asiaLo)) levels.push({ p: item.sess.asiaLo, lbl: "AsiaL" + asiaSuffix, col: "#0369a1", dash: true, prio: 1.7, drawLine: true });
       if (item.sess?.lonHi && inView(item.sess.lonHi)) levels.push({ p: item.sess.lonHi, lbl: "LonH", col: "#7c3aed", dash: true, prio: 1.8, drawLine: true });
       if (item.sess?.lonLo && inView(item.sess.lonLo)) levels.push({ p: item.sess.lonLo, lbl: "LonL", col: "#6d28d9", dash: true, prio: 1.8, drawLine: true });
       const lastK = item.klines[item.klines.length - 1];
@@ -2543,7 +2554,6 @@
           pool.sort((a, b) => ((b._nearEdge * 1.4 + (10 / Math.max(b._range, 1.5))) * Math.log10(b._vol)) - ((a._nearEdge * 1.4 + (10 / Math.max(a._range, 1.5))) * Math.log10(a._vol)));
         }
 
-        // Ensure any pinned symbols are always included in inspection
         const pinnedPool = pool.filter(t => pinnedSymbols.has(t.symbol));
         const unpinnedPool = pool.filter(t => !pinnedSymbols.has(t.symbol));
         const candidates = [...pinnedPool, ...unpinnedPool].slice(0, topN);
@@ -2586,7 +2596,6 @@
         return true;
       });
 
-      // Keep pinned pairs locked at the top of the grid
       const list = [
         ...filtered.filter(i => pinnedSymbols.has(i.symbol)),
         ...filtered.filter(i => !pinnedSymbols.has(i.symbol))
@@ -2626,7 +2635,7 @@
           <article class="card ${isPinned ? "is-pinned" : ""}" onclick="window.open('detail.html?symbol=${i.symbol}&tf=${activeTf}', '_blank')">
             <div class="c-row1">
               <div class="c-left">
-                <button class="pin-btn ${isPinned ? "pinned" : ""}" title="${isPinned ? "Unpin from Top Watchlist" : "Pin to Top Watchlist"}" onclick="event.stopPropagation(); togglePinSymbol('${i.symbol}')">${isPinned ? "★" : "☆"}</button>
+                <button class="pin-btn ${isPinned ? "pinned" : ""}" title="${isPinned ? "Unpin from Top-5 Watchlist" : "Pin to Top-5 Watchlist"}" onclick="event.stopPropagation(); togglePinSymbol('${i.symbol}')">${isPinned ? "★" : "☆"}</button>
                 <span class="sym">${i.symbol.replace("USDT", "")}</span>
                 <button class="card-info-btn" title="Market Info" onclick="event.stopPropagation(); openMarketInfoModal('${i.symbol}', '${activeTf}')">i</button>
                 <span class="open-ico">↗</span>
