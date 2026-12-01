@@ -717,7 +717,8 @@
 
     function openSymbolDetail(sym) {
       if (!sym) return;
-      window.location.href = `detail.html?symbol=${encodeURIComponent(sym)}&tf=${encodeURIComponent(activeTf)}`;
+      const url = `detail.html?symbol=${encodeURIComponent(sym)}&tf=${encodeURIComponent(activeTf)}`;
+      window.open(url, "_blank", "noopener,noreferrer");
     }
 
     const fmtUsd = (n) => {
@@ -1232,7 +1233,7 @@
             <div class="card-top">
               <div class="card-id">
                 <button type="button" class="star-btn ${isPinned ? "active" : ""}" data-pin="${it.symbol}" title="Pin / Unpin (max 5)">${isPinned ? "★" : "☆"}</button>
-                <a class="sym-link" href="detail.html?symbol=${encodeURIComponent(it.symbol)}&tf=${encodeURIComponent(activeTf)}">${it.base}</a>
+                <a class="sym-link" href="detail.html?symbol=${encodeURIComponent(it.symbol)}&tf=${encodeURIComponent(activeTf)}" target="_blank" rel="noopener noreferrer">${it.base}</a>
                 <button type="button" class="card-info-btn" data-info="${it.symbol}" title="Quick summary">i</button>
                 <span class="card-px">$${fmtPrice(it.price, it.price)}</span>
                 <span class="card-chg ${it.chgPct >= 0 ? "pos" : "neg"}">${it.chgPct >= 0 ? "+" : ""}${it.chgPct.toFixed(2)}%</span>
@@ -1312,7 +1313,7 @@
             ${it.isPreBurst ? `<p class="purple"><strong>PRE-BURST COIL DETECTED:</strong> Tight NATR (${it.natrPct.toFixed(2)}%) + rising OI (${it.oiChgPct.toFixed(1)}%) right at range boundary.</p>` : ""}
             <p><strong>Volatility:</strong> NATR 14 is <b>${it.natrPct.toFixed(2)}%</b>${it.isHighVol ? " (High Volatility ≥0.75% — size down &amp; watch wicks)" : ""}</p>
             <p><strong>Flow:</strong> 24h OI ${it.oiChgPct !== null ? `${it.oiChgPct.toFixed(1)}%` : "--"} · Taker B/S ${it.takerRatio !== null ? it.takerRatio.toFixed(2) : "--"} · 24h Vol ${fmtUsd(it.vol24h)}</p>
-            <p style="margin-top:8px"><a href="detail.html?symbol=${encodeURIComponent(it.symbol)}&tf=${encodeURIComponent(activeTf)}" class="cyan">Open Full Detail Chart →</a></p>
+            <p style="margin-top:8px"><a href="detail.html?symbol=${encodeURIComponent(it.symbol)}&tf=${encodeURIComponent(activeTf)}" target="_blank" rel="noopener noreferrer" class="cyan">Open Full Detail Chart in New Tab →</a></p>
           `;
           document.getElementById("infoModalBackdrop").classList.add("open");
         });
@@ -1531,7 +1532,7 @@
       document.getElementById("modalBody").innerHTML = `
         <p><strong>1. Pre-Burst (Coil+OI):</strong> Flags tight ranges (NATR ≤ 0.45%) with rising Open Interest (≥ +1.5%) right at a boundary—ideal for catching breakouts before they explode.</p>
         <p><strong>2. Trend + High Vol (≥0.75%):</strong> Finds already-moving directional runners and filters high-NATR movers.</p>
-        <p><strong>3. Click Any Card:</strong> Opens <b>detail.html</b> with live order book depth, walls, and R-scaled profit targets.</p>
+        <p><strong>3. Click Any Card:</strong> Opens <b>detail.html</b> in a new tab with live order book depth, walls, and R-scaled profit targets.</p>
       `;
       document.getElementById("infoModalBackdrop").classList.add("open");
     });
