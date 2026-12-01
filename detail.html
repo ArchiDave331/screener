@@ -706,40 +706,39 @@
     <div class="rec-actions-row">
       <div class="rr-pills">
         <span id="recVerdictBadge" class="verdict-chip wait">WAIT / NO-EDGE</span>
-        <span class="rr-chip">Long Risk: <b id="recLongRisk" class="neg">--</b> · TP1: <b id="recLongTp1Rr" class="pos">--</b> · TP2: <b id="recLongTp2Rr" class="cyan">--</b></span>
-        <span class="rr-chip">Short Risk: <b id="recShortRisk" class="neg">--</b> · TP1: <b id="recShortTp1Rr" class="pos">--</b> · TP2: <b id="recShortTp2Rr" class="cyan">--</b></span>
-        <span class="rr-chip">Break-Even WR: <b id="recBeWr" class="warn">--</b></span>
+        <span class="rr-chip">Spot Risk: <b id="recLongRisk" class="neg">--</b> · Target: <b id="recLongTp1Rr" class="pos">--</b></span>
+        <span class="rr-chip">Expectancy Guide: <b id="recBeWr" class="warn">--</b></span>
       </div>
       <div style="display:flex;gap:6px">
-        <button id="recCopyOrderBtn" class="copy-btn">Copy Order Levels</button>
+        <button id="recCopyOrderBtn" class="copy-btn">Copy Spot Setup</button>
         <button id="recCopyMdBtn" class="toggle-btn">Copy Markdown</button>
       </div>
     </div>
 
     <div class="rec-sections-grid">
       <div class="rec-box">
-        <h4>Where to Enter</h4>
+        <h4>Spot Entry &amp; Exit</h4>
         <div id="recEnterBody">--</div>
       </div>
       <div class="rec-box">
-        <h4>Where to Exit (TP1 / TP2 &amp; Stop)</h4>
+        <h4>Circumstances to Enter</h4>
         <div id="recExitBody">--</div>
       </div>
       <div class="rec-box">
-        <h4>Statistical &amp; Math Explanation</h4>
+        <h4>When to Stand Aside</h4>
         <div id="recWhyBody">--</div>
       </div>
       <div class="rec-box">
-        <h4>When to Enter vs. When to Abort</h4>
+        <h4>When to Abort</h4>
         <div id="recRulesBody">--</div>
       </div>
     </div>
   </section>
 
-  <section id="planPanel" class="plan-panel" aria-label="Auto Trade Plan">
+  <section id="planPanel" class="plan-panel" aria-label="Human Spot Trade Plan">
     <div class="plan-top">
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-        <span id="planVerdictBadge" class="plan-verdict wait">WAIT / CALCULATING</span>
+        <span id="planVerdictBadge" class="plan-verdict wait">STAND ASIDE</span>
         <div class="plan-probs">
           <span class="pos">Bull <b id="planBullPct">--%</b></span>
           <span class="neg">Bear <b id="planBearPct">--%</b></span>
@@ -753,16 +752,16 @@
     </div>
     <div class="plan-grid">
       <div class="plan-box">
-        <div class="plan-box-title pos">Long Plan (Breakout / Bounce)</div>
+        <div class="plan-box-title cyan">Action &amp; Spot Levels</div>
         <div id="planLongBody">Calculating levels...</div>
       </div>
       <div class="plan-box">
-        <div class="plan-box-title neg">Short Plan (Sweep-Fail / Breakdown)</div>
-        <div id="planShortBody">Calculating levels...</div>
+        <div class="plan-box-title pos">Circumstances to Enter</div>
+        <div id="planShortBody">Evaluating conditions...</div>
       </div>
       <div class="plan-box">
-        <div class="plan-box-title cyan">Context, Walls &amp; Book Check</div>
-        <div id="planContextBody">Calculating structure...</div>
+        <div class="plan-box-title warn">Stand Aside / Abort Rules</div>
+        <div id="planContextBody">Evaluating risk...</div>
       </div>
     </div>
   </section>
@@ -1254,14 +1253,55 @@
       const shortTp1 = shortBreakEntry - Math.max(atr * 1.1, shortRisk * 1.2);
       const shortTp2 = shortBreakEntry - Math.max(atr * 2.2, shortRisk * 2.4);
 
-      let verdictText = "WAIT / NO-EDGE";
+      const isBullEdge = bullPct >= 48 && bullPct > bearPct + 12 && waitPct <= 35;
+      const isBearEdge = bearPct >= 48 && bearPct > bullPct + 12 && waitPct <= 35;
+
+      let verdictText = "STAND ASIDE (NO EDGE)";
       let verdictCls = "wait";
-      if (bullPct >= 48 && bullPct > bearPct + 12 && waitPct <= 35) {
-        verdictText = isSuperHighVol ? "CONDITIONAL LONG (SIZE 0.5x)" : "CONDITIONAL LONG";
+      let side = "WAIT";
+      let spotEntry = null;
+      let spotStop = null;
+      let spotTarget = null;
+      let spotTriggerRule = "";
+      let spotCircumstances = "";
+      let standAsideReason = "";
+      let abortRule = "";
+
+      if (isBullEdge) {
+        side = "LONG";
+        spotEntry = px <= longPullbackEntry * 1.0015 ? longPullbackEntry : longBreakEntry;
+        spotStop = longStop;
+        spotTarget = longTp1;
+        verdictText = isSuperHighVol ? "LONG SPOT · SIZE 0.5x" : "LONG SPOT";
         verdictCls = "bull";
-      } else if (bearPct >= 48 && bearPct > bullPct + 12 && waitPct <= 35) {
-        verdictText = isSuperHighVol ? "CONDITIONAL SHORT (SIZE 0.5x)" : "CONDITIONAL SHORT";
+        spotTriggerRule = px <= longPullbackEntry * 1.0015
+          ? `Buy spot near <b>${fmtPrice(longPullbackEntry, px)}</b> once a ${activeTf} candle holds/reclaims above support.`
+          : `Buy spot once a ${activeTf} candle closes above <b>${fmtPrice(longBreakEntry, px)}</b> (${autoLv.lblH} break).`;
+        spotCircumstances = `1H is <b>${d1h}</b>, Bull edge is <b>${bullPct}%</b> vs Bear <b>${bearPct}%</b>, and flow/book supports upside (${state.takerRatio !== null ? "Taker " + state.takerRatio.toFixed(2) : "flow neutral"}, Bid ${state.book.bidImbalancePct}%).`;
+        standAsideReason = isSuperHighVol
+          ? `NATR is <b>${natrPct.toFixed(2)}%</b> (high volatility): only take a half-size spot and avoid chasing extended spikes.`
+          : `If price stalls mid-range or volume dries up on the break, wait for a clean retest rather than forcing an entry.`;
+        abortRule = `Close back below <b>${fmtPrice(spotStop, px)}</b> or sudden loss of buyer flow/bid support.`;
+      } else if (isBearEdge) {
+        side = "SHORT";
+        spotEntry = shortBreakEntry;
+        spotStop = shortStop;
+        spotTarget = shortTp1;
+        verdictText = isSuperHighVol ? "SHORT SPOT · SIZE 0.5x" : "SHORT SPOT";
         verdictCls = "bear";
+        spotTriggerRule = `Enter short spot once a ${activeTf} candle closes below <b>${fmtPrice(shortBreakEntry, px)}</b> (or fails a sweep at <b>${fmtPrice(autoLv.hi, px)}</b>).`;
+        spotCircumstances = `Bear edge is <b>${bearPct}%</b> vs Bull <b>${bullPct}%</b> in a <b>${zone}</b> context (${state.takerRatio !== null ? "Taker " + state.takerRatio.toFixed(2) : "flow neutral"}, Bid ${state.book.bidImbalancePct}%).`;
+        standAsideReason = isSuperHighVol
+          ? `NATR is <b>${natrPct.toFixed(2)}%</b> (high volatility): halve position size and watch for sharp short-covering wicks.`
+          : `If price bounces cleanly off support or buyer flow flips aggressive, skip the short.`;
+        abortRule = `Close back above <b>${fmtPrice(spotStop, px)}</b> or sharp reclaim back inside the range.`;
+      } else {
+        verdictText = "STAND ASIDE (NO EDGE)";
+        verdictCls = "wait";
+        spotTriggerRule = `Set two price alerts only: <b>Alert ≥ ${fmtPrice(longBreakEntry, px)}</b> (bull trigger) and <b>Alert ≤ ${fmtPrice(shortBreakEntry, px)}</b> (bear trigger).`;
+        spotCircumstances = `Only enter once price reaches an alert level <b>and</b> a ${activeTf} candle closes past the trigger with clearer momentum/flow.`;
+        standAsideReason = `Wait is <b>${waitPct}%</b> (Bull ${bullPct}% · Bear ${bearPct}%): no side has a decisive statistical cushion yet, so sitting out protects you from chop and fees.`;
+        abortRule = `If you already hold a position and price snaps back inside the prior range against you, close immediately.`;
       }
 
       return {
@@ -1269,14 +1309,15 @@
         distHiPct, distLoPct, bullPct, bearPct, waitPct,
         longBreakEntry, longPullbackEntry, longStop, longTp1, longTp2,
         shortBreakEntry, shortStop, shortTp1, shortTp2,
-        verdictText, verdictCls
+        verdictText, verdictCls, side, spotEntry, spotStop, spotTarget,
+        spotTriggerRule, spotCircumstances, standAsideReason, abortRule
       };
     }
 
     function renderStatisticalRecommendation() {
       if (!showRec || !state.klines.length || !state.price) return;
       const m = computeModelSnapshot();
-      const { px, autoLv, natrPct, isSuperHighVol, eq50, zone, d1h, distHiPct, distLoPct, bullPct, bearPct, waitPct, longBreakEntry, longPullbackEntry, longStop, longTp1, longTp2, shortBreakEntry, shortStop, shortTp1, shortTp2, verdictText, verdictCls } = m;
+      const { px, autoLv, natrPct, isSuperHighVol, eq50, zone, d1h, distHiPct, distLoPct, bullPct, bearPct, waitPct, longBreakEntry, longPullbackEntry, longStop, longTp1, shortBreakEntry, shortStop, shortTp1, verdictText, verdictCls, side, spotEntry, spotStop, spotTarget, spotTriggerRule, spotCircumstances, standAsideReason, abortRule } = m;
 
       document.getElementById("recBullPct").textContent = `${bullPct}%`;
       document.getElementById("recBearPct").textContent = `${bearPct}%`;
@@ -1284,79 +1325,57 @@
       document.getElementById("recSplitSummary").textContent = `Bull ${bullPct}% · Wait ${waitPct}% · Bear ${bearPct}%`;
 
       document.getElementById("recBullTag").textContent = d1h === "BULL"
-        ? `1H BULL structure · ${state.book.bidImbalancePct}% bid book · ${state.nyReclaim ? state.nyReclaim.label : "Breakout/Pullback watch"}`
+        ? `1H BULL structure · ${state.book.bidImbalancePct}% bid book · ${state.nyReclaim ? state.nyReclaim.label : "Watch breakout/pullback"}`
         : `Counter-trend / bounce watch · Bid imbalance ${state.book.bidImbalancePct}%`;
-      document.getElementById("recBearTag").textContent = `${zone} zone vs EQ ${fmtPrice(eq50, px)} · ${state.sweep?.type === "bear" ? "Upper wick sweep detected" : "Rejection at " + autoLv.lblH + " (" + fmtPrice(autoLv.hi, px) + ")"}`;
+      document.getElementById("recBearTag").textContent = `${zone} zone vs EQ ${fmtPrice(eq50, px)} · ${state.sweep?.type === "bear" ? "Upper wick sweep detected" : "Watch rejection at " + autoLv.lblH + " (" + fmtPrice(autoLv.hi, px) + ")"}`;
 
       document.getElementById("recBarBull").style.width = `${bullPct}%`;
       document.getElementById("recBarWait").style.width = `${waitPct}%`;
       document.getElementById("recBarBear").style.width = `${bearPct}%`;
 
-      document.getElementById("recWaitNote").textContent = `${natrPct.toFixed(3)}% NATR${isSuperHighVol ? " (SUPER HIGH VOL — SIZE 0.5x)" : ""} · ${distHiPct.toFixed(2)}% to ${autoLv.lblH} / ${distLoPct.toFixed(2)}% to ${autoLv.lblL} · ${verdictText}`;
+      document.getElementById("recWaitNote").textContent = `${natrPct.toFixed(3)}% NATR${isSuperHighVol ? " (HIGH VOL — SIZE 0.5x)" : ""} · ${distHiPct.toFixed(2)}% to ${autoLv.lblH} / ${distLoPct.toFixed(2)}% to ${autoLv.lblL} · ${verdictText}`;
 
       const vBadge = document.getElementById("recVerdictBadge");
       vBadge.textContent = verdictText;
       vBadge.className = `verdict-chip ${verdictCls}`;
 
-      const longRiskPctNum = ((Math.abs(longBreakEntry - longStop) / longBreakEntry) * 100);
-      const shortRiskPctNum = ((Math.abs(shortStop - shortBreakEntry) / shortBreakEntry) * 100);
-      const lTp1RrNum = calcRrNum(longBreakEntry, longStop, longTp1);
-      const sTp1RrNum = calcRrNum(shortBreakEntry, shortStop, shortTp1);
+      const refEntry = spotEntry || (side === "BEAR" ? shortBreakEntry : longBreakEntry);
+      const refStop = spotStop || (side === "BEAR" ? shortStop : longStop);
+      const refTarget = spotTarget || (side === "BEAR" ? shortTp1 : longTp1);
+      const riskPctNum = refEntry > 0 ? (Math.abs(refEntry - refStop) / refEntry) * 100 : 0;
+      const targetRrNum = calcRrNum(refEntry, refStop, refTarget);
 
-      document.getElementById("recLongRisk").textContent = `${longRiskPctNum.toFixed(2)}%`;
-      document.getElementById("recLongTp1Rr").textContent = calcRrStr(longBreakEntry, longStop, longTp1);
-      document.getElementById("recLongTp2Rr").textContent = calcRrStr(longBreakEntry, longStop, longTp2);
+      document.getElementById("recLongRisk").textContent = `${riskPctNum.toFixed(2)}%`;
+      document.getElementById("recLongTp1Rr").textContent = calcRrStr(refEntry, refStop, refTarget);
+      document.getElementById("recBeWr").textContent = targetRrNum && targetRrNum > 0
+        ? `Need >${((1 / (1 + targetRrNum)) * 100).toFixed(0)}% WR for +R`
+        : "Wait for trigger";
 
-      document.getElementById("recShortRisk").textContent = `${shortRiskPctNum.toFixed(2)}%`;
-      document.getElementById("recShortTp1Rr").textContent = calcRrStr(shortBreakEntry, shortStop, shortTp1);
-      document.getElementById("recShortTp2Rr").textContent = calcRrStr(shortBreakEntry, shortStop, shortTp2);
+      document.getElementById("recEnterBody").innerHTML = side === "WAIT"
+        ? `<div><b>No active spot entry right now.</b></div><div>${spotTriggerRule}</div>`
+        : `<div><strong>Spot Entry:</strong> <b>${fmtPrice(spotEntry, px)}</b> · <strong>Stop:</strong> <span class="neg">${fmtPrice(spotStop, px)}</span> · <strong>Target:</strong> <span class="pos">${fmtPrice(spotTarget, px)}</span> (${calcRrStr(spotEntry, spotStop, spotTarget)})</div><div>${spotTriggerRule}</div>`;
 
-      const primaryRr = verdictCls === "bear" ? sTp1RrNum : lTp1RrNum;
-      const beWr = primaryRr && primaryRr > 0 ? `${((1 / (1 + primaryRr)) * 100).toFixed(0)}%` : "--";
-      document.getElementById("recBeWr").textContent = beWr;
+      document.getElementById("recExitBody").innerHTML = `<div>${spotCircumstances}</div>`;
+      document.getElementById("recWhyBody").innerHTML = `<div>${standAsideReason}</div>`;
+      document.getElementById("recRulesBody").innerHTML = `<div>${abortRule}</div>`;
 
-      document.getElementById("recEnterBody").innerHTML = `
-        <div><strong>Long Entry:</strong> Close &gt; <b>${fmtPrice(longBreakEntry, px)}</b> (${autoLv.lblH}+) or pullback to <b>${fmtPrice(longPullbackEntry, px)}</b> (EMA12/EQ).</div>
-        <div><strong>Short Entry:</strong> Close &lt; <b>${fmtPrice(shortBreakEntry, px)}</b> (EMA6/${autoLv.lblL} loss) or failed sweep at <b>${fmtPrice(autoLv.hi, px)}</b>.</div>
-      `;
-
-      document.getElementById("recExitBody").innerHTML = `
-        <div><strong>Long:</strong> TP1 <b>${fmtPrice(longTp1, px)}</b> (${calcRrStr(longBreakEntry, longStop, longTp1)}) · TP2 <b>${fmtPrice(longTp2, px)}</b> (${calcRrStr(longBreakEntry, longStop, longTp2)}) · Stop <span class="neg">${fmtPrice(longStop, px)}</span></div>
-        <div><strong>Short:</strong> TP1 <b>${fmtPrice(shortTp1, px)}</b> (${calcRrStr(shortBreakEntry, shortStop, shortTp1)}) · TP2 <b>${fmtPrice(shortTp2, px)}</b> (${calcRrStr(shortBreakEntry, shortStop, shortTp2)}) · Stop <span class="neg">${fmtPrice(shortStop, px)}</span></div>
-      `;
-
-      const oiStr = state.oiChange24hPct !== null ? `${state.oiChange24hPct >= 0 ? "+" : ""}${state.oiChange24hPct.toFixed(1)}%` : "N/A";
-      const tkrStr = state.takerRatio !== null ? state.takerRatio.toFixed(2) : "N/A";
-      const volWarn = isSuperHighVol ? ` <span class="warn"><b>[HIGH VOL ALERT: NATR ≥ 1.00% — Cut position size ~50% &amp; prefer pullbacks over chasing vertical candles.]</b></span>` : "";
-      document.getElementById("recWhyBody").innerHTML = `
-        <div>1H structure is <b>${d1h}</b>, price is in a <b>${zone}</b> zone (EQ <b>${fmtPrice(eq50, px)}</b>), NATR(14) is <b>${natrPct.toFixed(3)}%</b>, 24h OI is <b>${oiStr}</b>, Taker B/S is <b>${tkrStr}</b>, and top-20 bid imbalance is <b>${state.book.bidImbalancePct}%</b>.${volWarn}</div>
-      `;
-
-      document.getElementById("recRulesBody").innerHTML = `
-        <div><strong>ENTER WHEN:</strong> Candle closes past trigger with bid/ask wall support holding and NATR room to clear fees.${isSuperHighVol ? " <b>Scale out at TP1 (1.20R)</b> to lock gains against sharp wick reversals." : ""}</div>
-        <div><strong>ABORT WHEN:</strong> Price sweeps a boundary and closes back inside against you, or order-book imbalance flips against your side.</div>
-      `;
-
-      latestRecOrderText = [
-        `${SYMBOL} (${activeTf}) — ${verdictText} | Bull ${bullPct}% · Bear ${bearPct}% · Wait ${waitPct}%`,
-        `LONG: Entry ${fmtPrice(longBreakEntry, px)} (Pullback ${fmtPrice(longPullbackEntry, px)}) | SL ${fmtPrice(longStop, px)} | TP1 ${fmtPrice(longTp1, px)} | TP2 ${fmtPrice(longTp2, px)}`,
-        `SHORT: Entry ${fmtPrice(shortBreakEntry, px)} | SL ${fmtPrice(shortStop, px)} | TP1 ${fmtPrice(shortTp1, px)} | TP2 ${fmtPrice(shortTp2, px)}`
-      ].join("\n");
+      latestRecOrderText = side === "WAIT"
+        ? `${SYMBOL} (${activeTf}) — ${verdictText} | Bull ${bullPct}% · Bear ${bearPct}% · Wait ${waitPct}%\nAlerts: Bull >= ${fmtPrice(longBreakEntry, px)} | Bear <= ${fmtPrice(shortBreakEntry, px)}`
+        : `${SYMBOL} (${activeTf}) — ${verdictText} | Bull ${bullPct}% · Bear ${bearPct}% · Wait ${waitPct}%\nSpot Entry: ${fmtPrice(spotEntry, px)} | Stop: ${fmtPrice(spotStop, px)} | Target: ${fmtPrice(spotTarget, px)} (${calcRrStr(spotEntry, spotStop, spotTarget)})`;
 
       latestRecMarkdown = [
         `### ${SYMBOL} (${activeTf}) @ ${fmtPrice(px, px)} — ${verdictText}`,
-        `- **BULL (Long):** ${bullPct}%`,
-        `- **BEAR (Short):** ${bearPct}%`,
-        `- **WAIT / NO-EDGE:** ${waitPct}%`,
-        `- **Long:** Entry ${fmtPrice(longBreakEntry, px)} (Pullback ${fmtPrice(longPullbackEntry, px)}) · SL ${fmtPrice(longStop, px)} · TP1 ${fmtPrice(longTp1, px)} (${calcRrStr(longBreakEntry, longStop, longTp1)}) · TP2 ${fmtPrice(longTp2, px)} (${calcRrStr(longBreakEntry, longStop, longTp2)})`,
-        `- **Short:** Entry ${fmtPrice(shortBreakEntry, px)} · SL ${fmtPrice(shortStop, px)} · TP1 ${fmtPrice(shortTp1, px)} (${calcRrStr(shortBreakEntry, shortStop, shortTp1)}) · TP2 ${fmtPrice(shortTp2, px)} (${calcRrStr(shortBreakEntry, shortStop, shortTp2)})`
+        `- **BULL:** ${bullPct}% · **BEAR:** ${bearPct}% · **WAIT:** ${waitPct}%`,
+        side === "WAIT"
+          ? `- **Alerts:** Bull ≥ ${fmtPrice(longBreakEntry, px)} · Bear ≤ ${fmtPrice(shortBreakEntry, px)}`
+          : `- **Spot Setup:** Entry ${fmtPrice(spotEntry, px)} · Stop ${fmtPrice(spotStop, px)} · Target ${fmtPrice(spotTarget, px)} (${calcRrStr(spotEntry, spotStop, spotTarget)})`
       ].join("\n");
     }
 
     function renderAutoTradePlan() {
       if (!showPlan || !state.klines.length || !state.price) return;
       const m = computeModelSnapshot();
-      const { px, autoLv, atr, natrPct, eq50, zone, d1h, bullPct, bearPct, waitPct, longBreakEntry, longPullbackEntry, longStop, longTp1, longTp2, shortBreakEntry, shortStop, shortTp1, shortTp2, verdictText, verdictCls } = m;
+      const { px, atr, natrPct, eq50, zone, bullPct, bearPct, waitPct, verdictText, verdictCls, side, spotEntry, spotStop, spotTarget, spotTriggerRule, spotCircumstances, standAsideReason, abortRule } = m;
 
       const vEl = document.getElementById("planVerdictBadge");
       vEl.textContent = verdictText;
@@ -1366,33 +1385,14 @@
       document.getElementById("planWaitPct").textContent = `${waitPct}%`;
       document.getElementById("planZoneTag").textContent = `${zone} Zone · EQ ${fmtPrice(eq50, px)} · ATR ${fmtPrice(atr, px)} (${natrPct.toFixed(2)}%)`;
 
-      const bidWall = state.book.walls.find(w => w.side === "bid");
-      const askWall = state.book.walls.find(w => w.side === "ask");
+      document.getElementById("planLongBody").innerHTML = side === "WAIT"
+        ? `<div><b>Stand aside until price reaches an alert.</b></div><div>${spotTriggerRule}</div>`
+        : `<div><strong>Spot Entry:</strong> <b>${fmtPrice(spotEntry, px)}</b></div><div><strong>Stop:</strong> <span class="neg">${fmtPrice(spotStop, px)}</span></div><div><strong>Target:</strong> <span class="pos">${fmtPrice(spotTarget, px)}</span> (${calcRrStr(spotEntry, spotStop, spotTarget)})</div><div style="margin-top:4px">${spotTriggerRule}</div>`;
 
-      document.getElementById("planLongBody").innerHTML = `
-        <div><strong>Breakout:</strong> Close &gt; <b>${fmtPrice(longBreakEntry, px)}</b> (${autoLv.lblH}+)</div>
-        <div><strong>Pullback:</strong> Bounce at <b>${fmtPrice(longPullbackEntry, px)}</b> (EMA12/EQ)</div>
-        <div><strong>Stop:</strong> <span class="neg">${fmtPrice(longStop, px)}</span> (${((Math.abs(longBreakEntry - longStop) / longBreakEntry) * 100).toFixed(2)}%)</div>
-        <div><strong>TP1:</strong> <span class="pos">${fmtPrice(longTp1, px)}</span> (${calcRrStr(longBreakEntry, longStop, longTp1)}) · <strong>TP2:</strong> <span class="pos">${fmtPrice(longTp2, px)}</span> (${calcRrStr(longBreakEntry, longStop, longTp2)})</div>
-      `;
+      document.getElementById("planShortBody").innerHTML = `<div>${spotCircumstances}</div>`;
+      document.getElementById("planContextBody").innerHTML = `<div><b>Stand Aside:</b> ${standAsideReason}</div><div style="margin-top:4px"><b>Abort:</b> ${abortRule}</div>`;
 
-      document.getElementById("planShortBody").innerHTML = `
-        <div><strong>Sweep-Fail / Brk:</strong> Close &lt; <b>${fmtPrice(shortBreakEntry, px)}</b></div>
-        <div><strong>Stop:</strong> <span class="neg">${fmtPrice(shortStop, px)}</span> (${((Math.abs(shortStop - shortBreakEntry) / shortBreakEntry) * 100).toFixed(2)}%)</div>
-        <div><strong>TP1:</strong> <span class="pos">${fmtPrice(shortTp1, px)}</span> (${calcRrStr(shortBreakEntry, shortStop, shortTp1)}) · <strong>TP2:</strong> <span class="pos">${fmtPrice(shortTp2, px)}</span> (${calcRrStr(shortBreakEntry, shortStop, shortTp2)})</div>
-      `;
-
-      document.getElementById("planContextBody").innerHTML = `
-        <div><strong>1H / Local:</strong> ${d1h} / ${state.smcLocal?.trendDirection || "RANGE"} · Bid Imb <b>${state.book.bidImbalancePct}%</b></div>
-        <div><strong>Nearest Walls:</strong> ${bidWall ? `Bid ${fmtUsdShort(bidWall.usd)} @ ${fmtPrice(bidWall.price, px)}` : "No 2.5x Bid"} · ${askWall ? `Ask ${fmtUsdShort(askWall.usd)} @ ${fmtPrice(askWall.price, px)}` : "No 2.5x Ask"}</div>
-        <div><strong>Order Book:</strong> Watch wall hold/break &amp; taker imbalance on candle close.</div>
-      `;
-
-      latestPlanCopyText = [
-        `${SYMBOL} (${activeTf}) — ${verdictText} | Bull ${bullPct}% · Bear ${bearPct}% · Wait ${waitPct}%`,
-        `LONG: Brk > ${fmtPrice(longBreakEntry, px)} (or Pullback ${fmtPrice(longPullbackEntry, px)}) | SL ${fmtPrice(longStop, px)} | TP1 ${fmtPrice(longTp1, px)} | TP2 ${fmtPrice(longTp2, px)}`,
-        `SHORT: < ${fmtPrice(shortBreakEntry, px)} | SL ${fmtPrice(shortStop, px)} | TP1 ${fmtPrice(shortTp1, px)} | TP2 ${fmtPrice(shortTp2, px)}`
-      ].join("\n");
+      latestPlanCopyText = latestRecOrderText;
     }
 
     let rafRedrawId = null;
@@ -1679,8 +1679,7 @@
       ctx.strokeStyle = "#1e242e";
       ctx.beginPath();
       ctx.moveTo(plotW + 0.5, 0); ctx.lineTo(plotW + 0.5, padTop + plotH);
-      ctx.moveTo(0, padTop + plotH + 0.5); ctx.lineTo(w, padTop + plotH + 0.5);
-      ctx.stroke();
+      ctx.moveTo(0, padTop + plotH + 0.5); ctx.lineTo(w, padTop + plotH + 0.5); ctx.stroke();
 
       ctx.save();
       ctx.fillStyle = "rgba(255,255,255,0.04)";
@@ -1977,7 +1976,6 @@
 
       const safeFetch = (url, fallback = null) => fetchJson(url).catch(() => fallback);
 
-      // Phase 1: load ticker & active klines first so chart renders without waiting on secondary endpoints
       const [tkr, kLocal] = await Promise.all([
         safeFetch(`${FAPI}/fapi/v1/ticker/24hr?symbol=${SYMBOL}`, {}),
         safeFetch(`${FAPI}/fapi/v1/klines?symbol=${SYMBOL}&interval=${activeTf}&limit=100`, [])
@@ -2004,7 +2002,6 @@
       connectLiveStreams();
       startHeartbeat();
 
-      // Phase 2: enrich with higher timeframes, OI, taker flow, and order book without blocking chart display
       const [prem, oiNow, oiHist, takerHist, depthRes, k15m, k1h, k4h, k1d] = await Promise.all([
         safeFetch(`${FAPI}/fapi/v1/premiumIndex?symbol=${SYMBOL}`, {}),
         safeFetch(`${FAPI}/fapi/v1/openInterest?symbol=${SYMBOL}`, {}),
@@ -2073,7 +2070,7 @@
       try {
         await navigator.clipboard.writeText(latestRecOrderText);
         e.target.textContent = "Copied!";
-        setTimeout(() => { e.target.textContent = "Copy Order Levels"; }, 1400);
+        setTimeout(() => { e.target.textContent = "Copy Spot Setup"; }, 1400);
       } catch (_) {}
     });
 
