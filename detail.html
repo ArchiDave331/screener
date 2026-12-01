@@ -842,7 +842,7 @@
     const FAPI = "https://fapi.binance.com";
     const WS_MARKET_STREAM = "wss://fstream.binance.com/market/stream?streams=";
     const WS_PUBLIC_STREAM = "wss://fstream.binance.com/public/stream?streams=";
-    const WALL_MULTIPLIER = 4.0;
+    const WALL_MULTIPLIER = 2.5;
     const TF_MINUTES = { "1m": 1, "5m": 5, "15m": 15, "30m": 30, "1h": 60, "4h": 240 };
 
     const params = new URLSearchParams(window.location.search);
@@ -1383,7 +1383,7 @@
 
       document.getElementById("planContextBody").innerHTML = `
         <div><strong>1H / Local:</strong> ${d1h} / ${state.smcLocal?.trendDirection || "RANGE"} · Bid Imb <b>${state.book.bidImbalancePct}%</b></div>
-        <div><strong>Nearest Walls:</strong> ${bidWall ? `Bid ${fmtUsdShort(bidWall.usd)} @ ${fmtPrice(bidWall.price, px)}` : "No 4x Bid"} · ${askWall ? `Ask ${fmtUsdShort(askWall.usd)} @ ${fmtPrice(askWall.price, px)}` : "No 4x Ask"}</div>
+        <div><strong>Nearest Walls:</strong> ${bidWall ? `Bid ${fmtUsdShort(bidWall.usd)} @ ${fmtPrice(bidWall.price, px)}` : "No 2.5x Bid"} · ${askWall ? `Ask ${fmtUsdShort(askWall.usd)} @ ${fmtPrice(askWall.price, px)}` : "No 2.5x Ask"}</div>
         <div><strong>Order Book:</strong> Watch wall hold/break &amp; taker imbalance on candle close.</div>
       `;
 
@@ -1443,7 +1443,7 @@
         bigEl.textContent = `🔥 ${topWall.side.toUpperCase()} ${fmtUsd(topWall.usd)} @ ${fmtPrice(topWall.price, refPx)}`;
         bigEl.className = topWall.side === "bid" ? "pos" : "neg";
       } else {
-        bigEl.textContent = "No 4x wall in top 20";
+        bigEl.textContent = "No 2.5x wall in top 20";
         bigEl.className = "";
       }
 
@@ -1736,7 +1736,7 @@
           ctx.font = "700 9.5px -apple-system, BlinkMacSystemFont, sans-serif";
           ctx.textAlign = "right";
           ctx.textBaseline = "middle";
-          ctx.fillText(`${isBid ? "BID WALL" : "ASK WALL"} ${fmtUsdShort(wall.usd)}`, plotW - 6, lblY);
+          ctx.fillText(`${isBid ? "BID WALL" : "ASK WALL"} ${fmtUsdShort(wall.usd)}`, Math.max(85, beamX - 6), lblY);
         }
       }
 
