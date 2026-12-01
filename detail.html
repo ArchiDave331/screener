@@ -839,9 +839,9 @@
   </div>
 
   <script>
-    const FAPI = "[https://fapi.binance.com](https://fapi.binance.com)";
-    const WS_MARKET_STREAM = "wss://[fstream.binance.com/market/stream?streams=](https://fstream.binance.com/market/stream?streams=)";
-    const WS_PUBLIC_STREAM = "wss://[fstream.binance.com/public/stream?streams=](https://fstream.binance.com/public/stream?streams=)";
+    const FAPI = "https://fapi.binance.com";
+    const WS_MARKET_STREAM = "wss://fstream.binance.com/market/stream?streams=";
+    const WS_PUBLIC_STREAM = "wss://fstream.binance.com/public/stream?streams=";
     const WALL_MULTIPLIER = 2.5;
     const TF_MINUTES = { "1m": 1, "5m": 5, "15m": 15, "30m": 30, "1h": 60, "4h": 240 };
 
@@ -1966,6 +1966,7 @@
     async function loadInitialData() {
       const seq = ++loadSeq;
       disconnectLiveStreams();
+      document.getElementById("liveText").textContent = "LOADING";
 
       const pK = (arr) => Array.isArray(arr)
         ? arr.map(k => ({
@@ -1974,64 +1975,72 @@
           }))
         : [];
 
-      try {
-        const safeFetch = (url, fallback = null) => fetchJson(url).catch(() => fallback);
+      const safeFetch = (url, fallback = null) => fetchJson(url).catch(() => fallback);
 
-        const [tkr, prem, oiNow, oiHist, takerHist, depthRes, kLocal, k15m, k1h, k4h, k1d] = await Promise.all([
-          safeFetch(`${FAPI}/fapi/v1/ticker/24hr?symbol=${SYMBOL}`, {}),
-          safeFetch(`${FAPI}/fapi/v1/premiumIndex?symbol=${SYMBOL}`, {}),
-          safeFetch(`${FAPI}/fapi/v1/openInterest?symbol=${SYMBOL}`, {}),
-          safeFetch(`${FAPI}/futures/data/openInterestHist?symbol=${SYMBOL}&period=1h&limit=24`, []),
-          safeFetch(`${FAPI}/futures/data/takerlongshortRatio?symbol=${SYMBOL}&period=15m&limit=4`, []),
-          safeFetch(`${FAPI}/fapi/v1/depth?symbol=${SYMBOL}&limit=20`, { bids: [], asks: [] }),
-          safeFetch(`${FAPI}/fapi/v1/klines?symbol=${SYMBOL}&interval=${activeTf}&limit=100`, []),
-          safeFetch(`${FAPI}/fapi/v1/klines?symbol=${SYMBOL}&interval=15m&limit=65`, []),
-          safeFetch(`${FAPI}/fapi/v1/klines?symbol=${SYMBOL}&interval=1h&limit=60`, []),
-          safeFetch(`${FAPI}/fapi/v1/klines?symbol=${SYMBOL}&interval=4h&limit=30`, []),
-          safeFetch(`${FAPI}/fapi/v1/klines?symbol=${SYMBOL}&interval=1d&limit=8`, [])
-        ]);
+      // Phase 1: load ticker & active klines first so chart renders without waiting on secondary endpoints
+      const [tkr, kLocal] = await Promise.all([
+        safeFetch(`${FAPI}/fapi/v1/ticker/24hr?symbol=${SYMBOL}`, {}),
+        safeFetch(`${FAPI}/fapi/v1/klines?symbol=${SYMBOL}&interval=${activeTf}&limit=100`, [])
+      ]);
+      if (seq !== loadSeq) return;
 
-        if (seq !== loadSeq) return;
+      state.klines = pK(kLocal);
+      const fallbackPx = state.klines.at(-1)?.c || 0;
+      state.price = parseFloat(tkr?.lastPrice) || fallbackPx;
+      state.chg24hPct = parseFloat(tkr?.priceChangePercent) || 0;
+      state.dMax = parseFloat(tkr?.highPrice) || state.price;
+      state.dMin = parseFloat(tkr?.lowPrice) || state.price;
+      state.vol24h = parseFloat(tkr?.quoteVolume) || 0;
 
-        state.klines = pK(kLocal);
-        state.klines15m = pK(k15m);
-        state.klines1h = pK(k1h);
-        state.klines4h = pK(k4h);
-        state.klines1d = pK(k1d);
-
-        const fallbackPx = state.klines.at(-1)?.c || 0;
-        state.price = parseFloat(tkr?.lastPrice) || fallbackPx;
-        state.chg24hPct = parseFloat(tkr?.priceChangePercent) || 0;
-        state.dMax = parseFloat(tkr?.highPrice) || state.price;
-        state.dMin = parseFloat(tkr?.lowPrice) || state.price;
-        state.vol24h = parseFloat(tkr?.quoteVolume) || 0;
-
-        state.fundingPct = (parseFloat(prem?.lastFundingRate) || 0) * 100;
-        const idxPx = parseFloat(prem?.indexPrice) || state.price;
-        state.premiumPct = idxPx > 0 ? (((parseFloat(prem?.markPrice) || state.price) - idxPx) / idxPx) * 100 : 0;
-
-        state.oiUsd = (parseFloat(oiNow?.openInterest) || 0) * state.price;
-        if (Array.isArray(oiHist) && oiHist.length >= 2) {
-          const firstOi = parseFloat(oiHist[0].sumOpenInterestValue);
-          const lastOi = parseFloat(oiHist.at(-1).sumOpenInterestValue);
-          if (firstOi > 0) state.oiChange24hPct = ((lastOi - firstOi) / firstOi) * 100;
-        }
-
-        if (Array.isArray(takerHist) && takerHist.length) {
-          state.takerRatio = takerHist.reduce((s, r) => s + parseFloat(r.buySellRatio || 1), 0) / takerHist.length;
-        }
-
-        state.book = extractWallsFromOrderBook(depthRes?.bids, depthRes?.asks, state.price, 2);
-
-        updateMetricsAndBadges();
-        renderOrderBookDom();
-        scheduleChartRedraw();
-        connectLiveStreams();
-        startHeartbeat();
-      } catch (err) {
+      if (!state.klines.length && !state.price) {
         document.getElementById("liveText").textContent = "LOAD ERR";
-        document.getElementById("hoverReadout").textContent = `Load error: ${err.message}`;
+        document.getElementById("hoverReadout").textContent = `No kline/ticker data returned for ${SYMBOL}`;
+        scheduleChartRedraw();
+        return;
       }
+
+      updateMetricsAndBadges();
+      scheduleChartRedraw();
+      connectLiveStreams();
+      startHeartbeat();
+
+      // Phase 2: enrich with higher timeframes, OI, taker flow, and order book without blocking chart display
+      const [prem, oiNow, oiHist, takerHist, depthRes, k15m, k1h, k4h, k1d] = await Promise.all([
+        safeFetch(`${FAPI}/fapi/v1/premiumIndex?symbol=${SYMBOL}`, {}),
+        safeFetch(`${FAPI}/fapi/v1/openInterest?symbol=${SYMBOL}`, {}),
+        safeFetch(`${FAPI}/futures/data/openInterestHist?symbol=${SYMBOL}&period=1h&limit=24`, []),
+        safeFetch(`${FAPI}/futures/data/takerlongshortRatio?symbol=${SYMBOL}&period=15m&limit=4`, []),
+        safeFetch(`${FAPI}/fapi/v1/depth?symbol=${SYMBOL}&limit=20`, { bids: [], asks: [] }),
+        safeFetch(`${FAPI}/fapi/v1/klines?symbol=${SYMBOL}&interval=15m&limit=65`, []),
+        safeFetch(`${FAPI}/fapi/v1/klines?symbol=${SYMBOL}&interval=1h&limit=60`, []),
+        safeFetch(`${FAPI}/fapi/v1/klines?symbol=${SYMBOL}&interval=4h&limit=30`, []),
+        safeFetch(`${FAPI}/fapi/v1/klines?symbol=${SYMBOL}&interval=1d&limit=8`, [])
+      ]);
+      if (seq !== loadSeq) return;
+
+      if (k15m?.length) state.klines15m = pK(k15m);
+      if (k1h?.length) state.klines1h = pK(k1h);
+      if (k4h?.length) state.klines4h = pK(k4h);
+      if (k1d?.length) state.klines1d = pK(k1d);
+
+      state.fundingPct = (parseFloat(prem?.lastFundingRate) || 0) * 100;
+      const idxPx = parseFloat(prem?.indexPrice) || state.price;
+      state.premiumPct = idxPx > 0 ? (((parseFloat(prem?.markPrice) || state.price) - idxPx) / idxPx) * 100 : 0;
+      state.oiUsd = (parseFloat(oiNow?.openInterest) || 0) * state.price;
+
+      if (Array.isArray(oiHist) && oiHist.length >= 2) {
+        const firstOi = parseFloat(oiHist[0].sumOpenInterestValue);
+        const lastOi = parseFloat(oiHist.at(-1).sumOpenInterestValue);
+        if (firstOi > 0) state.oiChange24hPct = ((lastOi - firstOi) / firstOi) * 100;
+      }
+      if (Array.isArray(takerHist) && takerHist.length) {
+        state.takerRatio = takerHist.reduce((s, r) => s + parseFloat(r.buySellRatio || 1), 0) / takerHist.length;
+      }
+
+      state.book = extractWallsFromOrderBook(depthRes?.bids, depthRes?.asks, state.price, 2);
+      updateMetricsAndBadges();
+      renderOrderBookDom();
+      scheduleChartRedraw();
     }
 
     document.querySelectorAll("#detailTfGroup .tf-btn").forEach(btn => {
