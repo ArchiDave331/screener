@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0b0e11" />
   <title>Binance Perp Screener</title>
   <style>
@@ -109,6 +109,20 @@
       border-color: var(--cyan);
       transform: scale(1.06);
     }
+
+    .pin-btn {
+      background: transparent;
+      border: none;
+      color: #5b6577;
+      font-size: 0.9rem;
+      line-height: 1;
+      cursor: pointer;
+      padding: 0 2px;
+      flex-shrink: 0;
+      transition: color 0.14s, transform 0.1s;
+    }
+    .pin-btn:hover { color: var(--yellow); transform: scale(1.12); }
+    .pin-btn.pinned { color: var(--yellow); }
 
     .search-box { position: relative; width: 185px; }
     @media (max-width: 640px) { .search-box { width: 100%; } }
@@ -241,6 +255,11 @@
       border-color: rgba(38, 166, 154, 0.55);
       color: var(--text);
     }
+    .city-pill.holiday {
+      background: rgba(240, 185, 11, 0.10);
+      border-color: rgba(240, 185, 11, 0.42);
+      color: var(--yellow);
+    }
     .city-top {
       display: flex;
       align-items: center;
@@ -260,12 +279,16 @@
       background: var(--green);
       box-shadow: 0 0 5px var(--green);
     }
+    .city-pill.holiday .city-dot {
+      background: var(--yellow);
+    }
     .city-time {
       font-size: 0.72rem;
       font-weight: 700;
       line-height: 1.1;
     }
     .city-pill.open .city-time { color: var(--green); }
+    .city-pill.holiday .city-time { color: var(--yellow); }
     .city-state {
       font-size: 0.55rem;
       font-weight: 700;
@@ -274,6 +297,7 @@
       color: #636d7e;
     }
     .city-pill.open .city-state { color: var(--green); }
+    .city-pill.holiday .city-state { color: var(--yellow); }
 
     .day-strip { display: flex; align-items: flex-end; gap: 5px; flex-shrink: 0; }
     .day-pill {
@@ -381,17 +405,47 @@
     }
     .modes { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
     .mode-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
       background: var(--card);
       color: var(--muted);
       border: 1px solid var(--border);
       border-radius: 9px;
-      padding: 7px 12px;
-      font-size: 0.78rem;
+      padding: 7px 11px;
+      font-size: 0.77rem;
       font-weight: 700;
       white-space: nowrap;
       cursor: pointer;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+    .mode-btn.prime-window {
+      background: var(--green-bg);
+      color: var(--green);
+      border-color: rgba(38, 166, 154, 0.6);
+      box-shadow: 0 0 0 1px rgba(38, 166, 154, 0.25);
+    }
+    .mode-btn.prime-window .prime-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: pulse 1.3s infinite;
     }
     .mode-btn.active { background: var(--yellow); color: #0b0e11; border-color: var(--yellow); }
+    .mode-btn.prime-window.active {
+      background: var(--green);
+      color: #0b0e11;
+      border-color: var(--green);
+    }
+    .mode-btn.prime-window.active .prime-dot { background: #0b0e11; }
+    .mode-subtag {
+      font-size: 0.61rem;
+      font-weight: 800;
+      padding: 1px 4px;
+      border-radius: 4px;
+      background: rgba(0, 0, 0, 0.22);
+    }
 
     .hl-win-box {
       display: inline-flex;
@@ -482,6 +536,7 @@
       transition: border-color 0.15s;
       min-width: 0;
     }
+    .card.is-pinned { border-color: rgba(240, 185, 11, 0.45); }
     .card:hover { border-color: var(--yellow); }
 
     .c-row1 {
@@ -635,12 +690,17 @@
       font-variant-numeric: tabular-nums;
     }
     .mi-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; }
-    .mi-head-actions { display: flex; align-items: center; gap: 8px; }
+    .mi-head-actions { display: flex; align-items: center; gap: 6px; }
     .mi-export-btn {
       background: var(--cyan-bg); color: var(--cyan); border: 1px solid rgba(56, 189, 248, 0.45);
       border-radius: 7px; padding: 4px 9px; font-size: 0.7rem; font-weight: 800; cursor: pointer;
     }
     .mi-export-btn:hover { background: rgba(56, 189, 248, 0.26); }
+    .mi-copy-btn {
+      background: var(--green-bg); color: var(--green); border: 1px solid rgba(38, 166, 154, 0.45);
+      border-radius: 7px; padding: 4px 9px; font-size: 0.7rem; font-weight: 800; cursor: pointer;
+    }
+    .mi-copy-btn:hover { background: rgba(38, 166, 154, 0.26); }
     .mi-close { background: transparent; border: none; color: var(--muted); font-size: 1.25rem; cursor: pointer; }
     .mi-banner {
       display: flex; justify-content: space-between; align-items: center;
@@ -665,7 +725,7 @@
       <span id="livePill" class="live-pill"><span class="dot"></span><span id="liveText">IDLE</span></span>
     </h1>
     <div class="header-actions">
-      <a href="info.html" target="_blank" rel="noopener" class="guide-link" title="Abbreviations & Scanner Guide">? Guide</a>
+      <a href="info.html" target="_blank" rel="noopener" class="guide-link" title="Abbreviations &amp; Session Execution Guide">? Guide</a>
       <div class="search-box" id="screenerSearchBox">
         <div class="search-input-wrap">
           <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
@@ -721,6 +781,8 @@
 
   <div class="modes-row">
     <nav class="modes">
+      <button id="londonPickBtn" class="mode-btn" data-mode="londonpick" title="Pre-London selection mode (Best: 06:30–07:15 UTC / 10:30–11:15 MUT)">London Pick</button>
+      <button id="nyPickBtn" class="mode-btn" data-mode="nypick" title="Pre-NY selection mode (Best: 08:15–09:15 ET · 13:15–14:15 UTC / 17:15–18:15 MUT in winter)">NY Pick</button>
       <button class="mode-btn active" data-mode="coil">Coil</button>
       <button class="mode-btn" data-mode="surge">Surge</button>
       <button class="mode-btn" data-mode="volume">Vol Spike</button>
@@ -771,6 +833,7 @@
   <div class="subbar">
     <div class="tabs">
       <button class="tab active" data-filter="all">All</button>
+      <button id="pinnedTabBtn" class="tab" data-filter="pinned">Pinned (0)</button>
       <button class="tab" data-filter="bull">Bull</button>
       <button class="tab" data-filter="bear">Bear</button>
       <button class="tab" data-filter="reclaim">NY Reclaim</button>
@@ -789,7 +852,7 @@
   </div>
 
   <main id="results" class="grid">
-    <div class="empty">Select a mode above and tap <strong>Scan Now</strong>.</div>
+    <div class="empty">Select a mode above (or use <strong>London Pick</strong> / <strong>NY Pick</strong>) and tap <strong>Scan Now</strong>.</div>
   </main>
 
   <div id="marketInfoBackdrop" class="mi-backdrop">
@@ -797,7 +860,8 @@
       <div class="mi-head">
         <strong id="miModalTitle">Market info</strong>
         <div class="mi-head-actions">
-          <button id="miExportBtn" class="mi-export-btn" title="Download full-spectrum JSON snapshot for Google AI Studio">Export AI JSON</button>
+          <button id="miCopyBtn" class="mi-copy-btn" title="Copy JSON snapshot to clipboard for Google AI Studio">Copy JSON</button>
+          <button id="miExportBtn" class="mi-export-btn" title="Download JSON snapshot">Export JSON</button>
           <button id="miCloseBtn" class="mi-close">×</button>
         </div>
       </div>
@@ -811,6 +875,27 @@
     const WALL_MULTIPLIER = 4.0;
     const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
     const TF_MINUTES = { "1m": 1, "5m": 5, "15m": 15, "30m": 30, "1h": 60, "4h": 240 };
+    const PIN_STORAGE_KEY = "binance_perp_pinned_v1";
+
+    let pinnedSymbols = new Set();
+    try {
+      const savedPins = JSON.parse(localStorage.getItem(PIN_STORAGE_KEY) || "[]");
+      if (Array.isArray(savedPins)) pinnedSymbols = new Set(savedPins);
+    } catch (_) {}
+
+    function savePins() {
+      try { localStorage.setItem(PIN_STORAGE_KEY, JSON.stringify([...pinnedSymbols])); } catch (_) {}
+      const tab = document.getElementById("pinnedTabBtn");
+      if (tab) tab.textContent = `Pinned (${pinnedSymbols.size})`;
+    }
+    savePins();
+
+    function togglePinSymbol(sym) {
+      if (pinnedSymbols.has(sym)) pinnedSymbols.delete(sym);
+      else pinnedSymbols.add(sym);
+      savePins();
+      render();
+    }
 
     const fmtUsd = (n) => {
       if (!n || isNaN(n)) return "$0";
@@ -1053,6 +1138,39 @@
         prevU = up; prevL = lo; prevTrend = trend;
       }
       return res;
+    }
+
+    function computeSessionRanges(klines) {
+      if (!Array.isArray(klines) || !klines.length) {
+        return { asiaHi: null, asiaLo: null, lonHi: null, lonLo: null };
+      }
+      const latestMs = klines.at(-1).t;
+      const latestDayStart = Date.UTC(
+        new Date(latestMs).getUTCFullYear(),
+        new Date(latestMs).getUTCMonth(),
+        new Date(latestMs).getUTCDate()
+      );
+      let asiaHi = -Infinity, asiaLo = Infinity, hasAsia = false;
+      let lonHi = -Infinity, lonLo = Infinity, hasLon = false;
+      for (const k of klines) {
+        if (k.t < latestDayStart) continue;
+        const hr = new Date(k.t).getUTCHours();
+        if (hr >= 0 && hr < 7) {
+          if (k.h > asiaHi) asiaHi = k.h;
+          if (k.l < asiaLo) asiaLo = k.l;
+          hasAsia = true;
+        } else if (hr >= 7 && hr < 13) {
+          if (k.h > lonHi) lonHi = k.h;
+          if (k.l < lonLo) lonLo = k.l;
+          hasLon = true;
+        }
+      }
+      return {
+        asiaHi: hasAsia ? asiaHi : null,
+        asiaLo: hasAsia ? asiaLo : null,
+        lonHi: hasLon ? lonHi : null,
+        lonLo: hasLon ? lonLo : null
+      };
     }
 
     function analyzeStructureForAi(klines, btcKlines = []) {
@@ -1396,9 +1514,10 @@
     const miBackdrop = document.getElementById("marketInfoBackdrop");
     const miContent = document.getElementById("miContent");
     const miExportBtn = document.getElementById("miExportBtn");
+    const miCopyBtn = document.getElementById("miCopyBtn");
     let latestAiSnapshot = null;
     let latestBtcSummary = { price: 0, chg24hPct: 0, klines: [] };
-    let latestSessionMeta = { regime: "Unknown", isWeekend: false, utcIso: "", activeCities: [] };
+    let latestSessionMeta = { regime: "Unknown", isWeekend: false, utcIso: "", activeCities: [], holidayCities: [] };
 
     document.getElementById("miCloseBtn").addEventListener("click", () => miBackdrop.classList.remove("open"));
     miBackdrop.addEventListener("click", (e) => { if (e.target === miBackdrop) miBackdrop.classList.remove("open"); });
@@ -1406,6 +1525,15 @@
       if ((e.key === "Escape" || e.key === "m" || e.key === "M") && document.activeElement !== searchInput && miBackdrop.classList.contains("open")) {
         miBackdrop.classList.remove("open");
       }
+    });
+
+    miCopyBtn.addEventListener("click", async () => {
+      if (!latestAiSnapshot) return;
+      try {
+        await navigator.clipboard.writeText(JSON.stringify(latestAiSnapshot, null, 2));
+        miCopyBtn.textContent = "Copied!";
+        setTimeout(() => { miCopyBtn.textContent = "Copy JSON"; }, 1400);
+      } catch (_) {}
     });
 
     miExportBtn.addEventListener("click", () => {
@@ -1434,7 +1562,7 @@
           fetchJson(`${FAPI}/futures/data/openInterestHist?symbol=${sym}&period=1h&limit=24`).catch(() => []),
           fetchJson(`${FAPI}/fapi/v1/klines?symbol=${sym}&interval=1m&limit=25`),
           fetchJson(`${FAPI}/fapi/v1/klines?symbol=${sym}&interval=5m&limit=25`),
-          fetchJson(`${FAPI}/fapi/v1/klines?symbol=${sym}&interval=15m&limit=25`),
+          fetchJson(`${FAPI}/fapi/v1/klines?symbol=${sym}&interval=15m&limit=65`),
           fetchJson(`${FAPI}/fapi/v1/klines?symbol=${sym}&interval=1h&limit=40`),
           fetchJson(`${FAPI}/fapi/v1/klines?symbol=${sym}&interval=4h&limit=25`),
           fetchJson(`${FAPI}/fapi/v1/klines?symbol=${sym}&interval=1d&limit=8`),
@@ -1459,6 +1587,7 @@
         const rawAtrCh = atrSeriesCh.at(-1) || null;
         const natr = (s) => { const v = calcATRSeries(s, 14).at(-1); return v && lastPx > 0 ? (v / lastPx) * 100 : null; };
 
+        const sessLv = computeSessionRanges(d15m);
         const ema6Val = calcEMA(dCh, 6).at(-1) ?? null;
         const ema12Val = calcEMA(dCh, 12).at(-1) ?? null;
         const ema50Val = calcEMA(dCh, 50).at(-1) ?? null;
@@ -1544,6 +1673,7 @@
           screenerMode: activeMode,
           exportedAtUtc: new Date(nowMs).toISOString(),
           sessionContext: latestSessionMeta,
+          sessionLevels: sessLv,
           trendSummary: {
             globalTrend: {
               direction: globalTrendDir,
@@ -1588,6 +1718,10 @@
             toDMin: distPct(dMin),
             toIntradayHigh: distPct(autoLv.hi),
             toIntradayLow: distPct(autoLv.lo),
+            toAsiaHigh: distPct(sessLv.asiaHi),
+            toAsiaLow: distPct(sessLv.asiaLo),
+            toLondonHigh: distPct(sessLv.lonHi),
+            toLondonLow: distPct(sessLv.lonLo),
             toEq50: distPct(structureAnalysis?.eq50)
           },
           movingAverages: {
@@ -1679,6 +1813,11 @@
             <div class="mi-tile"><div class="mi-lbl">24H</div><div class="mi-val ${cCls(chg24)}">${fmtSignedPct(chg24)}</div></div>
             <div class="mi-tile"><div class="mi-lbl">1W</div><div class="mi-val ${cCls(pctBack(d1d, Math.min(7, d1d.length - 1)))}">${fmtSignedPct(pctBack(d1d, Math.min(7, d1d.length - 1)))}</div></div>
           </div>
+          <div class="mi-sec">SESSION LEVELS (UTC)</div>
+          <div class="mi-grid2">
+            <div class="mi-tile"><div class="mi-lbl">ASIA H / L (00-07)</div><div class="mi-val">${sessLv.asiaHi ? fmtPrice(sessLv.asiaHi, lastPx) : "--"} / ${sessLv.asiaLo ? fmtPrice(sessLv.asiaLo, lastPx) : "--"}</div></div>
+            <div class="mi-tile"><div class="mi-lbl">LONDON H / L (07-13)</div><div class="mi-val">${sessLv.lonHi ? fmtPrice(sessLv.lonHi, lastPx) : "--"} / ${sessLv.lonLo ? fmtPrice(sessLv.lonLo, lastPx) : "--"}</div></div>
+          </div>
           <div class="mi-sec">VOLATILITY (NATR)</div>
           <div class="mi-grid3">
             <div class="mi-tile"><div class="mi-lbl">1M</div><div class="mi-val">${natr(d1m) !== null ? natr(d1m).toFixed(2) + "%" : "--"}</div></div>
@@ -1744,6 +1883,57 @@
     });
     document.addEventListener("click", (e) => { if (!searchBox.contains(e.target)) searchDropdown.classList.remove("open"); });
 
+    // 2026–2027 Equity Exchange Holidays & Half-Days (Binance perps run 24/7; indicates local institutional liquidity closures)
+    const EXCHANGE_HOLIDAYS = {
+      TYO: {
+        "2026-01-01": "New Year's Day", "2026-01-02": "Market Holiday", "2026-01-12": "Coming of Age Day",
+        "2026-02-11": "National Foundation Day", "2026-02-23": "Emperor's Birthday", "2026-03-20": "Vernal Equinox Day",
+        "2026-04-29": "Showa Day", "2026-05-04": "Greenery Day", "2026-05-05": "Children's Day",
+        "2026-05-06": "Constitution Memorial Observed", "2026-07-20": "Marine Day", "2026-08-11": "Mountain Day",
+        "2026-09-21": "Respect for the Aged Day", "2026-09-22": "Citizens' Holiday", "2026-09-23": "Autumnal Equinox Day",
+        "2026-10-12": "Sports Day", "2026-11-03": "Culture Day", "2026-11-23": "Labor Thanksgiving Day",
+        "2026-12-31": "New Year's Eve Closure",
+        "2027-01-01": "New Year's Day", "2027-01-11": "Coming of Age Day", "2027-02-11": "National Foundation Day",
+        "2027-02-23": "Emperor's Birthday", "2027-03-22": "Vernal Equinox Observed", "2027-04-29": "Showa Day",
+        "2027-05-03": "Constitution Memorial Day", "2027-05-04": "Greenery Day", "2027-05-05": "Children's Day",
+        "2027-07-19": "Marine Day", "2027-08-11": "Mountain Day", "2027-09-20": "Respect for the Aged Day",
+        "2027-09-23": "Autumnal Equinox Day", "2027-10-11": "Sports Day", "2027-11-03": "Culture Day",
+        "2027-11-23": "Labor Thanksgiving Day", "2027-12-31": "New Year's Eve Closure"
+      },
+      SIN: {
+        "2026-01-01": "New Year's Day", "2026-02-17": "Chinese New Year", "2026-02-18": "Chinese New Year Day 2",
+        "2026-03-21": "Hari Raya Puasa", "2026-04-03": "Good Friday", "2026-05-01": "Labour Day",
+        "2026-05-27": "Hari Raya Haji", "2026-06-01": "Vesak Day Observed", "2026-08-10": "National Day Observed",
+        "2026-11-09": "Deepavali Observed", "2026-12-25": "Christmas Day",
+        "2027-01-01": "New Year's Day", "2027-02-08": "Chinese New Year Observed", "2027-03-10": "Hari Raya Puasa",
+        "2027-03-26": "Good Friday", "2027-05-17": "Hari Raya Haji", "2027-05-20": "Vesak Day",
+        "2027-08-09": "National Day", "2027-10-28": "Deepavali"
+      },
+      LON: {
+        "2026-01-01": "New Year's Day", "2026-04-03": "Good Friday", "2026-04-06": "Easter Monday",
+        "2026-05-04": "Early May Bank Holiday", "2026-05-25": "Spring Bank Holiday", "2026-08-31": "Summer Bank Holiday",
+        "2026-12-25": "Christmas Day", "2026-12-28": "Boxing Day Substitute",
+        "2027-01-01": "New Year's Day", "2027-03-26": "Good Friday", "2027-03-29": "Easter Monday",
+        "2027-05-03": "Early May Bank Holiday", "2027-05-31": "Spring Bank Holiday", "2027-08-30": "Summer Bank Holiday",
+        "2027-12-27": "Christmas Day Substitute", "2027-12-28": "Boxing Day Substitute"
+      },
+      NYC: {
+        "2026-01-01": "New Year's Day", "2026-01-19": "Martin Luther King Jr. Day", "2026-02-16": "Washington's Birthday",
+        "2026-04-03": "Good Friday", "2026-05-25": "Memorial Day", "2026-06-19": "Juneteenth",
+        "2026-07-03": "Independence Day Observed", "2026-09-07": "Labor Day", "2026-11-26": "Thanksgiving Day",
+        "2026-12-25": "Christmas Day",
+        "2027-01-01": "New Year's Day", "2027-01-18": "Martin Luther King Jr. Day", "2027-02-15": "Washington's Birthday",
+        "2027-03-26": "Good Friday", "2027-05-31": "Memorial Day", "2027-06-18": "Juneteenth Observed",
+        "2027-07-05": "Independence Day Observed", "2027-09-06": "Labor Day", "2027-11-25": "Thanksgiving Day",
+        "2027-12-24": "Christmas Day Observed"
+      }
+    };
+
+    const EXCHANGE_HALF_DAYS = {
+      LON: { "2026-12-24": 12 * 60 + 30, "2026-12-31": 12 * 60 + 30, "2027-12-24": 12 * 60 + 30, "2027-12-31": 12 * 60 + 30 },
+      NYC: { "2026-11-27": 13 * 60, "2026-12-24": 13 * 60, "2027-11-26": 13 * 60 }
+    };
+
     const WORLD_SESSIONS = [
       { code: "TYO", name: "Tokyo", tz: "Asia/Tokyo", openMin: 9 * 60, closeMin: 15 * 60 + 30 },
       { code: "SIN", name: "Singapore", tz: "Asia/Singapore", openMin: 9 * 60, closeMin: 17 * 60 },
@@ -1755,6 +1945,9 @@
       const parts = new Intl.DateTimeFormat("en-GB", {
         timeZone: cfg.tz,
         weekday: "short",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
         hour: "2-digit",
         minute: "2-digit",
         hour12: false
@@ -1764,15 +1957,72 @@
       const hh = parseInt(map.hour || "0", 10);
       const mm = parseInt(map.minute || "0", 10);
       const wd = map.weekday || "";
+      const dateIso = `${map.year}-${map.month}-${map.day}`;
       const isWeekday = !["Sat", "Sun"].includes(wd);
+      const holidayName = isWeekday ? (EXCHANGE_HOLIDAYS[cfg.code]?.[dateIso] || null) : null;
+      const effectiveClose = EXCHANGE_HALF_DAYS[cfg.code]?.[dateIso] || cfg.closeMin;
       const mins = hh * 60 + mm;
-      const isOpen = isWeekday && mins >= cfg.openMin && mins < cfg.closeMin;
+      const isOpen = isWeekday && !holidayName && mins >= cfg.openMin && mins < effectiveClose;
       return {
         code: cfg.code,
         name: cfg.name,
+        wd,
+        mins,
+        dateIso,
+        holidayName,
+        isHalfDay: Boolean(EXCHANGE_HALF_DAYS[cfg.code]?.[dateIso]),
         timeStr: `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`,
         isOpen
       };
+    }
+
+    function updatePrimePickButtons(now, cityStates) {
+      const lonState = cityStates.find(c => c.code === "LON");
+      const nyState = cityStates.find(c => c.code === "NYC");
+
+      // London Pick prime window: 06:30–07:15 UTC (10:30–11:15 MUT), Mon–Fri non-holiday
+      const utcH = now.getUTCHours(), utcM = now.getUTCMinutes(), utcDay = now.getUTCDay();
+      const utcMins = utcH * 60 + utcM;
+      const isLonWeekday = utcDay >= 1 && utcDay <= 5;
+      const isLonHoliday = Boolean(lonState?.holidayName);
+      const isLonPrime = isLonWeekday && !isLonHoliday && utcMins >= (6 * 60 + 30) && utcMins < (7 * 60 + 15);
+
+      const lonBtn = document.getElementById("londonPickBtn");
+      if (lonBtn) {
+        lonBtn.classList.toggle("prime-window", isLonPrime);
+        if (isLonHoliday) {
+          lonBtn.innerHTML = `London Pick <span class="mode-subtag">UK HOL</span>`;
+          lonBtn.title = `UK Holiday (${lonState.holidayName}) · Binance 24/7, thinner EU flow`;
+        } else if (isLonPrime) {
+          lonBtn.innerHTML = `<span class="prime-dot"></span>London Pick <span class="mode-subtag">PRIME</span>`;
+          lonBtn.title = "PRIME Pre-London Selection Window active (06:30–07:15 UTC / 10:30–11:15 MUT)";
+        } else {
+          lonBtn.innerHTML = `London Pick`;
+          lonBtn.title = "Best used 06:30–07:15 UTC (10:30–11:15 MUT) before London sweep/open";
+        }
+      }
+
+      // NY Pick prime window: 08:15–09:15 ET (automatically adjusts for EST/EDT), Mon–Fri non-holiday
+      const isNyWeekday = nyState && !["Sat", "Sun"].includes(nyState.wd);
+      const isNyHoliday = Boolean(nyState?.holidayName);
+      const nyMins = nyState ? nyState.mins : 0;
+      const isNyPrime = isNyWeekday && !isNyHoliday && nyMins >= (8 * 60 + 15) && nyMins < (9 * 60 + 15);
+
+      const nyBtn = document.getElementById("nyPickBtn");
+      if (nyBtn) {
+        nyBtn.classList.toggle("prime-window", isNyPrime);
+        if (isNyHoliday) {
+          nyBtn.innerHTML = `NY Pick <span class="mode-subtag">US HOL</span>`;
+          nyBtn.title = `US Market Holiday (${nyState.holidayName}) · Binance 24/7, favor Bounce/Coil over breakouts`;
+        } else if (isNyPrime) {
+          const minsToOpen = Math.max(0, (9 * 60 + 30) - nyMins);
+          nyBtn.innerHTML = `<span class="prime-dot"></span>NY Pick <span class="mode-subtag">PRIME · ${minsToOpen}m</span>`;
+          nyBtn.title = `PRIME Pre-NY Selection Window active (08:15–09:15 ET) · NYSE/Nasdaq opens in ${minsToOpen}m`;
+        } else {
+          nyBtn.innerHTML = `NY Pick`;
+          nyBtn.title = "Best used 08:15–09:15 ET (13:15–14:15 UTC / 17:15–18:15 MUT in winter)";
+        }
+      }
     }
 
     function updateTimeAdvisor() {
@@ -1789,35 +2039,76 @@
       const cityStates = WORLD_SESSIONS.map(c => getCityLocalStatus(now, c));
       const cityBar = document.getElementById("cityClocksBar");
       if (cityBar) {
-        cityBar.innerHTML = cityStates.map(c => `
-          <div class="city-pill ${c.isOpen ? "open" : ""}" title="${c.name}: ${c.isOpen ? "Market Session OPEN" : "Market Session CLOSED"}">
-            <div class="city-top"><span class="city-dot"></span><span>${c.code}</span></div>
-            <div class="city-time">${c.timeStr}</div>
-            <div class="city-state">${c.isOpen ? "OPEN" : "CLOSED"}</div>
-          </div>
-        `).join("");
+        cityBar.innerHTML = cityStates.map(c => {
+          const cls = c.holidayName ? "holiday" : c.isOpen ? "open" : "";
+          const stateLbl = c.holidayName ? "HOLIDAY" : c.isOpen ? (c.isHalfDay ? "HALF" : "OPEN") : "CLOSED";
+          const tip = c.holidayName
+            ? `${c.name}: HOLIDAY (${c.holidayName}) · Binance 24/7, thinner institutional flow`
+            : `${c.name}: ${c.isOpen ? "Equity Session OPEN" : "Equity Session CLOSED"} (Binance 24/7)`;
+          return `
+            <div class="city-pill ${cls}" title="${tip}">
+              <div class="city-top"><span class="city-dot"></span><span>${c.code}</span></div>
+              <div class="city-time">${c.timeStr}</div>
+              <div class="city-state">${stateLbl}</div>
+            </div>
+          `;
+        }).join("");
       }
 
+      updatePrimePickButtons(now, cityStates);
+
+      const nyHoliday = cityStates.find(c => c.code === "NYC")?.holidayName;
       const isWeekend = (utcDay === 6) || (utcDay === 0 && utcH < 22);
       let regime = "Late US / Asia Transition", tip = "Watch range boundaries; avoid chasing";
-      if (isWeekend) { regime = "Low-Liquidity Transition / Weekend Regime"; tip = "Fade fakeouts & use Coil/Sweep; thinner books"; }
-      else if (utcH >= 13 && utcH < 21) { regime = "US / EU Overlap • High Liquidity"; tip = "Best momentum & NY open sweep-reclaims"; }
-      else if (utcH >= 7 && utcH < 13) { regime = "London / EU Session • Active"; tip = "Watch session highs/lows & Trend setups"; }
-      else if (utcH >= 0 && utcH < 7) { regime = "Asia Session • Selective Flow"; tip = "Focus on clean coils & Vol Spikes"; }
+      if (isWeekend) {
+        regime = "Low-Liquidity Transition / Weekend Regime";
+        tip = "Binance 24/7 · Fade fakeouts & use Coil/Sweep; thinner books";
+      } else if (nyHoliday && utcH >= 12 && utcH < 21) {
+        regime = `US Equity Holiday (${nyHoliday}) · Binance 24/7`;
+        tip = "Thinner US institutional flow · Favor Bounce/Coil over breakouts";
+      } else if (utcH >= 13 && utcH < 21) {
+        regime = "US / EU Overlap • High Liquidity";
+        tip = "Best momentum & NY open sweep-reclaims";
+      } else if (utcH >= 7 && utcH < 13) {
+        regime = "London / EU Session • Active";
+        tip = "Watch Asia H/L sweeps & London expansion setups";
+      } else if (utcH >= 0 && utcH < 7) {
+        regime = "Asia Session • Selective Flow";
+        tip = "Focus on clean coils & pre-London range builds";
+      }
       document.getElementById("taRegime").textContent = regime;
       document.getElementById("taTip").textContent = tip;
       latestSessionMeta = {
         regime,
         isWeekend,
         utcIso: now.toISOString(),
-        activeCities: cityStates.filter(c => c.isOpen).map(c => c.code)
+        activeCities: cityStates.filter(c => c.isOpen).map(c => c.code),
+        holidayCities: cityStates.filter(c => c.holidayName).map(c => ({ code: c.code, holiday: c.holidayName }))
       };
     }
     updateTimeAdvisor();
     setInterval(updateTimeAdvisor, 1000);
 
-    let allItems = [], activeMode = "coil", activeTf = "5m", activeFilter = "all", activeHlWin = "15m", isScanning = false;
+    let allItems = [], activeMode = "coil", activeTf = "5m", activeFilter = "all", activeHlWin = "15m", isScanning = false, scanSeq = 0;
     let ws = null, wsReconnectTimer = null, currentWsSymbols = [], autoTimer = null, countdownTimer = null, nextRefreshSec = 0, lastScanTimeStr = "";
+    const dirtySymbols = new Set();
+    let cardDrawTimer = null;
+
+    function queueCardRedraw(symbol) {
+      if (!symbol) return;
+      dirtySymbols.add(symbol);
+      if (cardDrawTimer !== null) return;
+      cardDrawTimer = setTimeout(() => {
+        cardDrawTimer = null;
+        requestAnimationFrame(() => {
+          for (const sym of dirtySymbols) {
+            const it = allItems.find(x => x.symbol === sym);
+            if (it) drawCardChart(it);
+          }
+          dirtySymbols.clear();
+        });
+      }, 120);
+    }
 
     const scanBtn = document.getElementById("scanBtn");
     const autoSelect = document.getElementById("autoInterval");
@@ -1987,8 +2278,12 @@
       const levels = [];
       if (inView(item.dMax)) levels.push({ p: item.dMax, lbl: "dmax", col: "#c2185b", dash: false, prio: 2.6, drawLine: true });
       if (inView(item.dMin)) levels.push({ p: item.dMin, lbl: "dmin", col: "#d97706", dash: false, prio: 2.6, drawLine: true });
-      if (inView(autoLv.hi)) levels.push({ p: autoLv.hi, lbl: autoLv.lblH, col: "#1f8a70", dash: false, prio: 2.0, drawLine: true });
-      if (inView(autoLv.lo)) levels.push({ p: autoLv.lo, lbl: autoLv.lblL, col: "#b91c1c", dash: false, prio: 2.0, drawLine: true });
+      if (inView(autoLv.hi)) levels.push({ p: autoLv.hi, lbl: autoLv.lblH, col: "#1f8a70", dash: false, prio: 2.2, drawLine: true });
+      if (inView(autoLv.lo)) levels.push({ p: autoLv.lo, lbl: autoLv.lblL, col: "#b91c1c", dash: false, prio: 2.2, drawLine: true });
+      if (item.sess?.asiaHi && inView(item.sess.asiaHi)) levels.push({ p: item.sess.asiaHi, lbl: "AsiaH", col: "#0284c7", dash: true, prio: 1.7, drawLine: true });
+      if (item.sess?.asiaLo && inView(item.sess.asiaLo)) levels.push({ p: item.sess.asiaLo, lbl: "AsiaL", col: "#0369a1", dash: true, prio: 1.7, drawLine: true });
+      if (item.sess?.lonHi && inView(item.sess.lonHi)) levels.push({ p: item.sess.lonHi, lbl: "LonH", col: "#7c3aed", dash: true, prio: 1.8, drawLine: true });
+      if (item.sess?.lonLo && inView(item.sess.lonLo)) levels.push({ p: item.sess.lonLo, lbl: "LonL", col: "#6d28d9", dash: true, prio: 1.8, drawLine: true });
       const lastK = item.klines[item.klines.length - 1];
       levels.push({ p: item.price, lbl: "", col: lastK && lastK.c >= lastK.o ? "#26a69a" : "#ef5350", dash: true, prio: 3.0, drawLine: true });
 
@@ -2033,13 +2328,18 @@
             const k = d.k, candle = { t: k.t, o: parseFloat(k.o), h: parseFloat(k.h), l: parseFloat(k.l), c: parseFloat(k.c), v: parseFloat(k.v) };
             const limit = activeTf === "1m" ? 65 : 52;
             const last = item.klines[item.klines.length - 1];
-            if (last && last.t === candle.t) item.klines[item.klines.length - 1] = candle;
-            else { item.klines.push(candle); if (item.klines.length > limit) item.klines.shift(); }
+            if (last && last.t === candle.t) {
+              item.klines[item.klines.length - 1] = candle;
+            } else if (!last || candle.t > last.t) {
+              item.klines.push(candle);
+              if (item.klines.length > limit) item.klines.shift();
+            }
             item.price = candle.c;
             item.natrPct = calcNatrPct(item.klines, item.price, 14);
             item.sweep = detectLiquiditySweep(item.klines, item.dMax, item.dMin);
             item.nearHL = computeRollingWindowHL(item.klines, activeTf, activeHlWin, item.price);
             item.nyReclaim = detectNySweepReclaim(item.klines, activeTf, activeHlWin);
+            item.sess = computeSessionRanges(item.klines);
 
             const natrEl = document.getElementById(`natr-${item.symbol}`);
             if (natrEl && item.natrPct !== null) {
@@ -2067,7 +2367,7 @@
                 nhlEl.className = `near-hl-pill ${item.nearHL.side === "high" ? "near-hi" : "near-lo"}`;
               }
             }
-            drawCardChart(item);
+            queueCardRedraw(item.symbol);
           }
         } catch (_) {}
       };
@@ -2121,6 +2421,7 @@
       const nearHL = computeRollingWindowHL(klines, activeTf, activeHlWin, price);
       const nyReclaim = detectNySweepReclaim(klines, activeTf, activeHlWin);
       const natrPct = calcNatrPct(klines, price, 14);
+      const sess = computeSessionRanges(klines);
 
       let volSpike = 1;
       if (klines.length >= 10) {
@@ -2143,19 +2444,34 @@
       const bias = bullPts >= 2 && bullPts > bearPts ? "bull" : bearPts >= 2 && bearPts > bullPts ? "bear" : "neutral";
 
       let score = 0;
-      if (activeMode === "coil") score = Math.max(0, (12 - rangePct) * 6) + (oiChange && oiChange > 0 ? Math.min(oiChange * 2, 30) : 0) + (nyReclaim ? 15 : 0);
-      else if (activeMode === "surge") score = recentMove * 35 + rangePct * 0.5;
-      else if (activeMode === "volume") score = volSpike * 25 + Math.log10(volUsd);
-      else if (activeMode === "trend") score = Math.abs(chgPct) * 5 + (takerRatio ? Math.abs(takerRatio - 1) * 20 : 0);
-      else if (activeMode === "squeeze") score = (funding !== null ? Math.abs(funding) * 800 : 0) + (oiChange && oiChange > 0 ? oiChange * 2 : 0);
-      else if (activeMode === "nearhl") {
+      if (activeMode === "coil") {
+        score = Math.max(0, (12 - rangePct) * 6) + (oiChange && oiChange > 0 ? Math.min(oiChange * 2, 30) : 0) + (nyReclaim ? 15 : 0);
+      } else if (activeMode === "surge") {
+        score = recentMove * 35 + rangePct * 0.5;
+      } else if (activeMode === "volume") {
+        score = volSpike * 25 + Math.log10(volUsd);
+      } else if (activeMode === "trend") {
+        score = Math.abs(chgPct) * 5 + (takerRatio ? Math.abs(takerRatio - 1) * 20 : 0);
+      } else if (activeMode === "squeeze") {
+        score = (funding !== null ? Math.abs(funding) * 800 : 0) + (oiChange && oiChange > 0 ? oiChange * 2 : 0);
+      } else if (activeMode === "nearhl") {
         const dist = nearHL ? nearHL.minDistPct : 999;
         score = Math.max(0, (2.0 - dist) * 50) + (volSpike * 10) + (nyReclaim ? 20 : 0) + (oiChange && oiChange > 0 ? Math.min(oiChange, 15) : 0);
       } else if (activeMode === "volatility") {
         score = (natrPct !== null ? natrPct * 120 : 0) + (volSpike * 12) + Math.log10(volUsd);
+      } else if (activeMode === "londonpick" || activeMode === "nypick") {
+        const dist = nearHL ? nearHL.minDistPct : 999;
+        const proximityPts = dist <= 1.2 ? (1.2 - dist) * 38 : 0;
+        const coilPts = rangePct <= 8 ? (8 - rangePct) * 4.5 : 0;
+        const oiPts = oiChange && oiChange > 0 ? Math.min(oiChange * 2.5, 28) : 0;
+        const wallPts = (bigBid.mult >= WALL_MULTIPLIER || bigAsk.mult >= WALL_MULTIPLIER) ? 14 : 0;
+        const sweepPts = (nyReclaim ? 26 : 0) + (sweep ? 18 : 0);
+        const takerPts = takerRatio ? Math.min(16, Math.abs(takerRatio - 1) * 60) : 0;
+        const natrPts = (natrPct !== null && natrPct >= 0.35) ? Math.min(18, natrPct * 14) : 0;
+        score = proximityPts + coilPts + oiPts + wallPts + sweepPts + takerPts + natrPts + Math.log10(Math.max(volUsd, 1e6)) * 2;
       }
 
-      return { symbol: sym, price, chgPct, rangePct, natrPct, volUsd, funding, oiChange, takerRatio, btcCorr, sweep, nearHL, nyReclaim, bigBid, bigAsk, highWalls, bias, score, dMax, dMin, klines, volSpike };
+      return { symbol: sym, price, chgPct, rangePct, natrPct, volUsd, funding, oiChange, takerRatio, btcCorr, sweep, nearHL, nyReclaim, bigBid, bigAsk, highWalls, bias, score, dMax, dMin, klines, volSpike, sess };
     }
 
     async function inspectInChunks(candidates, fundingMap, btcReturnsMap, chunkSize = 6) {
@@ -2170,6 +2486,7 @@
 
     async function runScan(silent = false) {
       if (isScanning) return;
+      const seq = ++scanSeq;
       isScanning = true; scanBtn.disabled = true; scanBtn.textContent = "Scanning...";
       if (!silent) {
         activeFilter = "all";
@@ -2189,6 +2506,8 @@
           fetchJson(`${FAPI}/fapi/v1/klines?symbol=BTCUSDT&interval=${activeTf}&limit=${limit}`),
           fetchPerpNews()
         ]);
+        if (seq !== scanSeq) return;
+
         const btcTkr = tickers.find(t => t.symbol === "BTCUSDT");
         const parsedBtcK = Array.isArray(btcRaw) ? btcRaw.map(k => ({ t: k[0], o: parseFloat(k[1]), h: parseFloat(k[2]), l: parseFloat(k[3]), c: parseFloat(k[4]), v: parseFloat(k[5]) })) : [];
         if (btcTkr) latestBtcSummary = { price: parseFloat(btcTkr.lastPrice), chg24hPct: parseFloat(btcTkr.priceChangePercent), klines: parsedBtcK };
@@ -2206,35 +2525,54 @@
           })
           .filter(t => t._vol >= minVol && t._range > 0.1);
 
-        if (activeMode === "coil") pool = pool.filter(t => t._range <= maxRange).sort((a, b) => a._range - b._range);
-        else if (activeMode === "surge") pool.sort((a, b) => (b._range * b._nearEdge) - (a._range * a._nearEdge));
-        else if (activeMode === "volume") pool.sort((a, b) => (b._vol * b._nearEdge) - (a._vol * a._nearEdge));
-        else if (activeMode === "trend") pool.sort((a, b) => b._chg - a._chg);
-        else if (activeMode === "squeeze") pool.sort((a, b) => b._fund - a._fund);
-        else if (activeMode === "nearhl") pool.sort((a, b) => (b._nearEdge * Math.log10(b._vol)) - (a._nearEdge * Math.log10(a._vol)));
-        else if (activeMode === "volatility") pool.sort((a, b) => (b._range * Math.log10(b._vol)) - (a._range * Math.log10(a._vol)));
+        if (activeMode === "coil") {
+          pool = pool.filter(t => t._range <= maxRange).sort((a, b) => a._range - b._range);
+        } else if (activeMode === "surge") {
+          pool.sort((a, b) => (b._range * b._nearEdge) - (a._range * a._nearEdge));
+        } else if (activeMode === "volume") {
+          pool.sort((a, b) => (b._vol * b._nearEdge) - (a._vol * a._nearEdge));
+        } else if (activeMode === "trend") {
+          pool.sort((a, b) => b._chg - a._chg);
+        } else if (activeMode === "squeeze") {
+          pool.sort((a, b) => b._fund - a._fund);
+        } else if (activeMode === "nearhl") {
+          pool.sort((a, b) => (b._nearEdge * Math.log10(b._vol)) - (a._nearEdge * Math.log10(a._vol)));
+        } else if (activeMode === "volatility") {
+          pool.sort((a, b) => (b._range * Math.log10(b._vol)) - (a._range * Math.log10(a._vol)));
+        } else if (activeMode === "londonpick" || activeMode === "nypick") {
+          pool.sort((a, b) => ((b._nearEdge * 1.4 + (10 / Math.max(b._range, 1.5))) * Math.log10(b._vol)) - ((a._nearEdge * 1.4 + (10 / Math.max(a._range, 1.5))) * Math.log10(a._vol)));
+        }
 
-        const candidates = pool.slice(0, topN);
+        // Ensure any pinned symbols are always included in inspection
+        const pinnedPool = pool.filter(t => pinnedSymbols.has(t.symbol));
+        const unpinnedPool = pool.filter(t => !pinnedSymbols.has(t.symbol));
+        const candidates = [...pinnedPool, ...unpinnedPool].slice(0, topN);
+
         if (!candidates.length) { allItems = []; closeWs(); setLiveBadge(false, "IDLE"); statusText.textContent = "0 pairs matched."; render(); return; }
 
-        allItems = (await inspectInChunks(candidates, fundingMap, btcReturnsMap, 6)).sort((a, b) => b.score - a.score);
+        const inspected = (await inspectInChunks(candidates, fundingMap, btcReturnsMap, 6)).sort((a, b) => b.score - a.score);
+        if (seq !== scanSeq) return;
+
+        allItems = inspected;
         lastScanTimeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-        statusText.textContent = `${allItems.length} ${activeMode.toUpperCase()} pairs (${activeTf})`;
+        const modeLabel = activeMode === "nypick" ? "NY PICK (Top 5 Ready)" : activeMode === "londonpick" ? "LONDON PICK" : activeMode.toUpperCase();
+        statusText.textContent = `${allItems.length} ${modeLabel} pairs (${activeTf})`;
         render();
         loadMultiCoin7DayStrip(allItems.map(i => i.symbol));
         connectWs(allItems.map(i => i.symbol));
         if (!silent) setupAutoRefresh();
       } catch (err) {
-        statusText.textContent = "API Error: " + err.message;
+        if (seq === scanSeq) statusText.textContent = "API Error: " + err.message;
       } finally {
-        isScanning = false; scanBtn.disabled = false; scanBtn.textContent = "Scan Now";
+        if (seq === scanSeq) { isScanning = false; scanBtn.disabled = false; scanBtn.textContent = "Scan Now"; }
       }
     }
 
     function render() {
       const maxDist = parseFloat(document.getElementById("nearHlMaxPct").value) || 0.35;
       const minNatr = parseFloat(document.getElementById("minNatr").value) || 0.35;
-      const list = allItems.filter(item => {
+      const filtered = allItems.filter(item => {
+        if (activeFilter === "pinned") return pinnedSymbols.has(item.symbol);
         if (activeFilter === "bull") return item.bias === "bull";
         if (activeFilter === "bear") return item.bias === "bear";
         if (activeFilter === "reclaim") return item.nyReclaim !== null;
@@ -2247,9 +2585,17 @@
         if (activeFilter === "news") return (perpNewsBySymbol[item.symbol] || []).length > 0;
         return true;
       });
+
+      // Keep pinned pairs locked at the top of the grid
+      const list = [
+        ...filtered.filter(i => pinnedSymbols.has(i.symbol)),
+        ...filtered.filter(i => !pinnedSymbols.has(i.symbol))
+      ];
+
       if (!list.length) { resultsEl.innerHTML = `<div class="empty">No pairs match this filter.</div>`; return; }
 
       resultsEl.innerHTML = list.map(i => {
+        const isPinned = pinnedSymbols.has(i.symbol);
         const badgeText = i.bias === "bull" ? "Bull" : i.bias === "bear" ? "Bear" : "Neutral";
         const oiText = i.oiChange !== null ? `${i.oiChange >= 0 ? "+" : ""}${i.oiChange.toFixed(1)}%` : "N/A";
         const oiCls = i.oiChange !== null ? (i.oiChange >= 0 ? "pos" : "neg") : "";
@@ -2277,9 +2623,10 @@
         const topNews = symNews[0] || null;
 
         return `
-          <article class="card" onclick="window.open('detail.html?symbol=${i.symbol}&tf=${activeTf}', '_blank')">
+          <article class="card ${isPinned ? "is-pinned" : ""}" onclick="window.open('detail.html?symbol=${i.symbol}&tf=${activeTf}', '_blank')">
             <div class="c-row1">
               <div class="c-left">
+                <button class="pin-btn ${isPinned ? "pinned" : ""}" title="${isPinned ? "Unpin from Top Watchlist" : "Pin to Top Watchlist"}" onclick="event.stopPropagation(); togglePinSymbol('${i.symbol}')">${isPinned ? "★" : "☆"}</button>
                 <span class="sym">${i.symbol.replace("USDT", "")}</span>
                 <button class="card-info-btn" title="Market Info" onclick="event.stopPropagation(); openMarketInfoModal('${i.symbol}', '${activeTf}')">i</button>
                 <span class="open-ico">↗</span>
