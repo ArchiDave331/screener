@@ -94,7 +94,7 @@
       border-radius: 9px;
       padding: 6px 10px;
       font-size: 0.76rem;
-      width: 170px;
+      width: 210px;
       outline: none;
     }
     .search-input:focus { border-color: var(--yellow); }
@@ -565,7 +565,7 @@
     </div>
     <div class="h-right">
       <button id="guideBtn" class="guide-btn">? Guide</button>
-      <input id="searchInput" class="search-input" type="text" placeholder="Search symbol (e.g. BZ, CL, QQQ)..." />
+      <input id="searchInput" class="search-input" type="text" placeholder="Search all USDT perps (e.g. BZ, QQQ)..." />
       <div class="tf-group" id="tfGroup">
         <button class="tf-btn" data-tf="1m">1m</button>
         <button class="tf-btn active" data-tf="5m">5m</button>
@@ -695,9 +695,11 @@
     let activeFilters = new Set(["all"]);
     let searchQuery = "";
     let scanSeq = 0;
+    let searchTimer = null;
     let autoRefreshTimer = null;
     let wsScreener = null;
     let btcPrice = 0;
+    let dayMultLabels = ["--", "--", "--", "--", "--", "--", "--"];
 
     let pinnedSymbols = new Set();
     try {
@@ -714,6 +716,8 @@
     savePins();
 
     let scannedItems = [];
+    let allUsdtTickers = [];
+    const inflightSearchSyms = new Set();
     let latestNews = [];
 
     function openSymbolDetail(sym) {
@@ -845,6 +849,22 @@
       return { topBid, topAsk, avgUsd };
     }
 
+    async function refreshDynamicDayMultipliers() {
+      try {
+        const rows = await fetchJson(`${FAPI}/fapi/v1/klines?symbol=BTCUSDT&interval=1d&limit=8`);
+        if (!Array.isArray(rows) || rows.length < 4) return;
+        const vols = rows.map(r => parseFloat(r[7] || 0));
+        const avg = vols.reduce((a, b) => a + b, 0) / Math.max(1, vols.length);
+        if (avg <= 0) return;
+        for (const r of rows) {
+          const dow = new Date(r[0]).getUTCDay();
+          const ratio = parseFloat(r[7] || 0) / avg;
+          dayMultLabels[dow] = `${ratio.toFixed(1)}x`;
+        }
+        updateSessionAndClock();
+      } catch (_) {}
+    }
+
     function updateSessionAndClock() {
       const now = new Date();
       const mutOffsetMs = 4 * 3600 * 1000;
@@ -878,10 +898,9 @@
       ).join("");
 
       const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-      const mults = ["0.5x", "1.3x", "0.9x", "1.5x", "0.7x", "1.2x", "0.5x"];
       const todayIdx = now.getUTCDay();
       document.getElementById("dayChips").innerHTML = dayNames.map((d, i) =>
-        `<span class="day-chip ${i === todayIdx ? "today" : ""}"><b>${d}</b><span>${mults[i]}</span></span>`
+        `<span class="day-chip ${i === todayIdx ? "today" : ""}" title="Live 7d relative BTC volume"><b>${d}</b><span>${dayMultLabels[i]}</span></span>`
       ).join("");
 
       const nextUtc0 = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1, 0, 0, 0);
@@ -890,6 +909,7 @@
       document.getElementById("fundingResetNote").textContent = `Next Reset/Funding: 00:00 UTC (04:00 MUT) in ${remH}h ${remM}m`;
     }
     updateSessionAndClock();
+    refreshDynamicDayMultipliers();
     setInterval(updateSessionAndClock, 1000);
 
     async function loadMarketNews() {
@@ -1084,6 +1104,65 @@
         isNearHl: minEdgeDist <= nearDistFilter,
         _score: finalScore
       };
+    }
+
+    async function hydrateSearchedSymbols(queryStr) {
+      const q = queryStr.trim().toUpperCase();
+      if (!q) return;
+
+      if (!allUsdtTickers.length) {
+        try {
+          const t = await fetchJson(`${FAPI}/fapi/v1/ticker/24hr`);
+          allUsdtTickers = Array.isArray(t) ? t.filter(x => /^[A-Z0-9]+USDT$/.test(x.symbol)) : [];
+        } catch (_) {
+          return;
+        }
+      }
+
+      const matches = allUsdtTickers
+        .filter(t => {
+          const base = t.symbol.replace("USDT", "");
+          return base.includes(q) || t.symbol.includes(q);
+        })
+        .sort((a, b) => {
+          const aExact = a.symbol.replace("USDT", "") === q || a.symbol === q ? 1 : 0;
+          const bExact = b.symbol.replace("USDT", "") === q || b.symbol === q ? 1 : 0;
+          if (aExact !== bExact) return bExact - aExact;
+          return (parseFloat(b.quoteVolume) || 0) - (parseFloat(a.quoteVolume) || 0);
+        })
+        .slice(0, 6);
+
+      const missing = matches.filter(m => !scannedItems.some(s => s.symbol === m.symbol) && !inflightSearchSyms.has(m.symbol));
+      if (!missing.length) return;
+
+      missing.forEach(m => inflightSearchSyms.add(m.symbol));
+      const pK = (arr) => Array.isArray(arr)
+        ? arr.map(k => ({
+            t: k[0], o: parseFloat(k[1]), h: parseFloat(k[2]), l: parseFloat(k[3]), c: parseFloat(k[4]),
+            v: parseFloat(k[5]), q: parseFloat(k[7] || 0), closeTime: k[6] || (k[0] + 60000)
+          }))
+        : [];
+
+      const fetched = await Promise.all(missing.map(async (raw) => {
+        try {
+          const [kRes, oiRes, tkrRes, dpRes] = await Promise.all([
+            fetchJson(`${FAPI}/fapi/v1/klines?symbol=${raw.symbol}&interval=${activeTf}&limit=70`).catch(() => []),
+            fetchJson(`${FAPI}/futures/data/openInterestHist?symbol=${raw.symbol}&period=1h&limit=24`).catch(() => []),
+            fetchJson(`${FAPI}/futures/data/takerlongshortRatio?symbol=${raw.symbol}&period=15m&limit=4`).catch(() => []),
+            fetchJson(`${FAPI}/fapi/v1/depth?symbol=${raw.symbol}&limit=20`).catch(() => ({ bids: [], asks: [] }))
+          ]);
+          return evaluateDeepItem(raw, pK(kRes), oiRes, tkrRes, dpRes);
+        } finally {
+          inflightSearchSyms.delete(raw.symbol);
+        }
+      }));
+
+      for (const item of fetched) {
+        if (item && !scannedItems.some(s => s.symbol === item.symbol)) {
+          scannedItems.push(item);
+        }
+      }
+      renderCards();
     }
 
     function drawCardCanvas(canvas, item) {
@@ -1364,11 +1443,15 @@
         return b._score - a._score;
       });
 
+      const totalUniverse = allUsdtTickers.length ? ` · ${allUsdtTickers.length} USDT perps indexed` : "";
       document.getElementById("scanMeta").textContent =
-        `${sorted.length} ${activeMode.replace("_", " ").toUpperCase()} pairs (${activeTf}) · ${new Date().toLocaleTimeString()}`;
+        `${sorted.length} ${activeMode.replace("_", " ").toUpperCase()} pairs (${activeTf})${totalUniverse} · ${new Date().toLocaleTimeString()}`;
 
       if (!sorted.length) {
-        grid.innerHTML = `<div style="grid-column:1/-1;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px;text-align:center;color:var(--muted);font-size:0.82rem">No pairs match the current mode &amp; filter settings. Try lowering Min 24h Vol or clearing a filter chip.</div>`;
+        const fetchingNote = q && inflightSearchSyms.size > 0
+          ? `Searching all Binance USDT perpetuals for "${searchQuery.trim().toUpperCase()}"...`
+          : `No pairs match "${searchQuery.trim() || activeMode.toUpperCase()}" under current filters.`;
+        grid.innerHTML = `<div style="grid-column:1/-1;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px;text-align:center;color:var(--muted);font-size:0.82rem">${fetchingNote}</div>`;
         return;
       }
 
@@ -1541,11 +1624,12 @@
         const tickers = await fetchJson(`${FAPI}/fapi/v1/ticker/24hr`);
         if (seq !== scanSeq) return;
 
-        const btcTkr = tickers.find(t => t.symbol === "BTCUSDT");
+        allUsdtTickers = Array.isArray(tickers) ? tickers.filter(t => /^[A-Z0-9]+USDT$/.test(t.symbol)) : [];
+
+        const btcTkr = allUsdtTickers.find(t => t.symbol === "BTCUSDT");
         if (btcTkr) btcPrice = parseFloat(btcTkr.lastPrice) || btcPrice;
 
-        const pool = tickers
-          .filter(t => /^[A-Z0-9]+USDT$/.test(t.symbol))
+        const pool = allUsdtTickers
           .map(t => {
             const last = parseFloat(t.lastPrice) || 0;
             const hi = parseFloat(t.highPrice) || last;
@@ -1590,6 +1674,7 @@
 
         if (seq !== scanSeq) return;
         scannedItems = results;
+        if (searchQuery.trim()) await hydrateSearchedSymbols(searchQuery);
         renderCards();
         connectScreenerWs(scannedItems.map(x => x.symbol));
       } catch (err) {
@@ -1660,6 +1745,12 @@
     document.getElementById("searchInput").addEventListener("input", (e) => {
       searchQuery = e.target.value;
       renderCards();
+      if (searchTimer) clearTimeout(searchTimer);
+      if (searchQuery.trim().length >= 2) {
+        searchTimer = setTimeout(() => {
+          hydrateSearchedSymbols(searchQuery);
+        }, 280);
+      }
     });
 
     document.getElementById("scanNowBtn").addEventListener("click", runScan);
@@ -1676,8 +1767,8 @@
     document.getElementById("guideBtn").addEventListener("click", () => {
       document.getElementById("modalTitle").textContent = "How to Use the Screener";
       document.getElementById("modalBody").innerHTML = `
-        <p><strong>1. Pre-Burst (Coil+OI):</strong> Flags tight ranges (NATR ≤ 0.45%) with rising Open Interest (≥ +1.5%) right at a boundary—ideal for catching breakouts before they explode.</p>
-        <p><strong>2. Trend + High Vol (≥0.75%):</strong> Finds already-moving directional runners and filters high-NATR movers.</p>
+        <p><strong>1. Universe-Wide Search:</strong> Type any Binance USDT perpetual ticker (2+ letters) to pull its full card on demand even if it wasn't in the initial Top N scan.</p>
+        <p><strong>2. Pre-Burst (Coil+OI):</strong> Flags tight ranges (NATR ≤ 0.45%) with rising Open Interest (≥ +1.5%) right at a boundary—ideal for catching breakouts before they explode.</p>
         <p><strong>3. Click Any Card:</strong> Opens <b>detail.html</b> in a new tab with live order book depth, walls, and R-scaled profit targets.</p>
       `;
       document.getElementById("infoModalBackdrop").classList.add("open");
