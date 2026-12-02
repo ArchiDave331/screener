@@ -702,8 +702,8 @@
       <button id="toggleEmasBtn" class="toggle-btn">EMAs: OFF</button>
       <button id="toggleSmcBtn" class="toggle-btn">SMC: OFF</button>
       <button id="toggleBookBtn" class="toggle-btn">Book: OFF</button>
-      <button id="copyJsonBtn" class="copy-btn" title="Copy JSON snapshot to clipboard for Google AI Studio">Copy AI JSON</button>
-      <button id="exportJsonBtn" class="export-btn" title="Download full JSON snapshot">Export JSON</button>
+      <button id="copyJsonBtn" class="copy-btn" title="Copy full JSON snapshot + Advisor analysis for AI">Copy AI JSON</button>
+      <button id="exportJsonBtn" class="export-btn" title="Download full JSON snapshot + Advisor analysis">Export JSON</button>
     </div>
   </header>
 
@@ -1927,7 +1927,7 @@
         trig, has15rSpace, costRatioPct, costOk, posUsdt, riskDollars,
         side, verdictText, verdictCls, stageLabel, spotEntry, spotStop, spotTarget,
         coachSummary, bannerClass, primaryTitle, primaryHtml, liveTitle, liveHtml,
-        longCopy, shortCopy
+        longCopy, shortCopy, setupNum, effEntry
       };
     }
 
@@ -2910,12 +2910,65 @@
       const st = calcSupertrend(state.klines, 10, 3.0).at(-1);
       const atr14 = calcATRSeries(state.klines, 14).at(-1);
       const natr14 = (atr14 && px > 0) ? Number(((atr14 / px) * 100).toFixed(3)) : null;
+      const snapModel = state.klines.length && px ? computeModelSnapshot() : null;
+      const dec = getPriceDecimals(px);
+      const rPx = (v) => (v !== null && v !== undefined && !isNaN(v)) ? Number(v.toFixed(dec)) : null;
+      const plainCoach = snapModel ? snapModel.coachSummary.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() : "";
 
       return {
         symbol: SYMBOL,
         activeChartTimeframe: activeTf,
         screenerMode: "detail_live",
         exportedAtUtc: new Date(nowMs).toISOString(),
+        advisorSnapshot: snapModel ? {
+          setupVariant: `#${snapModel.setupNum}`,
+          verdict: snapModel.verdictText,
+          stage: snapModel.stageLabel,
+          probabilities: {
+            bullPct: snapModel.bullPct,
+            bearPct: snapModel.bearPct,
+            waitPct: snapModel.waitPct
+          },
+          adviceSummary: plainCoach,
+          longPlan: {
+            state: snapModel.trig.stateA,
+            anchor: snapModel.pathAAnchorLabel,
+            entry: rPx(snapModel.pathAEntry),
+            effectiveFill: rPx(snapModel.effEntry),
+            stop: rPx(snapModel.pathAStop),
+            target: rPx(snapModel.pathATarget),
+            rr: snapModel.pathARr !== null ? Number(snapModel.pathARr.toFixed(2)) : null
+          },
+          shortPlan: {
+            anchor: snapModel.shortAnchorLabel,
+            entry: rPx(snapModel.shortEntry),
+            stop: rPx(snapModel.shortStop),
+            target: rPx(snapModel.shortTarget),
+            rr: snapModel.shortRr !== null ? Number(snapModel.shortRr.toFixed(2)) : null
+          },
+          breakoutPlan: {
+            state: snapModel.trig.stateB,
+            breakLevel: rPx(snapModel.brkRefHi),
+            entry: rPx(snapModel.pathBEntry),
+            stop: rPx(snapModel.pathBStop),
+            target: rPx(snapModel.pathBTarget),
+            rr: snapModel.pathBRr !== null ? Number(snapModel.pathBRr.toFixed(2)) : null
+          },
+          riskAndSession: {
+            refMode,
+            isPlanLocked,
+            strictSessionLock,
+            newsClear,
+            accountBalance,
+            riskPctUnit,
+            riskDollars: Number(snapModel.riskDollars.toFixed(2)),
+            estimatedPositionUsdt: Math.round(snapModel.posUsdt),
+            costRatioPct: Number(snapModel.costRatioPct.toFixed(1)),
+            sessionStats
+          },
+          latestOrderText,
+          latestMarkdown
+        } : null,
         sessionLevels: state.sess,
         valueAndDailyLevels: state.valInfo,
         coilUnderHigh: state.coilUnderHigh,
