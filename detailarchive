@@ -708,6 +708,7 @@
   <section class="metrics-bar">
     <span>24h Rng <b id="mRange">--</b></span>
     <span>NATR 14 <b id="mNatr" class="cyan">--</b></span>
+    <span>BTC Corr <b id="mBtcCorr" class="cyan">--</b></span>
     <span>RSI 14 <b id="mRsi">--</b></span>
     <span>Vol Ratio <b id="mVolRatio">--</b></span>
     <span>Open Int. <b id="mOi">--</b></span>
@@ -993,6 +994,46 @@
       const res = await fetch(url);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return res.json();
+    }
+
+    function calcBtcReturnCorr(symKlines, btcKlines, lookback = 25) {
+      if (SYMBOL === "BTCUSDT") return 1.0;
+      if (!Array.isArray(symKlines) || !Array.isArray(btcKlines) || symKlines.length < 8 || btcKlines.length < 8) {
+        return null;
+      }
+      const btcMap = new Map();
+      for (const b of btcKlines) btcMap.set(b.t, b);
+
+      const paired = [];
+      for (let i = 1; i < symKlines.length; i++) {
+        const cur = symKlines[i];
+        const prev = symKlines[i - 1];
+        const bCur = btcMap.get(cur.t);
+        const bPrev = btcMap.get(prev.t);
+        if (!bCur || !bPrev || !prev.c || !bPrev.c) continue;
+        const rSym = (cur.c - prev.c) / prev.c;
+        const rBtc = (bCur.c - bPrev.c) / bPrev.c;
+        paired.push([rSym, rBtc]);
+      }
+      const slice = paired.slice(-lookback);
+      if (slice.length < 6) return null;
+
+      let sumX = 0, sumY = 0;
+      for (const [x, y] of slice) { sumX += x; sumY += y; }
+      const meanX = sumX / slice.length;
+      const meanY = sumY / slice.length;
+
+      let num = 0, denX = 0, denY = 0;
+      for (const [x, y] of slice) {
+        const dx = x - meanX;
+        const dy = y - meanY;
+        num += dx * dy;
+        denX += dx * dx;
+        denY += dy * dy;
+      }
+      const denom = Math.sqrt(denX * denY);
+      if (!denom || denom <= 0) return null;
+      return Math.max(-1, Math.min(1, num / denom));
     }
 
     function calcEMA(klines, period) {
@@ -1310,10 +1351,24 @@
       return { topBid, topAsk, clusterNote, pathBlockNote };
     }
 
-    function analyzeMarketMakerDensity(px, book, takerRatio, oiChange24hPct, volRatio) {
+    function analyzeMarketMakerDensity(px, book, takerRatio, oiChange24hPct, volRatio, klines = []) {
       const imb = book?.bidImbalancePct ?? 50;
       const topBid = [...(book?.bids || [])].sort((a, b) => b.usd - a.usd)[0] || null;
       const topAsk = [...(book?.asks || [])].sort((a, b) => b.usd - a.usd)[0] || null;
+
+      let recentSpanRatio = 1;
+      if (klines.length >= 6) {
+        const r6 = klines.slice(-6);
+        const hi6 = Math.max(...r6.map(k => k.h));
+        const lo6 = Math.min(...r6.map(k => k.l));
+        const atrArr = calcATRSeries(klines, 14);
+        const atr = atrArr.at(-1) || (hi6 - lo6) || 1e-8;
+        recentSpanRatio = (hi6 - lo6) / Math.max(atr, 1e-8);
+      }
+
+      const isRetaining = (volRatio !== null && volRatio <= 0.75) || recentSpanRatio <= 1.35;
+      const oiTag = oiChange24hPct !== null ? `OI ${oiChange24hPct >= 0 ? "+" : ""}${oiChange24hPct.toFixed(0)}%` : "OI --";
+      const tkrTag = takerRatio !== null ? `Taker ${takerRatio.toFixed(2)}` : "Taker --";
 
       let pushScore = 0;
       if (imb >= 58) pushScore += 1;
@@ -1325,25 +1380,32 @@
       if (topBid && topAsk && topBid.usd > topAsk.usd * 1.35) pushScore += 1;
       else if (topBid && topAsk && topAsk.usd > topBid.usd * 1.35) pushScore -= 1;
 
-      const oiTag = oiChange24hPct !== null ? `OI ${oiChange24hPct >= 0 ? "+" : ""}${oiChange24hPct.toFixed(0)}%` : "OI --";
-      const tkrTag = takerRatio !== null ? `Taker ${takerRatio.toFixed(2)}` : "Taker --";
-      const calmTag = (volRatio !== null && volRatio <= 0.35) ? "Low vol: MMs may pin/sweep rather than trend." : "";
-
-      if (pushScore >= 2) {
+      if (pushScore >= 2 && !isRetaining) {
         return {
           dir: "UP",
-          summary: `MM/Depth leans UP (${imb}% bid, ${tkrTag}, ${oiTag}). Bids/takers favor upside sweeps—watch asks above for absorption. ${calmTag}`.trim()
+          mode: "PUSHING",
+          summary: `MM PUSHING UP (${imb}% bid, ${tkrTag}, ${oiTag}). Active bids & takers driving upside—watch asks ahead for absorption.`
         };
       }
-      if (pushScore <= -2) {
+      if (pushScore <= -2 && !isRetaining) {
         return {
           dir: "DOWN",
-          summary: `MM/Depth leans DOWN (${100 - imb}% ask, ${tkrTag}, ${oiTag}). Overhead offers/sellers press toward lower liquidity. ${calmTag}`.trim()
+          mode: "PUSHING",
+          summary: `MM PUSHING DOWN (${100 - imb}% ask, ${tkrTag}, ${oiTag}). Sellers & asks pressing lower toward resting liquidity.`
+        };
+      }
+      if (isRetaining) {
+        const nextTilt = pushScore > 0 ? "bull expansion" : pushScore < 0 ? "bear drop/sweep" : "bull break or bear drop";
+        return {
+          dir: pushScore > 0 ? "RETAIN-BULL" : pushScore < 0 ? "RETAIN-BEAR" : "RETAINING",
+          mode: "RETAINING",
+          summary: `MM RETAINING / PINNING (${imb}% bid, ${tkrTag}, ${oiTag}). Tight/calm flow loading liquidity ahead of a potential ${nextTilt}—wait for confirmation.`
         };
       }
       return {
         dir: "BALANCED",
-        summary: `MM/Depth BALANCED (${imb}% bid / ${100 - imb}% ask, ${tkrTag}, ${oiTag}). Wait for a sweep + reclaim or volume spike before committing. ${calmTag}`.trim()
+        mode: "BALANCED",
+        summary: `MM/Depth BALANCED (${imb}% bid / ${100 - imb}% ask, ${tkrTag}, ${oiTag}). Wait for a sweep + reclaim or volume expansion.`
       };
     }
 
@@ -1398,7 +1460,7 @@
       return null;
     }
 
-    function findBestZoneAnchor(dir, px, atr, smc, sess, valInfo, autoLv, rankOffset = 0) {
+    function findBestZoneAnchor(dir, px, atr, smc, sess, valInfo, autoLv, rankOffset = 0, d1h = "RANGE") {
       const candidates = [];
       const minStopDist = Math.max(atr * 0.65, px * 0.0012);
       const recentSweepLow = state.sweep?.type === "bull" ? state.sweep.price : null;
@@ -1416,7 +1478,8 @@
         const mid = (f.top + f.bot) / 2;
         const distAtr = Math.abs(px - mid) / Math.max(atr, 1e-8);
         const isOrigin = f.startIdx <= (smc?.lastBos?.idx ?? 999);
-        const score = (isOrigin ? 32 : 16) + Math.max(0, 24 - distAtr * 5);
+        const htfAlign = (dir === "bull" && d1h === "BULL") || (dir === "bear" && d1h === "BEAR") ? 10 : 0;
+        const score = (isOrigin ? 32 : 16) + htfAlign + Math.max(0, 24 - distAtr * 4);
         candidates.push({
           kind: isOrigin ? "Origin FVG" : "FVG",
           entry,
@@ -1437,7 +1500,8 @@
         if (!isValidSide(entry)) continue;
         const mid = (b.top + b.bot) / 2;
         const distAtr = Math.abs(px - mid) / Math.max(atr, 1e-8);
-        const score = 24 + Math.max(0, 24 - distAtr * 5);
+        const htfAlign = (dir === "bull" && d1h === "BULL") || (dir === "bear" && d1h === "BEAR") ? 8 : 0;
+        const score = 24 + htfAlign + Math.max(0, 24 - distAtr * 4);
         candidates.push({
           kind: "Order Block",
           entry,
@@ -1458,6 +1522,7 @@
         const structFloor = dir === "bull"
           ? Math.min(lvl, recentSweepLow || lvl)
           : Math.max(lvl, recentSweepHigh || lvl);
+        const htfAlign = (dir === "bull" && d1h === "BULL") || (dir === "bear" && d1h === "BEAR") ? 6 : 0;
         candidates.push({
           kind: name,
           entry: lvl,
@@ -1467,7 +1532,7 @@
           zoneTop: lvl + atr * 0.15,
           zoneBot: lvl - atr * 0.15,
           distAtr,
-          score: baseBoost + Math.max(0, 20 - distAtr * 4),
+          score: baseBoost + htfAlign + Math.max(0, 20 - distAtr * 3.5),
           label: `${name} @ ${fmtPrice(lvl, px)}`
         });
       };
@@ -1487,17 +1552,22 @@
       addLevel(dir === "bull" ? autoLv.lo : autoLv.hi, dir === "bull" ? autoLv.lblL : autoLv.lblH, 13);
       addLevel(dir === "bull" ? state.dMin : state.dMax, dir === "bull" ? "dmin" : "dmax", 11);
 
+      // Deduplicate by >= 0.45x ATR, keep top 3 highest-probability tiers, and enforce monotonic ordering
       candidates.sort((a, b) => b.score - a.score);
       const distinct = [];
       const minGap = Math.max(atr * 0.45, px * 0.0015);
       for (const c of candidates) {
         if (!distinct.some(d => Math.abs(d.entry - c.entry) < minGap)) {
           distinct.push(c);
+          if (distinct.length >= 3) break;
         }
       }
 
       if (!distinct.length) return null;
-      return distinct[rankOffset % distinct.length];
+
+      // Order tiers monotonically: Bull #1 highest -> #3 deepest below px; Bear #1 lowest -> #3 highest above px
+      const ordered = [...distinct].sort((a, b) => dir === "bull" ? (b.entry - a.entry) : (a.entry - b.entry));
+      return ordered[rankOffset % ordered.length];
     }
 
     function evaluateLiveTriggerStates(klines, px, rsi, pathA, pathB, volInfo, suppressInstantConfirm = false) {
@@ -1669,7 +1739,9 @@
       oiChange24hPct: null,
       takerRatio: null,
       rsi14: null,
+      btcCorr: null,
       klines: [],
+      klinesBtc: [],
       klines15m: [],
       klines1h: [],
       klines4h: [],
@@ -1684,7 +1756,9 @@
       smc1h: null,
       sweep: null,
       nyReclaim: null,
-      hoverIdx: -1
+      hoverIdx: -1,
+      hoverX: -1,
+      hoverY: -1
     };
 
     function calcRrNum(entry, stop, tp) {
@@ -1720,8 +1794,8 @@
       const d1h = state.smc1h?.trendDirection || "RANGE";
       const volInfo = state.volInfo || { volRatio: null, volTag: "--", absorptionSide: null, absorptionNote: null };
 
-      const bullAnchor = findBestZoneAnchor("bull", px, atr, state.smcLocal, state.sess, state.valInfo, autoLv, setupVariantIndex);
-      const bearAnchor = findBestZoneAnchor("bear", px, atr, state.smcLocal, state.sess, state.valInfo, autoLv, setupVariantIndex);
+      const bullAnchor = findBestZoneAnchor("bull", px, atr, state.smcLocal, state.sess, state.valInfo, autoLv, setupVariantIndex, d1h);
+      const bearAnchor = findBestZoneAnchor("bear", px, atr, state.smcLocal, state.sess, state.valInfo, autoLv, setupVariantIndex, d1h);
 
       let bullScore = 0, bearScore = 0, waitScore = 24;
       if (d1h === "BULL") bullScore += 22;
@@ -1738,7 +1812,7 @@
 
       if (volInfo.volRatio !== null) {
         if (volInfo.volRatio >= 1.4 && state.smcLocal?.trendDirection === "BULL") bullScore += 8;
-        else if (volInfo.volRatio <= 0.75) waitScore += 8;
+        else if (volInfo.volRatio <= 0.75) waitScore += 10;
       }
       if (volInfo.absorptionSide === "bull") bullScore += 10;
       else if (volInfo.absorptionSide === "bear") bearScore += 8;
@@ -1786,19 +1860,29 @@
         pathAZoneBot = bullAnchor ? bullAnchor.zoneBot : (pathAEntry - atr * 0.15);
         pathAAnchorLabel = bullAnchor ? bullAnchor.label : "Range Shelf";
 
-        const pathARisk = Math.max(Math.abs(pathAEntry - pathAStop), minStopDist);
-        const askWallAbove = [...state.book.walls].filter(w => w.side === "ask" && w.price > pathAEntry).sort((a, b) => a.price - b.price)[0];
-        const rawPathATarget = Math.max(autoLv.hi || px * 1.005, state.sess.asiaHi || state.sess.lonHi || autoLv.hi || px * 1.005, pathAEntry + pathARisk * 1.6);
-        pathATarget = askWallAbove && askWallAbove.price > pathAEntry + pathARisk * 1.1
-          ? Math.min(rawPathATarget, askWallAbove.price - atr * 0.08)
-          : rawPathATarget;
-
         shortEntry = bearAnchor ? bearAnchor.entry : Math.max(px * 1.004, autoLv.hi || px * 1.005);
         const rawSStop = bearAnchor ? bearAnchor.stop : (shortEntry + minStopDist);
         shortStop = Math.max(rawSStop, shortEntry + minStopDist);
+
+        // Non-contradiction guard: Long TP stays below Short Entry when Short Entry is above Long Entry
+        const pathARisk = Math.max(Math.abs(pathAEntry - pathAStop), minStopDist);
+        const askWallAbove = [...state.book.walls].filter(w => w.side === "ask" && w.price > pathAEntry).sort((a, b) => a.price - b.price)[0];
+        let rawPathATarget = Math.max(autoLv.hi || px * 1.005, state.sess.asiaHi || state.sess.lonHi || autoLv.hi || px * 1.005, pathAEntry + pathARisk * 1.6);
+        if (askWallAbove && askWallAbove.price > pathAEntry + pathARisk * 1.1) {
+          rawPathATarget = Math.min(rawPathATarget, askWallAbove.price - atr * 0.08);
+        }
+        if (shortEntry > pathAEntry + pathARisk * 1.2) {
+          rawPathATarget = Math.min(rawPathATarget, shortEntry - atr * 0.10);
+        }
+        pathATarget = Math.max(rawPathATarget, pathAEntry + pathARisk * 1.1);
+
+        // Non-contradiction guard: Short TP stays above Long Entry when Long Entry is below Short Entry
         const shortRisk = Math.max(Math.abs(shortStop - shortEntry), minStopDist);
-        shortTarget = Math.min(autoLv.lo || px * 0.995, state.sess.asiaLo || state.sess.lonLo || autoLv.lo || px * 0.995, shortEntry - shortRisk * 1.6);
-        shortAnchorLabel = bearAnchor ? bearAnchor.label : "Range High / Supply";
+        let rawShortTarget = Math.min(autoLv.lo || px * 0.995, state.sess.asiaLo || state.sess.lonLo || autoLv.lo || px * 0.995, shortEntry - shortRisk * 1.6);
+        if (pathAEntry < shortEntry - shortRisk * 1.2) {
+          rawShortTarget = Math.max(rawShortTarget, pathAEntry + atr * 0.10);
+        }
+        shortTarget = Math.min(rawShortTarget, shortEntry - shortRisk * 1.1);
 
         brkRefHi = state.coilUnderHigh ? Math.max(autoLv.hi || px, state.coilUnderHigh.refHigh) : (autoLv.hi || px);
         pathBEntry = brkRefHi + atr * 0.15;
@@ -1858,7 +1942,7 @@
       const has15rSpace = (pathARr !== null && pathARr >= 1.5) || (shortRr !== null && shortRr >= 1.5) || (pathBRr !== null && pathBRr >= 1.5);
       const wallNote = getNearbyWallNote(px, state.book.walls);
       const bookInfo = analyzeBookLiquidity(px, state.book, pathAEntry, pathATarget);
-      const mmInfo = analyzeMarketMakerDensity(px, state.book, state.takerRatio, state.oiChange24hPct, volInfo.volRatio);
+      const mmInfo = analyzeMarketMakerDensity(px, state.book, state.takerRatio, state.oiChange24hPct, volInfo.volRatio, state.klines);
 
       const effEntry = (actualFillPrice && actualFillPrice > 0) ? actualFillPrice : pathAEntry;
       const effRisk = Math.max(Math.abs(effEntry - pathAStop), minStopDist);
@@ -2005,8 +2089,9 @@
       document.getElementById("recWaitPct").textContent = `${waitPct}%`;
       document.getElementById("recSplitSummary").textContent = `Bull ${bullPct}% · Wait ${waitPct}% · Bear ${bearPct}%`;
 
-      document.getElementById("recBullTag").textContent = `1H ${d1h} · ${rsi !== null ? "RSI " + rsi.toFixed(1) : "RSI --"} · Vol ${volInfo.volTag} · Bid ${state.book.bidImbalancePct}%`;
-      document.getElementById("recBearTag").textContent = `${zone} vs EQ ${fmtPrice(eq50, px)} · MM ${mmInfo.dir} · ${state.moveFlags.sharpDump ? "Sharp drop" : "Watch rejection"}`;
+      const corrTxt = state.btcCorr !== null ? `${state.btcCorr >= 0 ? "+" : ""}${state.btcCorr.toFixed(2)}` : "--";
+      document.getElementById("recBullTag").textContent = `1H ${d1h} · ${rsi !== null ? "RSI " + rsi.toFixed(1) : "RSI --"} · Vol ${volInfo.volTag} · BTC r ${corrTxt}`;
+      document.getElementById("recBearTag").textContent = `${zone} vs EQ ${fmtPrice(eq50, px)} · MM ${mmInfo.mode}/${mmInfo.dir} · ${state.moveFlags.sharpDump ? "Sharp drop" : "Watch rejection"}`;
 
       document.getElementById("recBarBull").style.width = `${bullPct}%`;
       document.getElementById("recBarWait").style.width = `${waitPct}%`;
@@ -2049,10 +2134,10 @@
 
       document.getElementById("breakerStatusTxt").textContent = `Session: ${sessionStats.wins}W / ${sessionStats.losses}L (${sessionStats.consecLosses} streak) · ${sessionStats.netR >= 0 ? "+" : ""}${sessionStats.netR.toFixed(1)}R`;
 
-      latestOrderText = `${SYMBOL} (${activeTf}) — ${verdictText} | Bull ${bullPct}% · Bear ${bearPct}% · Wait ${waitPct}% | MM ${mmInfo.dir}\n${longCopy}\n${shortCopy}`;
+      latestOrderText = `${SYMBOL} (${activeTf}) — ${verdictText} | Bull ${bullPct}% · Bear ${bearPct}% · Wait ${waitPct}% | MM ${mmInfo.mode}/${mmInfo.dir} | BTC r ${corrTxt}\n${longCopy}\n${shortCopy}`;
       latestMarkdown = [
         `### ${SYMBOL} (${activeTf}) @ ${fmtPrice(px, px)} — ${verdictText}`,
-        `- **BULL:** ${bullPct}% · **BEAR:** ${bearPct}% · **WAIT:** ${waitPct}% · **MM:** ${mmInfo.dir} · **VOL:** ${volInfo.volTag} · **BID:** ${state.book.bidImbalancePct}%`,
+        `- **BULL:** ${bullPct}% · **BEAR:** ${bearPct}% · **WAIT:** ${waitPct}% · **MM:** ${mmInfo.mode}/${mmInfo.dir} · **BTC r:** ${corrTxt} · **VOL:** ${volInfo.volTag}`,
         `- **${longCopy}**`,
         `- **${shortCopy}**`
       ].join("\n");
@@ -2143,6 +2228,16 @@
       const atrVal = calcATRSeries(state.klines, 14).at(-1);
       const natrPct = (atrVal && px > 0) ? (atrVal / px) * 100 : null;
       document.getElementById("mNatr").textContent = natrPct !== null ? `${natrPct.toFixed(2)}%` : "--";
+
+      state.btcCorr = calcBtcReturnCorr(state.klines, state.klinesBtc, 25);
+      const corrEl = document.getElementById("mBtcCorr");
+      if (state.btcCorr !== null) {
+        corrEl.textContent = `${state.btcCorr >= 0 ? "+" : ""}${state.btcCorr.toFixed(2)}`;
+        corrEl.className = state.btcCorr >= 0.55 ? "pos" : Math.abs(state.btcCorr) < 0.25 ? "warn" : "cyan";
+      } else {
+        corrEl.textContent = "--";
+        corrEl.className = "cyan";
+      }
 
       state.rsi14 = calcRSI(state.klines, 14);
       const rsiEl = document.getElementById("mRsi");
@@ -2290,9 +2385,20 @@
     canvas.addEventListener("mousemove", (e) => {
       const rect = canvas.getBoundingClientRect();
       const plotW = rect.width - 68, candleAreaW = plotW * 0.86;
+      const padTop = 12, plotH = rect.height - padTop - 22;
       const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
       const n = state.klines.length;
-      if (n && x >= 0 && x <= candleAreaW) {
+
+      if (x >= 0 && x <= plotW && y >= padTop && y <= padTop + plotH) {
+        state.hoverX = x;
+        state.hoverY = y;
+      } else {
+        state.hoverX = -1;
+        state.hoverY = -1;
+      }
+
+      if (n && x >= 0 && x <= candleAreaW && y >= padTop && y <= padTop + plotH) {
         state.hoverIdx = Math.min(n - 1, Math.max(0, Math.floor((x / candleAreaW) * n)));
         const k = state.klines[state.hoverIdx];
         document.getElementById("hoverReadout").textContent = `${fmtUtcTime(k.t, activeTf)} UTC · O ${fmtPrice(k.o, state.price)} · H ${fmtPrice(k.h, state.price)} · L ${fmtPrice(k.l, state.price)} · C ${fmtPrice(k.c, state.price)} · Vol ${fmtUsdShort(k.q || k.v * k.c)}`;
@@ -2303,6 +2409,8 @@
     });
     canvas.addEventListener("mouseleave", () => {
       state.hoverIdx = -1;
+      state.hoverX = -1;
+      state.hoverY = -1;
       document.getElementById("hoverReadout").textContent = "Move cursor over chart for OHLCV";
       scheduleChartRedraw();
     });
@@ -2515,15 +2623,6 @@
         }
       }
 
-      if (state.hoverIdx >= 0 && klines[state.hoverIdx]) {
-        const hx = Math.round(state.hoverIdx * step + step / 2) + 0.5;
-        ctx.save();
-        ctx.strokeStyle = "rgba(255,255,255,0.25)";
-        ctx.setLineDash([3, 3]);
-        ctx.beginPath(); ctx.moveTo(hx, padTop); ctx.lineTo(hx, padTop + plotH); ctx.stroke();
-        ctx.restore();
-      }
-
       const asiaSuffix = state.sess.asiaEarly ? " (early)" : "";
       const levels = [];
       if (inView(state.dMax)) levels.push({ p: state.dMax, lbl: "dmax", col: "#c2185b", dash: false, prio: 2.5, drawLine: true });
@@ -2564,6 +2663,53 @@
       levels.push({ p: state.price || lastK.c, lbl: "", col: lastK && lastK.c >= lastK.o ? "#26a69a" : "#ef5350", dash: true, prio: 3.0, drawLine: true });
 
       drawStaggeredLevels(ctx, levels, { padTop, plotH, plotW, axisW, w, yOf, fmtPx: (p) => fmtPrice(p, state.price || lastK.c) });
+
+      if (state.hoverY >= padTop && state.hoverY <= padTop + plotH && state.hoverX >= 0 && state.hoverX <= plotW) {
+        const cy = Math.round(state.hoverY) + 0.5;
+        const cx = state.hoverIdx >= 0
+          ? Math.round(state.hoverIdx * step + step / 2) + 0.5
+          : Math.round(state.hoverX) + 0.5;
+
+        ctx.save();
+        ctx.strokeStyle = "rgba(234, 236, 239, 0.45)";
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(0, cy);
+        ctx.lineTo(plotW, cy);
+        ctx.moveTo(cx, padTop);
+        ctx.lineTo(cx, padTop + plotH);
+        ctx.stroke();
+        ctx.restore();
+
+        const hoverPrice = hi - ((state.hoverY - padTop) / plotH) * (hi - lo);
+        const pxLabel = fmtPrice(hoverPrice, state.price || lastK.c);
+        const boxH = 16;
+        const boxY = Math.max(padTop, Math.min(padTop + plotH - boxH, Math.round(state.hoverY - boxH / 2)));
+        ctx.fillStyle = "#363c4e";
+        ctx.fillRect(plotW + 1, boxY, axisW - 1, boxH);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "700 10px -apple-system, BlinkMacSystemFont, sans-serif";
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        ctx.fillText(pxLabel, w - 5, boxY + boxH / 2 + 0.5);
+
+        const hoverCandle = state.hoverIdx >= 0
+          ? klines[state.hoverIdx]
+          : klines[Math.min(n - 1, Math.max(0, Math.floor((Math.min(state.hoverX, candleAreaW) / candleAreaW) * n)))];
+        if (hoverCandle) {
+          const timeLabel = `${fmtUtcTime(hoverCandle.t, activeTf)} UTC`;
+          ctx.font = "700 9.5px -apple-system, BlinkMacSystemFont, sans-serif";
+          const tw = ctx.measureText(timeLabel).width + 10;
+          const tx = Math.max(2, Math.min(plotW - tw - 2, Math.round(cx - tw / 2)));
+          ctx.fillStyle = "#363c4e";
+          ctx.fillRect(tx, padTop + plotH + 2, tw, 16);
+          ctx.fillStyle = "#ffffff";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(timeLabel, tx + tw / 2, padTop + plotH + 10.5);
+        }
+      }
     }
 
     let wsMarket = null, wsPublic = null, wsTimer = null, heartbeatTimer = null;
@@ -2586,7 +2732,7 @@
       disconnectLiveStreams();
 
       const sLower = SYMBOL.toLowerCase();
-      const marketStreams = `${sLower}@aggTrade/${sLower}@ticker/${sLower}@kline_${activeTf}`;
+      const marketStreams = `${sLower}@aggTrade/${sLower}@ticker/${sLower}@kline_${activeTf}/btcusdt@kline_${activeTf}`;
       const publicStreams = `${sLower}@depth20@100ms`;
 
       wsMarket = new WebSocket(WS_MARKET_STREAM + marketStreams);
@@ -2631,6 +2777,20 @@
             state.vol24h = parseFloat(d.q) || state.vol24h;
             updateMetricsAndBadges();
             scheduleChartRedraw();
+          } else if (stream.startsWith("btcusdt@kline_") || (d.e === "kline" && d.s === "BTCUSDT")) {
+            const k = d.k;
+            const candle = {
+              t: k.t, o: parseFloat(k.o), h: parseFloat(k.h), l: parseFloat(k.l), c: parseFloat(k.c),
+              v: parseFloat(k.v), q: parseFloat(k.q || 0), tbq: parseFloat(k.Q || 0),
+              closeTime: k.T || (k.t + (TF_MINUTES[activeTf] || 5) * 60000)
+            };
+            const lastB = state.klinesBtc.at(-1);
+            if (lastB && lastB.t === candle.t) state.klinesBtc[state.klinesBtc.length - 1] = candle;
+            else if (!lastB || candle.t > lastB.t) {
+              state.klinesBtc.push(candle);
+              if (state.klinesBtc.length > 100) state.klinesBtc.shift();
+            }
+            updateMetricsAndBadges();
           } else if (stream.includes("@kline_") || d.e === "kline") {
             const k = d.k;
             const candle = {
@@ -2707,13 +2867,15 @@
 
       const safeFetch = (url, fallback = null) => fetchJson(url).catch(() => fallback);
 
-      const [tkr, kLocal] = await Promise.all([
+      const [tkr, kLocal, kBtc] = await Promise.all([
         safeFetch(`${FAPI}/fapi/v1/ticker/24hr?symbol=${SYMBOL}`, {}),
-        safeFetch(`${FAPI}/fapi/v1/klines?symbol=${SYMBOL}&interval=${activeTf}&limit=100`, [])
+        safeFetch(`${FAPI}/fapi/v1/klines?symbol=${SYMBOL}&interval=${activeTf}&limit=100`, []),
+        safeFetch(`${FAPI}/fapi/v1/klines?symbol=BTCUSDT&interval=${activeTf}&limit=100`, [])
       ]);
       if (seq !== loadSeq) return;
 
       state.klines = pK(kLocal);
+      state.klinesBtc = pK(kBtc);
       const fallbackPx = state.klines.at(-1)?.c || 0;
       state.price = parseFloat(tkr?.lastPrice) || fallbackPx;
       state.chg24hPct = parseFloat(tkr?.priceChangePercent) || 0;
@@ -2969,6 +3131,7 @@
         activeChartTimeframe: activeTf,
         screenerMode: "detail_live",
         exportedAtUtc: new Date(nowMs).toISOString(),
+        btcReturnCorr25: state.btcCorr !== null ? Number(state.btcCorr.toFixed(3)) : null,
         advisorSnapshot: snapModel ? {
           setupVariant: `#${snapModel.setupNum}`,
           verdict: snapModel.verdictText,
@@ -3079,6 +3242,7 @@
         },
         screenerMetrics: {
           natrPct: natr14,
+          btcCorr: state.btcCorr !== null ? Number(state.btcCorr.toFixed(3)) : null,
           rsi14: state.rsi14,
           takerRatio: state.takerRatio,
           nyReclaimSignal: state.nyReclaim
