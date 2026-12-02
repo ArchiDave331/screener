@@ -124,6 +124,7 @@
     .reclaim-pill { background: var(--purple-bg); color: var(--purple); border: 1px solid rgba(192, 132, 252, 0.45); }
     .sweep-bull { background: var(--cyan-bg); color: var(--cyan); border: 1px solid rgba(56, 189, 248, 0.4); }
     .sweep-bear { background: var(--yellow-bg); color: var(--yellow); border: 1px solid rgba(240, 185, 11, 0.4); }
+    .coil-pill { background: var(--cyan-bg); color: var(--cyan); border: 1px solid rgba(56, 189, 248, 0.4); }
 
     .tf-group {
       display: inline-flex;
@@ -208,7 +209,7 @@
     }
     .metrics-bar b { color: var(--text); font-weight: 700; }
 
-    .rec-panel {
+    .rec-panel, .plan-panel {
       display: none;
       background: var(--card);
       border: 1px solid var(--border);
@@ -217,7 +218,9 @@
       margin-bottom: 9px;
       font-variant-numeric: tabular-nums;
     }
-    .rec-panel.open { display: block; }
+    .plan-panel { border-color: rgba(192, 132, 252, 0.35); }
+    .rec-panel.open, .plan-panel.open { display: block; }
+
     .rec-prob-top {
       display: grid;
       grid-template-columns: 1fr;
@@ -278,7 +281,7 @@
     .prob-seg-wait { background: var(--yellow); height: 100%; }
     .prob-seg-bear { background: var(--red); height: 100%; }
 
-    .rec-actions-row {
+    .rec-actions-row, .plan-top {
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -288,7 +291,7 @@
       margin-bottom: 10px;
       border-bottom: 1px solid #1e2531;
     }
-    .rr-pills {
+    .rr-pills, .plan-probs {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -303,16 +306,16 @@
       padding: 4px 8px;
       color: #d6dbe2;
     }
-    .verdict-chip {
+    .verdict-chip, .plan-verdict {
       font-size: 0.72rem;
       font-weight: 800;
       padding: 4px 9px;
       border-radius: 7px;
       text-transform: uppercase;
     }
-    .verdict-chip.bull { background: var(--green-bg); color: var(--green); border: 1px solid rgba(38, 166, 154, 0.45); }
-    .verdict-chip.bear { background: var(--red-bg); color: var(--red); border: 1px solid rgba(239, 83, 80, 0.45); }
-    .verdict-chip.wait { background: var(--yellow-bg); color: var(--yellow); border: 1px solid rgba(240, 185, 11, 0.45); }
+    .verdict-chip.bull, .plan-verdict.bull { background: var(--green-bg); color: var(--green); border: 1px solid rgba(38, 166, 154, 0.45); }
+    .verdict-chip.bear, .plan-verdict.bear { background: var(--red-bg); color: var(--red); border: 1px solid rgba(239, 83, 80, 0.45); }
+    .verdict-chip.wait, .plan-verdict.wait { background: var(--yellow-bg); color: var(--yellow); border: 1px solid rgba(240, 185, 11, 0.45); }
 
     .strat-chip {
       font-size: 0.7rem;
@@ -325,25 +328,45 @@
       text-transform: uppercase;
     }
 
+    .advice-banner {
+      background: rgba(56, 189, 248, 0.07);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 10px;
+      padding: 9px 12px;
+      margin-bottom: 10px;
+      font-size: 0.76rem;
+      line-height: 1.5;
+      color: #e2e8f0;
+    }
+    .advice-banner-title {
+      font-size: 0.69rem;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 4px;
+    }
+
     .rec-sections-grid {
       display: grid;
       grid-template-columns: 1fr;
       gap: 8px;
+      margin-bottom: 10px;
     }
     @media (min-width: 860px) {
       .rec-sections-grid { grid-template-columns: repeat(2, 1fr); }
     }
-    .rec-box {
+    .rec-box, .plan-box {
       background: var(--bg);
       border: 1px solid #1d2430;
       border-radius: 9px;
       padding: 9px 11px;
-      font-size: 0.75rem;
-      line-height: 1.5;
+      font-size: 0.74rem;
+      line-height: 1.48;
       color: #cfd6e0;
     }
-    .rec-box h4 {
-      font-size: 0.7rem;
+    .rec-box h4, .plan-box-title {
+      font-size: 0.69rem;
       font-weight: 800;
       letter-spacing: 0.45px;
       text-transform: uppercase;
@@ -351,67 +374,64 @@
       margin-bottom: 5px;
     }
 
-    .plan-panel {
-      display: none;
-      background: var(--card);
-      border: 1px solid rgba(192, 132, 252, 0.35);
-      border-radius: 12px;
-      padding: 10px 12px;
-      margin-bottom: 9px;
-      font-variant-numeric: tabular-nums;
-    }
-    .plan-panel.open { display: block; }
-    .plan-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 8px;
-      padding-bottom: 7px;
-      border-bottom: 1px solid #1e2531;
-    }
-    .plan-verdict {
-      font-size: 0.74rem;
-      font-weight: 800;
-      padding: 3px 8px;
-      border-radius: 6px;
-      text-transform: uppercase;
-    }
-    .plan-verdict.bull { background: var(--green-bg); color: var(--green); border: 1px solid rgba(38, 166, 154, 0.45); }
-    .plan-verdict.bear { background: var(--red-bg); color: var(--red); border: 1px solid rgba(239, 83, 80, 0.45); }
-    .plan-verdict.wait { background: var(--yellow-bg); color: var(--yellow); border: 1px solid rgba(240, 185, 11, 0.45); }
-    .plan-probs {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 0.76rem;
-      font-weight: 700;
-    }
     .plan-grid {
       display: grid;
       grid-template-columns: 1fr;
       gap: 8px;
+      margin-bottom: 8px;
     }
     @media (min-width: 820px) {
       .plan-grid { grid-template-columns: repeat(3, 1fr); }
     }
-    .plan-box {
+
+    .gate-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
       background: var(--bg);
-      border: 1px solid #1f2632;
-      border-radius: 9px;
-      padding: 8px 10px;
-      font-size: 0.74rem;
-      line-height: 1.48;
-      color: #d6dbe2;
+      border: 1px solid #202734;
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 0.72rem;
     }
-    .plan-box-title {
-      font-size: 0.67rem;
-      font-weight: 800;
-      letter-spacing: 0.4px;
-      text-transform: uppercase;
-      margin-bottom: 4px;
+    .gate-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
     }
+    .gate-select, .gate-input {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 3px 6px;
+      font-size: 0.71rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .gate-input { width: 72px; }
+    .gate-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      color: #cfd6e0;
+      cursor: pointer;
+    }
+    .mini-act-btn {
+      background: #19202b;
+      color: var(--text);
+      border: 1px solid #2b3444;
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mini-act-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+    .mini-act-btn.danger:hover { border-color: var(--red); color: var(--red); }
+
     .plan-copy-btn {
       background: var(--purple-bg);
       color: var(--purple);
@@ -650,6 +670,7 @@
       <span id="liveChg" class="chg">+0.00%</span>
       <span id="reclaimBadge" class="pill-tag reclaim-pill" style="display:none"></span>
       <span id="sweepBadge" class="pill-tag" style="display:none"></span>
+      <span id="coilBadge" class="pill-tag coil-pill" style="display:none"></span>
     </div>
     <div class="h-right">
       <div class="tf-group" id="detailTfGroup">
@@ -660,8 +681,8 @@
         <button class="tf-btn" data-tf="1h">1h</button>
         <button class="tf-btn" data-tf="4h">4h</button>
       </div>
-      <button id="toggleRecBtn" class="toggle-btn rec-btn" title="Show/Hide Spot Strategy & Chart Markers (Shortcut: R)">Rec: OFF</button>
-      <button id="togglePlanBtn" class="toggle-btn plan-btn" title="Show/Hide Human Spot Plan & Chart Markers (Shortcut: P)">Plan: OFF</button>
+      <button id="toggleRecBtn" class="toggle-btn rec-btn" title="Show/Hide Spot Advice & Chart Markers (Shortcut: R)">Rec: OFF</button>
+      <button id="togglePlanBtn" class="toggle-btn plan-btn" title="Show/Hide Planned Scalp & Gatekeeper (Shortcut: P)">Plan: OFF</button>
       <button id="toggleWallsBtn" class="toggle-btn active">Walls: ON</button>
       <button id="toggleSessBtn" class="toggle-btn active">Sessions: ON</button>
       <button id="toggleEmasBtn" class="toggle-btn">EMAs: OFF</button>
@@ -675,15 +696,17 @@
   <section class="metrics-bar">
     <span>24h Rng <b id="mRange">--</b></span>
     <span>NATR 14 <b id="mNatr" class="cyan">--</b></span>
+    <span>RSI 14 <b id="mRsi">--</b></span>
     <span>Open Int. <b id="mOi">--</b></span>
     <span>Funding <b id="mFund">--</b></span>
     <span>Taker B/S <b id="mTaker">--</b></span>
     <span>24h Vol <b id="mVol">--</b></span>
     <span>1H Trend <b id="mHtf">--</b></span>
+    <span>Session <b id="mSessWindow">--</b></span>
     <span>Active Walls <b id="mWallsSummary">--</b></span>
   </section>
 
-  <section id="recPanel" class="rec-panel" aria-label="Statistical Recommendation & Spot Strategy">
+  <section id="recPanel" class="rec-panel" aria-label="Statistical Recommendation & Human Advice">
     <div class="rec-prob-top">
       <div class="prob-card-bull">
         <div class="prob-hdr">
@@ -717,41 +740,71 @@
     <div class="rec-actions-row">
       <div class="rr-pills">
         <span id="recVerdictBadge" class="verdict-chip wait">STAND ASIDE</span>
-        <span id="recStratBadge" class="strat-chip">STRATEGY: WAIT</span>
-        <span class="rr-chip">Spot Risk: <b id="recLongRisk" class="neg">--</b> · Target: <b id="recLongTp1Rr" class="pos">--</b></span>
-        <span class="rr-chip">Expectancy Guide: <b id="recBeWr" class="warn">--</b></span>
+        <span id="recStratBadge" class="strat-chip">STAGE: PLANNING</span>
+        <span class="rr-chip">Space: <b id="recSpaceStatus" class="warn">--</b></span>
+        <span class="rr-chip">Cost Ratio: <b id="recCostStatus">--</b></span>
+        <span class="rr-chip">Size: <b id="recSizeChip" class="cyan">--</b></span>
       </div>
       <div style="display:flex;gap:6px">
-        <button id="recCopyOrderBtn" class="copy-btn">Copy Spot Setup</button>
+        <button id="recCopyOrderBtn" class="copy-btn">Copy Advice</button>
         <button id="recCopyMdBtn" class="toggle-btn">Copy Markdown</button>
       </div>
     </div>
 
+    <div class="advice-banner">
+      <div class="advice-banner-title">Trader Advice &amp; Planned Scalp Read</div>
+      <div id="recCoachSummary">Analyzing structure, consolidation location, RSI reset, and flow...</div>
+    </div>
+
     <div class="rec-sections-grid">
       <div class="rec-box">
-        <h4>Spot Entry &amp; Exit (Marked on Chart)</h4>
+        <h4>Path A · Impulse-Origin FVG / OB Pullback (Better R:R)</h4>
         <div id="recEnterBody">--</div>
       </div>
       <div class="rec-box">
-        <h4>Circumstances to Enter</h4>
+        <h4>Path B · Breakout / Expansion Play (Confirmation)</h4>
         <div id="recExitBody">--</div>
       </div>
       <div class="rec-box">
-        <h4>When to Stand Aside</h4>
+        <h4>Why Not Market-Buy Right Now (Stage 1 &amp; 2)</h4>
         <div id="recWhyBody">--</div>
       </div>
       <div class="rec-box">
-        <h4>When to Abort</h4>
+        <h4>Confirmation, Time-Stop &amp; Abort Rules (Stages 3–5)</h4>
         <div id="recRulesBody">--</div>
+      </div>
+    </div>
+
+    <div class="gate-bar">
+      <div class="gate-controls">
+        <span>Ref Mode:
+          <select id="refModeSelect" class="gate-select">
+            <option value="auto" selected>Auto (24/7 + Live Session)</option>
+            <option value="asia">Asia Ref (00–07 UTC)</option>
+            <option value="london">London Ref (07–13 UTC)</option>
+            <option value="pdh_pdl">PDH / PDL &amp; Value</option>
+            <option value="all">All Marked Zones</option>
+          </select>
+        </span>
+        <label class="gate-check"><input type="checkbox" id="strictSessChk" /> Strict Session Lock</label>
+        <label class="gate-check"><input type="checkbox" id="newsClearChk" checked /> No News Blackout</label>
+        <span>Acct $: <input type="number" id="acctBalInput" class="gate-input" value="5000" min="100" step="100" /></span>
+        <span>Risk %: <input type="number" id="riskPctInput" class="gate-input" value="0.35" min="0.05" max="2" step="0.05" /></span>
+      </div>
+      <div class="gate-controls">
+        <span id="breakerStatusTxt" class="warn">Session: 0 losses · 0.0R</span>
+        <button id="logWinBtn" class="mini-act-btn">+1W</button>
+        <button id="logLossBtn" class="mini-act-btn danger">+1L</button>
+        <button id="resetSessionBtn" class="mini-act-btn">Reset</button>
       </div>
     </div>
   </section>
 
-  <section id="planPanel" class="plan-panel" aria-label="Human Spot Trade Plan">
+  <section id="planPanel" class="plan-panel" aria-label="Planned Scalp Execution Plan">
     <div class="plan-top">
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-        <span id="planVerdictBadge" class="plan-verdict wait">STAND ASIDE</span>
-        <span id="planStratBadge" class="strat-chip">STRATEGY: WAIT</span>
+        <span id="planVerdictBadge" class="plan-verdict wait">PLANNED WATCH</span>
+        <span id="planStratBadge" class="strat-chip">STAGE: PLANNING</span>
         <div class="plan-probs">
           <span class="pos">Bull <b id="planBullPct">--%</b></span>
           <span class="neg">Bear <b id="planBearPct">--%</b></span>
@@ -763,17 +816,21 @@
         <button id="copyPlanBtn" class="plan-copy-btn">Copy Plan</button>
       </div>
     </div>
+    <div class="advice-banner" style="margin-bottom:8px">
+      <div class="advice-banner-title">Planned Scalp Advice</div>
+      <div id="planCoachSummary">Analyzing structure, consolidation location, RSI reset, and flow...</div>
+    </div>
     <div class="plan-grid">
       <div class="plan-box">
-        <div class="plan-box-title cyan">Spot Level &amp; Trigger</div>
+        <div class="plan-box-title cyan">Path A · Pullback Base (FVG / OB)</div>
         <div id="planLongBody">Calculating levels...</div>
       </div>
       <div class="plan-box">
-        <div class="plan-box-title pos">Circumstances to Enter</div>
+        <div class="plan-box-title pos">Path B · Breakout / Continuation</div>
         <div id="planShortBody">Evaluating conditions...</div>
       </div>
       <div class="plan-box">
-        <div class="plan-box-title warn">Stand Aside / Abort Rules</div>
+        <div class="plan-box-title warn">Rules, Time-Stop &amp; Risk</div>
         <div id="planContextBody">Evaluating risk...</div>
       </div>
     </div>
@@ -829,6 +886,8 @@
         <div class="struct-row"><span class="struct-lbl">1H SwH / SwL</span><b id="st1hSw">--</b></div>
         <div class="struct-row"><span class="struct-lbl">Asia H / L</span><b id="stAsia">--</b></div>
         <div class="struct-row"><span class="struct-lbl">London H / L</span><b id="stLon">--</b></div>
+        <div class="struct-row"><span class="struct-lbl">PDH / PDL</span><b id="stPdh">--</b></div>
+        <div class="struct-row"><span class="struct-lbl">VWAP / Value</span><b id="stVwap">--</b></div>
         <div class="struct-row"><span class="struct-lbl">Local SMC</span><b id="stLocal">--</b></div>
         <div class="struct-row"><span class="struct-lbl">Range Zone / EQ</span><b id="stZone">--</b></div>
         <div class="struct-row"><span class="struct-lbl">Active Walls</span><b id="stWalls">--</b></div>
@@ -871,6 +930,14 @@
     let latestPlanCopyText = "";
     let latestRecMarkdown = "";
     let latestRecOrderText = "";
+
+    // Flexible 24/7 + Session-aware & Stage 5 session tracker
+    let refMode = "auto";
+    let strictSessionLock = false;
+    let newsClear = true;
+    let accountBalance = 5000;
+    let riskPctUnit = 0.35;
+    let sessionStats = { wins: 0, losses: 0, consecLosses: 0, netR: 0 };
 
     document.title = `${SYMBOL.replace("USDT", "")}/USDT · Perp Detail`;
     document.getElementById("symTitle").textContent = `${SYMBOL.replace("USDT", "")}/USDT`;
@@ -932,6 +999,29 @@
         if (i >= period - 1) out[i] = ema;
       }
       return out;
+    }
+
+    function calcRSI(klines, period = 14) {
+      const n = klines.length;
+      if (n < period + 1) return null;
+      let gains = 0, losses = 0;
+      for (let i = 1; i <= period; i++) {
+        const diff = klines[i].c - klines[i - 1].c;
+        if (diff >= 0) gains += diff;
+        else losses -= diff;
+      }
+      let avgGain = gains / period;
+      let avgLoss = losses / period;
+      for (let i = period + 1; i < n; i++) {
+        const diff = klines[i].c - klines[i - 1].c;
+        const g = diff > 0 ? diff : 0;
+        const l = diff < 0 ? -diff : 0;
+        avgGain = (avgGain * (period - 1) + g) / period;
+        avgLoss = (avgLoss * (period - 1) + l) / period;
+      }
+      if (avgLoss === 0) return 100;
+      const rs = avgGain / avgLoss;
+      return 100 - (100 / (1 + rs));
     }
 
     function calcATRSeries(klines, period = 14) {
@@ -1004,6 +1094,62 @@
       };
     }
 
+    function computeDailyAndSessionValue(klines1d, klines) {
+      let pdh = null, pdl = null;
+      if (Array.isArray(klines1d) && klines1d.length >= 2) {
+        const prevD = klines1d[klines1d.length - 2];
+        pdh = prevD.h;
+        pdl = prevD.l;
+      }
+      let pvSum = 0, vSum = 0;
+      let hiAll = -Infinity, loAll = Infinity;
+      const bins = 24;
+      const src = klines.slice(-48);
+      for (const k of src) {
+        const typ = (k.h + k.l + k.c) / 3;
+        const vol = k.q || k.v || 1;
+        pvSum += typ * vol;
+        vSum += vol;
+        if (k.h > hiAll) hiAll = k.h;
+        if (k.l < loAll) loAll = k.l;
+      }
+      const vwap = vSum > 0 ? pvSum / vSum : null;
+      let poc = null, vah = null, val = null;
+      if (src.length && hiAll > loAll) {
+        const step = (hiAll - loAll) / bins;
+        const hist = new Array(bins).fill(0);
+        for (const k of src) {
+          const mid = (k.h + k.l) / 2;
+          const idx = Math.min(bins - 1, Math.max(0, Math.floor((mid - loAll) / step)));
+          hist[idx] += (k.q || k.v || 1);
+        }
+        let maxIdx = 0;
+        for (let i = 1; i < bins; i++) if (hist[i] > hist[maxIdx]) maxIdx = i;
+        poc = loAll + (maxIdx + 0.5) * step;
+        const totVol = hist.reduce((a, b) => a + b, 0);
+        const targetVa = totVol * 0.70;
+        let acc = hist[maxIdx], lIdx = maxIdx, hIdx = maxIdx;
+        while (acc < targetVa && (lIdx > 0 || hIdx < bins - 1)) {
+          const canL = lIdx > 0 ? hist[lIdx - 1] : -1;
+          const canH = hIdx < bins - 1 ? hist[hIdx + 1] : -1;
+          if (canH >= canL && hIdx < bins - 1) { hIdx++; acc += hist[hIdx]; }
+          else if (lIdx > 0) { lIdx--; acc += hist[lIdx]; }
+          else break;
+        }
+        val = loAll + lIdx * step;
+        vah = loAll + (hIdx + 1) * step;
+      }
+      return { pdh, pdl, vwap, poc, vah, val };
+    }
+
+    function getCurrentSessionLabelUtc() {
+      const hr = new Date().getUTCHours();
+      if (hr >= 0 && hr < 7) return { name: "ASIA", activePrime: false };
+      if (hr >= 7 && hr < 13) return { name: "LONDON", activePrime: true };
+      if (hr >= 13 && hr < 21) return { name: "NY / OVERLAP", activePrime: true };
+      return { name: "OFF-PEAK", activePrime: false };
+    }
+
     function analyzeSmc(klines) {
       const n = klines.length;
       if (n < 12) return { trendDirection: "RANGE", latestEvents: [], swings: [], highs: [], lows: [], eq50: null, rangeZone: "UNKNOWN", fvgs: [], blocks: [], eqLevels: [], lastBos: null, lastSwingHigh: null, lastSwingLow: null };
@@ -1041,17 +1187,30 @@
           trend = -1; curL = null;
         }
       }
+      const lastPrice = klines.at(-1)?.c ?? 0;
       const fvgs = [];
       for (let i = 1; i < n - 1; i++) {
         const p = klines[i - 1], nx = klines[i + 1], atr = getAtr(i);
-        if (nx.l > p.h && nx.l - p.h >= atr * 0.15) fvgs.push({ dir: "bull", startIdx: i, top: nx.l, bot: p.h });
-        if (nx.h < p.l && p.l - nx.h >= atr * 0.15) fvgs.push({ dir: "bear", startIdx: i, top: p.l, bot: nx.h });
+        if (nx.l > p.h && nx.l - p.h >= atr * 0.15) {
+          const mitigated = klines.slice(i + 2).some(k => k.l < p.h);
+          fvgs.push({ dir: "bull", startIdx: i, top: nx.l, bot: p.h, mitigated });
+        }
+        if (nx.h < p.l && p.l - nx.h >= atr * 0.15) {
+          const mitigated = klines.slice(i + 2).some(k => k.h > p.l);
+          fvgs.push({ dir: "bear", startIdx: i, top: p.l, bot: nx.h, mitigated });
+        }
       }
       const blocks = [];
       for (let i = 2; i < n - 2; i++) {
         const k = klines[i], k2 = klines[i + 2], atr = getAtr(i);
-        if (k.c < k.o && k2.c - k.l >= atr * 1.6) blocks.push({ dir: "bull", startIdx: i, top: Math.max(k.o, k.h), bot: k.l });
-        if (k.c > k.o && k.h - k2.c >= atr * 1.6) blocks.push({ dir: "bear", startIdx: i, top: k.h, bot: Math.min(k.o, k.l) });
+        if (k.c < k.o && k2.c - k.l >= atr * 1.6) {
+          const mitigated = klines.slice(i + 3).some(bar => bar.c < k.l);
+          blocks.push({ dir: "bull", startIdx: i, top: Math.max(k.o, k.h), bot: k.l, mitigated });
+        }
+        if (k.c > k.o && k.h - k2.c >= atr * 1.6) {
+          const mitigated = klines.slice(i + 3).some(bar => bar.c > k.h);
+          blocks.push({ dir: "bear", startIdx: i, top: k.h, bot: Math.min(k.o, k.l), mitigated });
+        }
       }
       const eqLevels = [];
       if (highs.length >= 2 && Math.abs(highs.at(-2).price - highs.at(-1).price) <= getAtr(highs.at(-1).idx) * 0.25) {
@@ -1062,8 +1221,7 @@
       }
       const lastH = highs.at(-1) || null, lastL = lows.at(-1) || null;
       const eq50 = (lastH && lastL) ? (lastH.price + lastL.price) / 2 : null;
-      const lastC = klines.at(-1)?.c;
-      const rangeZone = (eq50 && lastC) ? (lastC >= eq50 ? "PREMIUM" : "DISCOUNT") : "UNKNOWN";
+      const rangeZone = (eq50 && lastPrice) ? (lastPrice >= eq50 ? "PREMIUM" : "DISCOUNT") : "UNKNOWN";
       const bosList = structEvents.filter(e => e.kind === "BOS");
       return {
         trendDirection: trend === 1 ? "BULL" : trend === -1 ? "BEAR" : "RANGE",
@@ -1071,13 +1229,93 @@
         swings: swings.slice(-10),
         eq50,
         rangeZone,
-        fvgs: fvgs.slice(-4),
-        blocks: blocks.slice(-4),
+        fvgs: fvgs.slice(-8),
+        blocks: blocks.slice(-8),
         eqLevels,
         lastBos: bosList.at(-1) || structEvents.at(-1) || null,
         lastSwingHigh: lastH,
         lastSwingLow: lastL
       };
+    }
+
+    function detectConsolidationUnderHigh(klines, autoLv, atr) {
+      if (!klines || klines.length < 10 || !autoLv?.hi || !atr) return null;
+      const recent = klines.slice(-8);
+      let boxHi = -Infinity, boxLo = Infinity;
+      for (const k of recent) {
+        if (k.h > boxHi) boxHi = k.h;
+        if (k.l < boxLo) boxLo = k.l;
+      }
+      const px = klines.at(-1).c;
+      const boxHeight = boxHi - boxLo;
+      const isTight = boxHeight <= atr * 2.2;
+      const nearHigh = Math.abs(boxHi - autoLv.hi) <= atr * 0.9 || Math.abs(boxHi - (state.sess.asiaHi || autoLv.hi)) <= atr * 0.9;
+      const priceInsideUpper = px >= boxLo && px <= boxHi * 1.001;
+      if (isTight && nearHigh && priceInsideUpper) {
+        return { boxHi, boxLo, refHigh: Math.max(boxHi, autoLv.hi) };
+      }
+      return null;
+    }
+
+    function findBestZoneAnchor(dir, px, atr, smc, sess, valInfo, autoLv) {
+      const candidates = [];
+      const unmitFvgs = (smc?.fvgs || []).filter(f => f.dir === dir && !f.mitigated);
+      for (const f of unmitFvgs) {
+        const mid = (f.top + f.bot) / 2;
+        const distAtr = Math.abs(px - mid) / Math.max(atr, 1e-8);
+        const isOrigin = f.startIdx <= (smc?.lastBos?.idx ?? 999);
+        const score = (isOrigin ? 30 : 12) + Math.max(0, 25 - distAtr * 6);
+        candidates.push({
+          kind: isOrigin ? "Origin FVG" : "FVG",
+          entry: dir === "bull" ? f.top : f.bot,
+          stop: dir === "bull" ? (f.bot - atr * 0.25) : (f.top + atr * 0.25),
+          distAtr,
+          score,
+          label: `${isOrigin ? "Origin Bull FVG" : "Bull FVG"} ${fmtPrice(f.bot, px)}–${fmtPrice(f.top, px)}`
+        });
+      }
+      const unmitObs = (smc?.blocks || []).filter(b => b.dir === dir && !b.mitigated);
+      for (const b of unmitObs) {
+        const mid = (b.top + b.bot) / 2;
+        const distAtr = Math.abs(px - mid) / Math.max(atr, 1e-8);
+        const score = 22 + Math.max(0, 25 - distAtr * 6);
+        candidates.push({
+          kind: "Order Block",
+          entry: dir === "bull" ? b.top : b.bot,
+          stop: dir === "bull" ? (b.bot - atr * 0.25) : (b.top + atr * 0.25),
+          distAtr,
+          score,
+          label: `${dir === "bull" ? "Bull OB" : "Bear OB"} ${fmtPrice(b.bot, px)}–${fmtPrice(b.top, px)}`
+        });
+      }
+      const addLevel = (lvl, name) => {
+        if (!lvl || isNaN(lvl)) return;
+        const distAtr = Math.abs(px - lvl) / Math.max(atr, 1e-8);
+        candidates.push({
+          kind: name,
+          entry: lvl,
+          stop: dir === "bull" ? (lvl - atr * 0.45) : (lvl + atr * 0.45),
+          distAtr,
+          score: 14 + Math.max(0, 20 - distAtr * 5),
+          label: `${name} @ ${fmtPrice(lvl, px)}`
+        });
+      };
+      if (refMode === "asia" || refMode === "auto") {
+        addLevel(dir === "bull" ? sess.asiaLo : sess.asiaHi, dir === "bull" ? "AsiaL" : "AsiaH");
+      }
+      if (refMode === "london" || refMode === "auto") {
+        addLevel(dir === "bull" ? sess.lonLo : sess.lonHi, dir === "bull" ? "LonL" : "LonH");
+      }
+      if (refMode === "pdh_pdl" || refMode === "all") {
+        addLevel(dir === "bull" ? valInfo.pdl : valInfo.pdh, dir === "bull" ? "PDL" : "PDH");
+        addLevel(dir === "bull" ? valInfo.val : valInfo.vah, dir === "bull" ? "VAL" : "VAH");
+        addLevel(valInfo.poc, "POC");
+      }
+      if (valInfo.vwap) addLevel(valInfo.vwap, "VWAP");
+      addLevel(dir === "bull" ? autoLv.lo : autoLv.hi, dir === "bull" ? autoLv.lblL : autoLv.lblH);
+
+      candidates.sort((a, b) => b.score - a.score);
+      return candidates[0] || null;
     }
 
     function detectLiquiditySweep(klines, dMax, dMin) {
@@ -1181,12 +1419,15 @@
       oiUsd: 0,
       oiChange24hPct: null,
       takerRatio: null,
+      rsi14: null,
       klines: [],
       klines15m: [],
       klines1h: [],
       klines4h: [],
       klines1d: [],
       sess: { asiaHi: null, asiaLo: null, asiaEarly: false, lonHi: null, lonLo: null },
+      valInfo: { pdh: null, pdl: null, vwap: null, poc: null, vah: null, val: null },
+      coilUnderHigh: null,
       book: { bids: [], asks: [], walls: [], bidTot: 0, askTot: 0, bidImbalancePct: 50, threshold: 10000 },
       smcLocal: null,
       smc1h: null,
@@ -1212,21 +1453,28 @@
       const autoLv = computeAutoIntradayLevels(state.klines, activeTf);
       const atr = calcATRSeries(state.klines, 14).at(-1) || (autoLv.hi - autoLv.lo) * 0.35 || px * 0.002;
       const natrPct = (atr / px) * 100;
-      const isSuperHighVol = natrPct >= 1.00;
-      const ema6 = calcEMA(state.klines, 6).at(-1) || px;
-      const ema12 = calcEMA(state.klines, 12).at(-1) || px;
-      const ema50 = calcEMA(state.klines, 50).at(-1) || px;
+      const isHighVol = natrPct >= 1.00;
+      const rsi = state.rsi14;
+      const sessInfo = getCurrentSessionLabelUtc();
       const eq50 = state.smcLocal?.eq50 || ((autoLv.hi + autoLv.lo) / 2);
       const zone = px >= eq50 ? "PREMIUM" : "DISCOUNT";
       const d1h = state.smc1h?.trendDirection || "RANGE";
+
+      const bullAnchor = findBestZoneAnchor("bull", px, atr, state.smcLocal, state.sess, state.valInfo, autoLv);
+      const bearAnchor = findBestZoneAnchor("bear", px, atr, state.smcLocal, state.sess, state.valInfo, autoLv);
 
       let bullScore = 0, bearScore = 0, waitScore = 24;
       if (d1h === "BULL") bullScore += 22;
       else if (d1h === "BEAR") bearScore += 22;
       else waitScore += 10;
 
-      if (ema6 > ema12 && ema12 > ema50) bullScore += 14;
-      else if (ema6 < ema12 && ema12 < ema50) bearScore += 14;
+      if (state.smcLocal?.trendDirection === "BULL") bullScore += 12;
+      else if (state.smcLocal?.trendDirection === "BEAR") bearScore += 12;
+
+      if (rsi !== null) {
+        if (rsi >= 48 && rsi <= 60 && d1h === "BULL") bullScore += 12;
+        else if (rsi < 45) bearScore += 8;
+      }
 
       if (state.oiChange24hPct !== null) {
         if (state.oiChange24hPct > 2) bullScore += 8;
@@ -1241,204 +1489,231 @@
 
       if (state.nyReclaim || state.sweep?.type === "bull") bullScore += 14;
       if (state.sweep?.type === "bear") bearScore += 14;
+      if (state.coilUnderHigh && d1h === "BULL") bullScore += 8;
 
-      const distHiPct = autoLv.hi > 0 ? Math.abs((autoLv.hi - px) / px) * 100 : 99;
-      const distLoPct = autoLv.lo > 0 ? Math.abs((px - autoLv.lo) / px) * 100 : 99;
-      if (distHiPct <= 0.08 || distLoPct <= 0.08) waitScore += 14;
-      if (natrPct < 0.20) waitScore += 12;
-      if (isSuperHighVol) waitScore += 10;
+      if (natrPct < 0.14) waitScore += 14;
+      if (isHighVol) waitScore += 10;
 
       const total = Math.max(1, bullScore + bearScore + waitScore);
       const bullPct = Math.round((bullScore / total) * 100);
       const bearPct = Math.round((bearScore / total) * 100);
       const waitPct = Math.max(0, 100 - bullPct - bearPct);
 
-      const longBreakEntry = autoLv.hi + atr * 0.15;
-      const longPullbackEntry = Math.min(ema12, eq50);
-      const longStop = Math.min(autoLv.lo, longPullbackEntry) - atr * 0.35;
-      const longRisk = Math.max(Math.abs(longBreakEntry - longStop), px * 0.0005);
-      const longTp1 = longBreakEntry + Math.max(atr * 1.1, longRisk * 1.2);
-      const longTp2 = longBreakEntry + Math.max(atr * 2.2, longRisk * 2.4);
+      // Path A: Pullback anchored to best FVG / OB / Session level
+      const pathAEntry = bullAnchor ? bullAnchor.entry : Math.min(eq50, autoLv.lo);
+      const pathAStop = bullAnchor ? bullAnchor.stop : (pathAEntry - atr * 0.45);
+      const pathARisk = Math.max(Math.abs(pathAEntry - pathAStop), px * 0.0005);
+      const askWallAbove = [...state.book.walls].filter(w => w.side === "ask" && w.price > pathAEntry).sort((a, b) => a.price - b.price)[0];
+      const rawPathATarget = Math.max(autoLv.hi, state.sess.asiaHi || autoLv.hi, pathAEntry + pathARisk * 1.6);
+      const pathATarget = askWallAbove && askWallAbove.price > pathAEntry + pathARisk * 0.8
+        ? Math.min(rawPathATarget, askWallAbove.price - atr * 0.05)
+        : rawPathATarget;
+      const pathARr = calcRrNum(pathAEntry, pathAStop, pathATarget);
 
-      const shortBreakEntry = Math.min(ema6, autoLv.lo) - atr * 0.12;
-      const shortStop = Math.max(autoLv.hi, state.sess.lonHi || 0, state.sess.asiaHi || 0) + atr * 0.30;
-      const shortRisk = Math.max(Math.abs(shortStop - shortBreakEntry), px * 0.0005);
-      const shortTp1 = shortBreakEntry - Math.max(atr * 1.1, shortRisk * 1.2);
-      const shortTp2 = shortBreakEntry - Math.max(atr * 2.2, shortRisk * 2.4);
+      // Path B: Breakout / Continuation
+      const brkRefHi = state.coilUnderHigh ? Math.max(autoLv.hi, state.coilUnderHigh.refHigh) : autoLv.hi;
+      const pathBEntry = brkRefHi + atr * 0.15;
+      const pathBStop = state.coilUnderHigh ? Math.max(pathAEntry, state.coilUnderHigh.boxLo - atr * 0.15) : (brkRefHi - atr * 0.45);
+      const pathBRisk = Math.max(Math.abs(pathBEntry - pathBStop), px * 0.0005);
+      const pathBTarget = pathBEntry + Math.max(atr * 1.6, pathBRisk * 1.6);
+      const pathBRr = calcRrNum(pathBEntry, pathBStop, pathBTarget);
 
-      const isBullEdge = bullPct >= 48 && bullPct > bearPct + 12 && waitPct <= 35;
-      const isBearEdge = bearPct >= 48 && bearPct > bullPct + 12 && waitPct <= 35;
+      // Stage 0 cost cap & session lock
+      const estFeePct = 0.10;
+      const targetGainPct = pathAEntry > 0 ? (Math.abs(pathATarget - pathAEntry) / pathAEntry) * 100 : 0;
+      const costRatioPct = targetGainPct > 0 ? (estFeePct / targetGainPct) * 100 : 100;
+      const costOk = costRatioPct <= 15;
+      const sessionBlocked = strictSessionLock && !sessInfo.activePrime;
+      const breakerLocked = sessionStats.consecLosses >= 3 || sessionStats.netR <= -2.0;
+      const cooldownWarn = sessionStats.consecLosses === 2;
 
-      let verdictText = "STAND ASIDE (NO EDGE)";
-      let verdictCls = "wait";
-      let strategyName = "STAND ASIDE + ALERTS";
+      // Stage 1 location proximity (within 0.65 ATR of anchor or at breakout boundary)
+      const nearPathA = Math.abs(px - pathAEntry) <= atr * 0.65;
+      const nearPathB = Math.abs(brkRefHi - px) <= atr * 0.35;
+      const has15rSpace = (pathARr !== null && pathARr >= 1.5) || (pathBRr !== null && pathBRr >= 1.5);
+
+      const hasBullEdge = bullPct >= 46 && bullPct > bearPct + 12 && waitPct <= 45;
+      const hasBearEdge = bearPct >= 46 && bearPct > bullPct + 12 && waitPct <= 45;
+
       let side = "WAIT";
+      let verdictText = "PLANNED WATCH (WAIT FOR TAP)";
+      let verdictCls = "wait";
+      let stageLabel = "STAGE 1: LOCATION WATCH";
       let spotEntry = null;
       let spotStop = null;
       let spotTarget = null;
-      let spotTriggerRule = "";
-      let spotCircumstances = "";
-      let standAsideReason = "";
-      let abortRule = "";
+      let coachSummary = "";
 
-      if (isBullEdge) {
-        side = "LONG";
-        const isSweepReclaim = Boolean(state.nyReclaim || state.sweep?.type === "bull");
-        const isPullbackSpot = px <= longPullbackEntry * 1.0015;
-
-        if (isSuperHighVol) {
-          strategyName = "HALF-SIZE (0.5x) RETEST";
-          spotEntry = longPullbackEntry;
-        } else if (isSweepReclaim) {
-          strategyName = "SWEEP RECLAIM";
-          spotEntry = isPullbackSpot ? longPullbackEntry : px;
-        } else if (isPullbackSpot) {
-          strategyName = "TREND PULLBACK";
-          spotEntry = longPullbackEntry;
-        } else {
-          strategyName = "BREAKOUT / EXPANSION";
-          spotEntry = longBreakEntry;
-        }
-
-        spotStop = longStop;
-        spotTarget = longTp1;
-        verdictText = isSuperHighVol ? "LONG SPOT · SIZE 0.5x" : "LONG SPOT";
-        verdictCls = "bull";
-
-        spotTriggerRule = strategyName === "BREAKOUT / EXPANSION"
-          ? `Buy spot once a ${activeTf} candle closes above <b>${fmtPrice(spotEntry, px)}</b> (${autoLv.lblH} break).`
-          : `Buy spot at/above <b>${fmtPrice(spotEntry, px)}</b> once a ${activeTf} candle holds/reclaims support.`;
-        spotCircumstances = `<b>${strategyName}:</b> 1H is <b>${d1h}</b>, Bull edge is <b>${bullPct}%</b> vs Bear <b>${bearPct}%</b>, and flow/book supports upside (${state.takerRatio !== null ? "Taker " + state.takerRatio.toFixed(2) : "flow neutral"}, Bid ${state.book.bidImbalancePct}%).`;
-        standAsideReason = isSuperHighVol
-          ? `NATR is <b>${natrPct.toFixed(2)}%</b> (high volatility): use half-size and wait for a retest rather than chasing extended spikes.`
-          : `If price stalls mid-range or volume dries up on the trigger, wait for a clean retest instead of forcing an entry.`;
-        abortRule = `Close back below <b>${fmtPrice(spotStop, px)}</b> or sudden loss of buyer flow/bid support.`;
-      } else if (isBearEdge) {
-        side = "SHORT";
-        const isSweepFail = state.sweep?.type === "bear";
-        if (isSuperHighVol) {
-          strategyName = "HALF-SIZE (0.5x) RETEST";
-        } else if (isSweepFail) {
-          strategyName = "FAILED SWEEP REVERSAL";
-        } else if (zone === "PREMIUM") {
-          strategyName = "PREMIUM REJECTION";
-        } else {
-          strategyName = "BREAKDOWN / EXPANSION";
-        }
-
-        spotEntry = shortBreakEntry;
-        spotStop = shortStop;
-        spotTarget = shortTp1;
-        verdictText = isSuperHighVol ? "SHORT SPOT · SIZE 0.5x" : "SHORT SPOT";
+      if (breakerLocked) {
+        stageLabel = "STAGE 5: CIRCUIT BREAKER LOCK";
+        verdictText = "LOCKED (3 LOSSES / -2R)";
         verdictCls = "bear";
-
-        spotTriggerRule = `Enter short spot once a ${activeTf} candle closes below <b>${fmtPrice(spotEntry, px)}</b> (or fails a sweep at <b>${fmtPrice(autoLv.hi, px)}</b>).`;
-        spotCircumstances = `<b>${strategyName}:</b> Bear edge is <b>${bearPct}%</b> vs Bull <b>${bullPct}%</b> in a <b>${zone}</b> context (${state.takerRatio !== null ? "Taker " + state.takerRatio.toFixed(2) : "flow neutral"}, Bid ${state.book.bidImbalancePct}%).`;
-        standAsideReason = isSuperHighVol
-          ? `NATR is <b>${natrPct.toFixed(2)}%</b> (high volatility): halve position size and watch for sharp short-covering wicks.`
-          : `If price bounces cleanly off support or buyer flow flips aggressive, skip the short.`;
-        abortRule = `Close back above <b>${fmtPrice(spotStop, px)}</b> or sharp reclaim back inside the range.`;
-      } else {
-        verdictText = "STAND ASIDE (NO EDGE)";
+        coachSummary = `Circuit breaker active (${sessionStats.losses} losses · ${sessionStats.netR.toFixed(1)}R). Step away and reset before taking new scalps.`;
+      } else if (!newsClear) {
+        stageLabel = "STAGE 0: NEWS BLACKOUT";
+        verdictText = "PAUSED (NEWS WINDOW)";
         verdictCls = "wait";
-        strategyName = "STAND ASIDE + ALERTS";
-        spotTriggerRule = `Set two price alerts only: <b>Alert ≥ ${fmtPrice(longBreakEntry, px)}</b> (bull trigger) and <b>Alert ≤ ${fmtPrice(shortBreakEntry, px)}</b> (bear trigger).`;
-        spotCircumstances = `Only enter once price reaches an alert level <b>and</b> a ${activeTf} candle closes past the trigger with clearer momentum/flow.`;
-        standAsideReason = `Wait is <b>${waitPct}%</b> (Bull ${bullPct}% · Bear ${bearPct}%): no side has a decisive statistical cushion yet, so sitting out protects you from chop and fees.`;
-        abortRule = `If you already hold a position and price snaps back inside the prior range against you, close immediately.`;
+        coachSummary = `News blackout active (Rule 0.2). Flatten risk and hold new entries until 5m after release.`;
+      } else if (sessionBlocked) {
+        stageLabel = "STAGE 0: SESSION LOCK";
+        verdictText = `STANDBY (${sessInfo.name})`;
+        verdictCls = "wait";
+        coachSummary = `Strict Session Lock is ON during ${sessInfo.name} UTC. Switch to 24/7 mode or wait for London/NY window.`;
+      } else if (hasBullEdge && has15rSpace && costOk && (nearPathA || nearPathB)) {
+        side = "LONG";
+        spotEntry = nearPathA ? pathAEntry : pathBEntry;
+        spotStop = nearPathA ? pathAStop : pathBStop;
+        spotTarget = nearPathA ? pathATarget : pathBTarget;
+        stageLabel = "STAGE 3: CONFIRM AT ZONE";
+        verdictText = isHighVol ? "LONG SCALP · 0.5x SIZE" : "LONG SCALP (CONFIRM)";
+        verdictCls = "bull";
+        coachSummary = nearPathA
+          ? `Price is at/near ${bullAnchor ? bullAnchor.label : "bullish support"} with 1H ${d1h} and ${rsi !== null ? "RSI " + rsi.toFixed(1) : "momentum"}. Do NOT blind-limit: wait for a candle hold/reclaim and structure shift before entering.`
+          : `Price is pressing ${brkRefHi.toFixed(getPriceDecimals(px))}${state.coilUnderHigh ? " after consolidating under the high" : ""}. Wait for candle close confirmation + retest rather than chasing wicks.`;
+      } else if (hasBearEdge && has15rSpace && costOk) {
+        side = "SHORT";
+        spotEntry = bearAnchor ? bearAnchor.entry : (autoLv.hi - atr * 0.1);
+        spotStop = bearAnchor ? bearAnchor.stop : (spotEntry + atr * 0.45);
+        const sRisk = Math.max(Math.abs(spotStop - spotEntry), px * 0.0005);
+        spotTarget = Math.min(autoLv.lo, state.sess.asiaLo || autoLv.lo, spotEntry - sRisk * 1.6);
+        stageLabel = "STAGE 3: BEAR WATCH";
+        verdictText = "SHORT SCALP (CONFIRM)";
+        verdictCls = "bear";
+        coachSummary = `Bearish edge (${bearPct}%) in ${zone} context. Wait for rejection/structure shift at ${bearAnchor ? bearAnchor.label : "resistance"}—do not short straight into bid walls.`;
+      } else {
+        side = "WAIT";
+        stageLabel = nearPathA || nearPathB ? "STAGE 2/3: WAITING CONFIRM" : "STAGE 1: MID-RANGE WAIT";
+        verdictText = "STAND ASIDE · PLAN ZONES";
+        verdictCls = "wait";
+        const coilNote = state.coilUnderHigh
+          ? ` Tight consolidation right under ~${fmtPrice(state.coilUnderHigh.refHigh, px)} with ${rsi !== null ? "RSI(14) at " + rsi.toFixed(1) : "RSI resetting"}.`
+          : "";
+        coachSummary = `Do NOT market-buy right now (${zone} vs EQ ${fmtPrice(eq50, px)}, NATR ${natrPct.toFixed(2)}%, Wait ${waitPct}%).${coilNote} Set an alert for Path A pullback (${fmtPrice(pathAEntry, px)}) or Path B breakout (${fmtPrice(pathBEntry, px)}) and wait for confirmation.`;
       }
 
+      const activeRiskDist = spotEntry && spotStop ? Math.max(Math.abs(spotEntry - spotStop), px * 0.0005) : pathARisk;
+      const riskDollars = accountBalance * (riskPctUnit / 100);
+      const posUsdt = activeRiskDist > 0 ? (riskDollars / (activeRiskDist / Math.max(spotEntry || px, 1e-8))) : 0;
+
+      const pathACopy = `Path A (Pullback ${bullAnchor ? bullAnchor.label : "Base"}): Entry ${fmtPrice(pathAEntry, px)} | SL ${fmtPrice(pathAStop, px)} | TP ${fmtPrice(pathATarget, px)} (${pathARr ? pathARr.toFixed(2) + "R" : "--"})`;
+      const pathBCopy = `Path B (Breakout ${fmtPrice(brkRefHi, px)}): Entry ${fmtPrice(pathBEntry, px)} | SL ${fmtPrice(pathBStop, px)} | TP ${fmtPrice(pathBTarget, px)} (${pathBRr ? pathBRr.toFixed(2) + "R" : "--"})`;
+
       return {
-        px, autoLv, atr, natrPct, isSuperHighVol, ema6, ema12, ema50, eq50, zone, d1h,
-        distHiPct, distLoPct, bullPct, bearPct, waitPct,
-        longBreakEntry, longPullbackEntry, longStop, longTp1, longTp2,
-        shortBreakEntry, shortStop, shortTp1, shortTp2,
-        verdictText, verdictCls, strategyName, side, spotEntry, spotStop, spotTarget,
-        spotTriggerRule, spotCircumstances, standAsideReason, abortRule
+        px, autoLv, atr, natrPct, isHighVol, rsi, sessInfo, eq50, zone, d1h,
+        bullPct, bearPct, waitPct, bullAnchor, bearAnchor,
+        pathAEntry, pathAStop, pathATarget, pathARr,
+        brkRefHi, pathBEntry, pathBStop, pathBTarget, pathBRr,
+        has15rSpace, costRatioPct, costOk, posUsdt, riskDollars,
+        side, verdictText, verdictCls, stageLabel, spotEntry, spotStop, spotTarget,
+        coachSummary, pathACopy, pathBCopy
       };
     }
 
     function renderStatisticalRecommendation() {
       if (!showRec || !state.klines.length || !state.price) return;
       const m = computeModelSnapshot();
-      const { px, autoLv, natrPct, isSuperHighVol, eq50, zone, d1h, distHiPct, distLoPct, bullPct, bearPct, waitPct, longBreakEntry, longStop, longTp1, shortBreakEntry, shortStop, shortTp1, verdictText, verdictCls, strategyName, side, spotEntry, spotStop, spotTarget, spotTriggerRule, spotCircumstances, standAsideReason, abortRule } = m;
+      const { px, autoLv, natrPct, isHighVol, rsi, sessInfo, eq50, zone, d1h, bullPct, bearPct, waitPct, bullAnchor, pathAEntry, pathAStop, pathATarget, pathARr, brkRefHi, pathBEntry, pathBStop, pathBTarget, pathBRr, has15rSpace, costRatioPct, costOk, posUsdt, riskDollars, side, verdictText, verdictCls, stageLabel, spotEntry, spotStop, spotTarget, coachSummary, pathACopy, pathBCopy } = m;
 
       document.getElementById("recBullPct").textContent = `${bullPct}%`;
       document.getElementById("recBearPct").textContent = `${bearPct}%`;
       document.getElementById("recWaitPct").textContent = `${waitPct}%`;
       document.getElementById("recSplitSummary").textContent = `Bull ${bullPct}% · Wait ${waitPct}% · Bear ${bearPct}%`;
 
-      document.getElementById("recBullTag").textContent = d1h === "BULL"
-        ? `1H BULL structure · ${state.book.bidImbalancePct}% bid book · ${state.nyReclaim ? state.nyReclaim.label : "Watch breakout/pullback"}`
-        : `Counter-trend / bounce watch · Bid imbalance ${state.book.bidImbalancePct}%`;
-      document.getElementById("recBearTag").textContent = `${zone} zone vs EQ ${fmtPrice(eq50, px)} · ${state.sweep?.type === "bear" ? "Upper wick sweep detected" : "Watch rejection at " + autoLv.lblH + " (" + fmtPrice(autoLv.hi, px) + ")"}`;
+      document.getElementById("recBullTag").textContent = `1H ${d1h} · ${rsi !== null ? "RSI " + rsi.toFixed(1) : "RSI --"} · Bid ${state.book.bidImbalancePct}% · ${bullAnchor ? bullAnchor.label : "No nearby bull FVG/OB"}`;
+      document.getElementById("recBearTag").textContent = `${zone} vs EQ ${fmtPrice(eq50, px)} · ${state.sweep?.type === "bear" ? "Upper sweep detected" : "Watch rejection / breakdown"}`;
 
       document.getElementById("recBarBull").style.width = `${bullPct}%`;
       document.getElementById("recBarWait").style.width = `${waitPct}%`;
       document.getElementById("recBarBear").style.width = `${bearPct}%`;
 
-      document.getElementById("recWaitNote").textContent = `${natrPct.toFixed(3)}% NATR${isSuperHighVol ? " (HIGH VOL — SIZE 0.5x)" : ""} · ${distHiPct.toFixed(2)}% to ${autoLv.lblH} / ${distLoPct.toFixed(2)}% to ${autoLv.lblL} · ${verdictText}`;
+      document.getElementById("recWaitNote").textContent = `${sessInfo.name} UTC · ${natrPct.toFixed(3)}% NATR${isHighVol ? " (HIGH VOL)" : ""} · ${state.coilUnderHigh ? "Consolidating under ~" + fmtPrice(state.coilUnderHigh.refHigh, px) : "Scanning zones"}`;
 
       const vBadge = document.getElementById("recVerdictBadge");
       vBadge.textContent = verdictText;
       vBadge.className = `verdict-chip ${verdictCls}`;
-      document.getElementById("recStratBadge").textContent = `STRATEGY: ${strategyName}`;
+      document.getElementById("recStratBadge").textContent = stageLabel;
 
-      const refEntry = spotEntry || (side === "BEAR" ? shortBreakEntry : longBreakEntry);
-      const refStop = spotStop || (side === "BEAR" ? shortStop : longStop);
-      const refTarget = spotTarget || (side === "BEAR" ? shortTp1 : longTp1);
-      const riskPctNum = refEntry > 0 ? (Math.abs(refEntry - refStop) / refEntry) * 100 : 0;
-      const targetRrNum = calcRrNum(refEntry, refStop, refTarget);
+      const spEl = document.getElementById("recSpaceStatus");
+      spEl.textContent = has15rSpace ? `≥1.5R OK (${Math.max(pathARr || 0, pathBRr || 0).toFixed(2)}R)` : "<1.5R Tight";
+      spEl.className = has15rSpace ? "pos" : "warn";
 
-      document.getElementById("recLongRisk").textContent = `${riskPctNum.toFixed(2)}%`;
-      document.getElementById("recLongTp1Rr").textContent = calcRrStr(refEntry, refStop, refTarget);
-      document.getElementById("recBeWr").textContent = targetRrNum && targetRrNum > 0
-        ? `Need >${((1 / (1 + targetRrNum)) * 100).toFixed(0)}% WR for +R`
-        : "Wait for trigger";
+      const cEl = document.getElementById("recCostStatus");
+      cEl.textContent = `${costRatioPct.toFixed(0)}% ${costOk ? "OK" : "HIGH"}`;
+      cEl.className = costOk ? "pos" : "neg";
 
-      document.getElementById("recEnterBody").innerHTML = side === "WAIT"
-        ? `<div><b>No active spot entry right now (lines hidden on chart).</b></div><div>${spotTriggerRule}</div>`
-        : `<div><strong>Spot Entry:</strong> <b>${fmtPrice(spotEntry, px)}</b> · <strong>Stop:</strong> <span class="neg">${fmtPrice(spotStop, px)}</span> · <strong>Target:</strong> <span class="pos">${fmtPrice(spotTarget, px)}</span> (${calcRrStr(spotEntry, spotStop, spotTarget)})</div><div>${spotTriggerRule}</div>`;
+      document.getElementById("recSizeChip").textContent = posUsdt > 0 ? `${fmtUsd(posUsdt)} ($${riskDollars.toFixed(0)} risk)` : `-- ($${riskDollars.toFixed(0)})`;
 
-      document.getElementById("recExitBody").innerHTML = `<div>${spotCircumstances}</div>`;
-      document.getElementById("recWhyBody").innerHTML = `<div>${standAsideReason}</div>`;
-      document.getElementById("recRulesBody").innerHTML = `<div>${abortRule}</div>`;
+      document.getElementById("recCoachSummary").innerHTML = coachSummary;
 
-      latestRecOrderText = side === "WAIT"
-        ? `${SYMBOL} (${activeTf}) — ${verdictText} [${strategyName}] | Bull ${bullPct}% · Bear ${bearPct}% · Wait ${waitPct}%\nAlerts: Bull >= ${fmtPrice(longBreakEntry, px)} | Bear <= ${fmtPrice(shortBreakEntry, px)}`
-        : `${SYMBOL} (${activeTf}) — ${verdictText} [${strategyName}] | Bull ${bullPct}% · Bear ${bearPct}% · Wait ${waitPct}%\nSpot Entry: ${fmtPrice(spotEntry, px)} | Stop: ${fmtPrice(spotStop, px)} | Target: ${fmtPrice(spotTarget, px)} (${calcRrStr(spotEntry, spotStop, spotTarget)})`;
+      document.getElementById("recEnterBody").innerHTML = `
+        <div><b>Anchor:</b> ${bullAnchor ? bullAnchor.label : "Range Discount / Shelf"}</div>
+        <div><b>Zone / Entry:</b> <strong>${fmtPrice(pathAEntry, px)}</strong> · <b>SL:</b> <span class="neg">${fmtPrice(pathAStop, px)}</span> · <b>TP:</b> <span class="pos">${fmtPrice(pathATarget, px)}</span> (${pathARr ? pathARr.toFixed(2) + "R" : "--"})</div>
+        <div><b>Trigger:</b> Wait for tap + candle hold/reclaim &amp; minor swing shift (no blind limit).</div>
+      `;
 
+      document.getElementById("recExitBody").innerHTML = `
+        <div><b>Level:</b> Close above <strong>${fmtPrice(brkRefHi, px)}</strong> → Entry <strong>${fmtPrice(pathBEntry, px)}</strong></div>
+        <div><b>SL:</b> <span class="neg">${fmtPrice(pathBStop, px)}</span> · <b>TP:</b> <span class="pos">${fmtPrice(pathBTarget, px)}</span> (${pathBRr ? pathBRr.toFixed(2) + "R" : "--"})</div>
+        <div><b>Trigger:</b> Two closes outside or breakout + low-volume retest with flow support.</div>
+      `;
+
+      document.getElementById("recWhyBody").innerHTML = `
+        <div>Entering mid-range or right under resistance without a tap + confirmation exposes you to chop, spread/fees, and wick stops. Set an alert and let price come to your planned zone.</div>
+      `;
+
+      document.getElementById("recRulesBody").innerHTML = `
+        <div><b>Time-Stop (4.1):</b> Exit at market if no progress in 3–5 candles.</div>
+        <div><b>Scale &amp; BE (4.2–4.3):</b> Take 50–70% at 1R, move SL to break-even.</div>
+        <div><b>Abort (3.4):</b> Hard stop beyond sweep/FVG extreme; stop after 2 losses (30m break) or 3 losses / -2R.</div>
+      `;
+
+      document.getElementById("breakerStatusTxt").textContent = `Session: ${sessionStats.wins}W / ${sessionStats.losses}L (${sessionStats.consecLosses} streak) · ${sessionStats.netR >= 0 ? "+" : ""}${sessionStats.netR.toFixed(1)}R`;
+
+      latestRecOrderText = `${SYMBOL} (${activeTf}) — ${verdictText} | Bull ${bullPct}% · Bear ${bearPct}% · Wait ${waitPct}%\n${pathACopy}\n${pathBCopy}`;
       latestRecMarkdown = [
-        `### ${SYMBOL} (${activeTf}) @ ${fmtPrice(px, px)} — ${verdictText} (${strategyName})`,
+        `### ${SYMBOL} (${activeTf}) @ ${fmtPrice(px, px)} — ${verdictText}`,
         `- **BULL:** ${bullPct}% · **BEAR:** ${bearPct}% · **WAIT:** ${waitPct}%`,
-        side === "WAIT"
-          ? `- **Alerts:** Bull ≥ ${fmtPrice(longBreakEntry, px)} · Bear ≤ ${fmtPrice(shortBreakEntry, px)}`
-          : `- **Spot Setup:** Entry ${fmtPrice(spotEntry, px)} · Stop ${fmtPrice(spotStop, px)} · Target ${fmtPrice(spotTarget, px)} (${calcRrStr(spotEntry, spotStop, spotTarget)})`
+        `- **${pathACopy}**`,
+        `- **${pathBCopy}**`
       ].join("\n");
     }
 
     function renderAutoTradePlan() {
       if (!showPlan || !state.klines.length || !state.price) return;
       const m = computeModelSnapshot();
-      const { px, atr, natrPct, eq50, zone, bullPct, bearPct, waitPct, verdictText, verdictCls, strategyName, side, spotEntry, spotStop, spotTarget, spotTriggerRule, spotCircumstances, standAsideReason, abortRule } = m;
+      const { px, atr, natrPct, eq50, zone, bullPct, bearPct, waitPct, bullAnchor, pathAEntry, pathAStop, pathATarget, pathARr, brkRefHi, pathBEntry, pathBStop, pathBTarget, pathBRr, posUsdt, riskDollars, verdictText, verdictCls, stageLabel, coachSummary, pathACopy, pathBCopy } = m;
 
       const vEl = document.getElementById("planVerdictBadge");
       vEl.textContent = verdictText;
       vEl.className = `plan-verdict ${verdictCls}`;
-      document.getElementById("planStratBadge").textContent = `STRATEGY: ${strategyName}`;
+      document.getElementById("planStratBadge").textContent = stageLabel;
       document.getElementById("planBullPct").textContent = `${bullPct}%`;
       document.getElementById("planBearPct").textContent = `${bearPct}%`;
       document.getElementById("planWaitPct").textContent = `${waitPct}%`;
-      document.getElementById("planZoneTag").textContent = `${zone} Zone · EQ ${fmtPrice(eq50, px)} · ATR ${fmtPrice(atr, px)} (${natrPct.toFixed(2)}%)`;
+      document.getElementById("planZoneTag").textContent = `${zone} · EQ ${fmtPrice(eq50, px)} · ATR ${fmtPrice(atr, px)} (${natrPct.toFixed(2)}%)`;
 
-      document.getElementById("planLongBody").innerHTML = side === "WAIT"
-        ? `<div><b>Stand aside until price reaches an alert.</b></div><div>${spotTriggerRule}</div>`
-        : `<div><strong>Spot Entry:</strong> <b>${fmtPrice(spotEntry, px)}</b></div><div><strong>Stop:</strong> <span class="neg">${fmtPrice(spotStop, px)}</span></div><div><strong>Target:</strong> <span class="pos">${fmtPrice(spotTarget, px)}</span> (${calcRrStr(spotEntry, spotStop, spotTarget)})</div><div style="margin-top:4px">${spotTriggerRule}</div>`;
+      document.getElementById("planCoachSummary").innerHTML = coachSummary;
 
-      document.getElementById("planShortBody").innerHTML = `<div>${spotCircumstances}</div>`;
-      document.getElementById("planContextBody").innerHTML = `<div><b>Stand Aside:</b> ${standAsideReason}</div><div style="margin-top:4px"><b>Abort:</b> ${abortRule}</div>`;
+      document.getElementById("planLongBody").innerHTML = `
+        <div><b>${bullAnchor ? bullAnchor.label : "Support Base"}</b></div>
+        <div>Entry: <strong>${fmtPrice(pathAEntry, px)}</strong> · SL: <span class="neg">${fmtPrice(pathAStop, px)}</span></div>
+        <div>TP: <span class="pos">${fmtPrice(pathATarget, px)}</span> (${pathARr ? pathARr.toFixed(2) + "R" : "--"})</div>
+        <div style="margin-top:3px">Wait for tap + candle hold/reclaim.</div>
+      `;
 
-      latestPlanCopyText = latestRecOrderText;
+      document.getElementById("planShortBody").innerHTML = `
+        <div>Break above <b>${fmtPrice(brkRefHi, px)}</b> → Entry <strong>${fmtPrice(pathBEntry, px)}</strong></div>
+        <div>SL: <span class="neg">${fmtPrice(pathBStop, px)}</span> · TP: <span class="pos">${fmtPrice(pathBTarget, px)}</span> (${pathBRr ? pathBRr.toFixed(2) + "R" : "--"})</div>
+        <div style="margin-top:3px">Confirm close + retest; don't chase spikes.</div>
+      `;
+
+      document.getElementById("planContextBody").innerHTML = `
+        <div><b>Unit Size:</b> ${posUsdt > 0 ? fmtUsd(posUsdt) + " notional" : "--"} ($${riskDollars.toFixed(0)} risk)</div>
+        <div><b>Time-Stop:</b> 3–5 candles if no move.</div>
+        <div><b>Scale / BE:</b> 50–70% at 1R, SL → BE.</div>
+      `;
+
+      latestPlanCopyText = `${pathACopy}\n${pathBCopy}`;
     }
 
     let rafRedrawId = null;
@@ -1522,6 +1797,21 @@
       const natrPct = (atrVal && px > 0) ? (atrVal / px) * 100 : null;
       document.getElementById("mNatr").textContent = natrPct !== null ? `${natrPct.toFixed(2)}%` : "--";
 
+      state.rsi14 = calcRSI(state.klines, 14);
+      const rsiEl = document.getElementById("mRsi");
+      if (state.rsi14 !== null) {
+        rsiEl.textContent = state.rsi14.toFixed(1);
+        rsiEl.className = state.rsi14 >= 50 && state.rsi14 <= 60 ? "cyan" : state.rsi14 < 45 ? "neg" : "";
+      } else {
+        rsiEl.textContent = "--";
+        rsiEl.className = "";
+      }
+
+      const sessInfo = getCurrentSessionLabelUtc();
+      const sWinEl = document.getElementById("mSessWindow");
+      sWinEl.textContent = `${sessInfo.name} (${refMode.toUpperCase()})`;
+      sWinEl.className = sessInfo.activePrime ? "pos" : "cyan";
+
       document.getElementById("mOi").textContent = state.oiUsd > 0 ? `${fmtUsd(state.oiUsd)}${state.oiChange24hPct !== null ? ` (${state.oiChange24hPct >= 0 ? "+" : ""}${state.oiChange24hPct.toFixed(1)}%)` : ""}` : "--";
       const fndEl = document.getElementById("mFund");
       fndEl.textContent = `${state.fundingPct >= 0 ? "+" : ""}${state.fundingPct.toFixed(4)}%`;
@@ -1533,11 +1823,14 @@
 
       document.getElementById("mVol").textContent = fmtUsd(state.vol24h);
 
+      const autoLv = computeAutoIntradayLevels(state.klines, activeTf);
       state.smcLocal = analyzeSmc(state.klines);
       state.smc1h = analyzeSmc(state.klines1h);
       state.sweep = detectLiquiditySweep(state.klines, state.dMax, state.dMin);
       state.nyReclaim = detectNySweepReclaim(state.klines, activeTf, "15m");
       state.sess = computeSessionRanges(state.klines15m.length ? state.klines15m : state.klines);
+      state.valInfo = computeDailyAndSessionValue(state.klines1d, state.klines);
+      state.coilUnderHigh = detectConsolidationUnderHigh(state.klines, autoLv, atrVal);
 
       const recEl = document.getElementById("reclaimBadge");
       recEl.style.display = state.nyReclaim ? "inline-block" : "none";
@@ -1549,6 +1842,10 @@
         swpEl.textContent = state.sweep.label;
         swpEl.className = `pill-tag ${state.sweep.type === "bull" ? "sweep-bull" : "sweep-bear"}`;
       }
+
+      const coilEl = document.getElementById("coilBadge");
+      coilEl.style.display = state.coilUnderHigh ? "inline-block" : "none";
+      if (state.coilUnderHigh) coilEl.textContent = "COIL UNDER HIGH";
 
       const d1h = state.smc1h?.trendDirection || "RANGE";
       const htfEl = document.getElementById("mHtf");
@@ -1566,6 +1863,8 @@
 
       document.getElementById("stAsia").textContent = (state.sess.asiaHi && state.sess.asiaLo) ? `${fmtPrice(state.sess.asiaHi, px)} / ${fmtPrice(state.sess.asiaLo, px)}${state.sess.asiaEarly ? " (early)" : ""}` : "--";
       document.getElementById("stLon").textContent = (state.sess.lonHi && state.sess.lonLo) ? `${fmtPrice(state.sess.lonHi, px)} / ${fmtPrice(state.sess.lonLo, px)}` : "--";
+      document.getElementById("stPdh").textContent = (state.valInfo.pdh && state.valInfo.pdl) ? `${fmtPrice(state.valInfo.pdh, px)} / ${fmtPrice(state.valInfo.pdl, px)}` : "--";
+      document.getElementById("stVwap").textContent = state.valInfo.vwap ? `${fmtPrice(state.valInfo.vwap, px)}${state.valInfo.vah && state.valInfo.val ? " · VA " + fmtPrice(state.valInfo.val, px) + "-" + fmtPrice(state.valInfo.vah, px) : ""}` : "--";
 
       const dLoc = state.smcLocal?.trendDirection || "RANGE";
       const stLocEl = document.getElementById("stLocal");
@@ -1736,12 +2035,12 @@
       ctx.restore();
 
       if (showSmc && state.smcLocal) {
-        for (const fvg of state.smcLocal.fvgs) {
+        for (const fvg of state.smcLocal.fvgs.filter(x => !x.mitigated)) {
           const y1 = yOf(fvg.top), y2 = yOf(fvg.bot), x1 = fvg.startIdx * step;
           ctx.fillStyle = fvg.dir === "bull" ? "rgba(38,166,154,0.10)" : "rgba(239,83,80,0.10)";
           ctx.fillRect(x1, Math.min(y1, y2), plotW - x1, Math.max(2, Math.abs(y2 - y1)));
         }
-        for (const ob of state.smcLocal.blocks) {
+        for (const ob of state.smcLocal.blocks.filter(x => !x.mitigated)) {
           const y1 = yOf(ob.top), y2 = yOf(ob.bot), x1 = ob.startIdx * step;
           ctx.fillStyle = ob.dir === "bull" ? "rgba(56,189,248,0.12)" : "rgba(240,185,11,0.12)";
           ctx.fillRect(x1, Math.min(y1, y2), plotW - x1, Math.max(2, Math.abs(y2 - y1)));
@@ -1874,7 +2173,6 @@
       if (state.smc1h?.lastSwingHigh && inView(state.smc1h.lastSwingHigh.price)) levels.push({ p: state.smc1h.lastSwingHigh.price, lbl: "1h SwH", col: "#0284c7", dash: true, prio: 1.6, drawLine: true });
       if (state.smc1h?.lastSwingLow && inView(state.smc1h.lastSwingLow.price)) levels.push({ p: state.smc1h.lastSwingLow.price, lbl: "1h SwL", col: "#7c3aed", dash: true, prio: 1.6, drawLine: true });
 
-      // Mark active spot entry, stop, and target directly on chart when Rec or Plan is active
       if (showPlan || showRec) {
         const snap = computeModelSnapshot();
         if (snap.side !== "WAIT" && snap.spotEntry) {
@@ -2137,6 +2435,44 @@
       });
     });
 
+    document.getElementById("refModeSelect").addEventListener("change", (e) => {
+      refMode = e.target.value;
+      updateMetricsAndBadges();
+      scheduleChartRedraw();
+    });
+    document.getElementById("strictSessChk").addEventListener("change", (e) => {
+      strictSessionLock = e.target.checked;
+      updateMetricsAndBadges();
+    });
+    document.getElementById("newsClearChk").addEventListener("change", (e) => {
+      newsClear = e.target.checked;
+      updateMetricsAndBadges();
+    });
+    document.getElementById("acctBalInput").addEventListener("input", (e) => {
+      accountBalance = Math.max(100, parseFloat(e.target.value) || 5000);
+      updateMetricsAndBadges();
+    });
+    document.getElementById("riskPctInput").addEventListener("input", (e) => {
+      riskPctUnit = Math.min(5, Math.max(0.05, parseFloat(e.target.value) || 0.35));
+      updateMetricsAndBadges();
+    });
+    document.getElementById("logWinBtn").addEventListener("click", () => {
+      sessionStats.wins += 1;
+      sessionStats.consecLosses = 0;
+      sessionStats.netR = Number((sessionStats.netR + 1.5).toFixed(2));
+      updateMetricsAndBadges();
+    });
+    document.getElementById("logLossBtn").addEventListener("click", () => {
+      sessionStats.losses += 1;
+      sessionStats.consecLosses += 1;
+      sessionStats.netR = Number((sessionStats.netR - 1.0).toFixed(2));
+      updateMetricsAndBadges();
+    });
+    document.getElementById("resetSessionBtn").addEventListener("click", () => {
+      sessionStats = { wins: 0, losses: 0, consecLosses: 0, netR: 0 };
+      updateMetricsAndBadges();
+    });
+
     function toggleRecDrawer() {
       showRec = !showRec;
       const btn = document.getElementById("toggleRecBtn");
@@ -2154,7 +2490,7 @@
       try {
         await navigator.clipboard.writeText(latestRecOrderText);
         e.target.textContent = "Copied!";
-        setTimeout(() => { e.target.textContent = "Copy Spot Setup"; }, 1400);
+        setTimeout(() => { e.target.textContent = "Copy Advice"; }, 1400);
       } catch (_) {}
     });
 
@@ -2244,6 +2580,8 @@
         screenerMode: "detail_live",
         exportedAtUtc: new Date(nowMs).toISOString(),
         sessionLevels: state.sess,
+        valueAndDailyLevels: state.valInfo,
+        coilUnderHigh: state.coilUnderHigh,
         structure1h: state.smc1h ? {
           direction: state.smc1h.trendDirection,
           lastBos: state.smc1h.lastBos,
@@ -2280,7 +2618,8 @@
         },
         volatility: {
           activeTfAtr14: atr14 !== null ? Number(atr14.toFixed(getPriceDecimals(px))) : null,
-          activeTfNatrPct: natr14
+          activeTfNatrPct: natr14,
+          rsi14: state.rsi14 !== null ? Number(state.rsi14.toFixed(2)) : null
         },
         marketStructure: state.smcLocal,
         detectedSweep: state.sweep,
@@ -2298,6 +2637,7 @@
         },
         screenerMetrics: {
           natrPct: natr14,
+          rsi14: state.rsi14,
           takerRatio: state.takerRatio,
           nyReclaimSignal: state.nyReclaim
         },
@@ -2386,7 +2726,7 @@
             }))
           : [];
         const d1m = pK(k1m), d5m = pK(k5m);
-        const d15m = state.klines15m, d1h = state.klines1h, d4h = state.klines4h, d1d = state.klines1d;
+        const d1h = state.klines1h, d4h = state.klines4h, d1d = state.klines1d;
         const lastPx = state.price || d1m.at(-1)?.c || 0;
         const pctBack = (s, b) => s.length > b && s[s.length - 1 - b].c > 0 ? ((lastPx - s[s.length - 1 - b].c) / s[s.length - 1 - b].c) * 100 : null;
         const natr = (s) => { const v = calcATRSeries(s, 14).at(-1); return v && lastPx > 0 ? (v / lastPx) * 100 : null; };
