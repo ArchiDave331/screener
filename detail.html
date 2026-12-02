@@ -1552,10 +1552,10 @@
     }
 
     function computeModelSnapshot() {
-      const px = state.price;
+      const px = state.price || state.klines.at(-1)?.c || 0;
       const autoLv = computeAutoIntradayLevels(state.klines, activeTf);
-      const atr = calcATRSeries(state.klines, 14).at(-1) || (autoLv.hi - autoLv.lo) * 0.35 || px * 0.002;
-      const natrPct = (atr / px) * 100;
+      const atr = calcATRSeries(state.klines, 14).at(-1) || Math.abs(autoLv.hi - autoLv.lo) * 0.35 || px * 0.002;
+      const natrPct = px > 0 ? (atr / px) * 100 : 0;
       const isHighVol = natrPct >= 1.00;
       const rsi = state.rsi14;
       const sessInfo = getCurrentSessionLabelUtc();
@@ -1610,7 +1610,7 @@
       if (isPlanLocked && lockedPlanLevels) {
         ({ pathAEntry, pathAStop, pathATarget, pathAZoneTop, pathAZoneBot, pathAAnchorLabel, brkRefHi, pathBEntry, pathBStop, pathBTarget } = lockedPlanLevels);
       } else {
-        pathAEntry = bullAnchor ? bullAnchor.entry : Math.min(eq50, autoLv.lo);
+        pathAEntry = bullAnchor ? bullAnchor.entry : Math.min(eq50, autoLv.lo || px * 0.995);
         const rawAStop = bullAnchor ? bullAnchor.stop : (pathAEntry - minStopDist);
         pathAStop = Math.min(rawAStop, pathAEntry - minStopDist);
         pathAZoneTop = bullAnchor ? bullAnchor.zoneTop : (pathAEntry + atr * 0.15);
@@ -1619,12 +1619,12 @@
 
         const pathARisk = Math.max(Math.abs(pathAEntry - pathAStop), minStopDist);
         const askWallAbove = [...state.book.walls].filter(w => w.side === "ask" && w.price > pathAEntry).sort((a, b) => a.price - b.price)[0];
-        const rawPathATarget = Math.max(autoLv.hi, state.sess.asiaHi || autoLv.hi, pathAEntry + pathARisk * 1.6);
+        const rawPathATarget = Math.max(autoLv.hi || px * 1.005, state.sess.asiaHi || autoLv.hi || px * 1.005, pathAEntry + pathARisk * 1.6);
         pathATarget = askWallAbove && askWallAbove.price > pathAEntry + pathARisk * 1.1
           ? Math.min(rawPathATarget, askWallAbove.price - atr * 0.08)
           : rawPathATarget;
 
-        brkRefHi = state.coilUnderHigh ? Math.max(autoLv.hi, state.coilUnderHigh.refHigh) : autoLv.hi;
+        brkRefHi = state.coilUnderHigh ? Math.max(autoLv.hi || px, state.coilUnderHigh.refHigh) : (autoLv.hi || px);
         pathBEntry = brkRefHi + atr * 0.15;
         const rawBStop = state.coilUnderHigh ? Math.min(Math.max(pathAEntry, state.coilUnderHigh.boxLo - atr * 0.15), pathBEntry - minStopDist) : (pathBEntry - minStopDist);
         pathBStop = rawBStop;
@@ -1647,8 +1647,6 @@
         { brkLevel: brkRefHi, entry: pathBEntry, stop: pathBStop }
       );
 
-      // Auto-lock once tapped/confirmed so levels stay steady while candle forms,
-      // but auto-unlock if setup is invalidated or 2+ candles pass after locking so it doesn't repeat stale scenarios
       const curCandleT = state.klines.at(-1)?.t || 0;
       const tfMs = (TF_MINUTES[activeTf] || 5) * 60000;
       if (!isPlanLocked && (trig.stateA === "TAPPED" || trig.stateA === "CONFIRMED")) {
@@ -1737,7 +1735,6 @@
           <div style="margin-top:3px">Let sellers finish flushing and wait for a fresh Stage 1 zone + structure shift.</div>
         `;
       } else if (trig.stateA === "CONFIRMED") {
-        // Continuity mode: manage the active Path A trade instead of offering a competing Path B entry
         side = "LONG";
         spotEntry = pathAEntry;
         spotStop = pathAStop;
@@ -1785,7 +1782,6 @@
           <div style="margin-top:3px">If price closes below <b>${fmtPrice(pathAStop, px)}</b>, setup is invalidated.</div>
         `;
       } else {
-        // Pre-trigger planning mode: Path A primary pullback + Path B alternative breakout
         side = "WAIT";
         stageLabel = "STAGE 1/2: WAITING TAP";
         verdictText = state.moveFlags.overextendedSpike ? "SPIKE EXTENDED · WAIT PULLBACK" : "STAND ASIDE · PLAN ZONES";
@@ -1836,10 +1832,18 @@
       return "";
     }
 
+    function getBadgeStateClass(st) {
+      if (st === "CONFIRMED") return "state-confirmed";
+      if (st === "TAPPED") return "state-tapped";
+      if (st === "INVALIDATED") return "state-invalidated";
+      return "state-watching";
+    }
+
     function renderUnifiedAdvisor() {
-      if (!showAdvisor || !state.klines.length || !state.price) return;
+      const px = state.price || state.klines.at(-1)?.c || 0;
+      if (!showAdvisor || !state.klines.length || !px) return;
       const m = computeModelSnapshot();
-      const { px, natrPct, isHighVol, rsi, sessInfo, eq50, zone, d1h, bullPct, bearPct, waitPct, pathAAnchorLabel, pathAEntry, pathAStop, pathATarget, pathARr, brkRefHi, pathBEntry, pathBStop, pathBTarget, pathBRr, trig, has15rSpace, costRatioPct, costOk, posUsdt, riskDollars, verdictText, verdictCls, stageLabel, coachSummary, bannerClass, primaryTitle, primaryHtml, liveTitle, liveHtml, pathACopy, pathBCopy } = m;
+      const { natrPct, isHighVol, rsi, sessInfo, eq50, zone, d1h, bullPct, bearPct, waitPct, pathAAnchorLabel, pathAEntry, pathAStop, pathATarget, pathARr, brkRefHi, pathBEntry, pathBStop, pathBTarget, pathBRr, trig, has15rSpace, costRatioPct, costOk, posUsdt, riskDollars, verdictText, verdictCls, stageLabel, coachSummary, bannerClass, primaryTitle, primaryHtml, liveTitle, liveHtml, pathACopy, pathBCopy } = m;
 
       document.getElementById("recBullPct").textContent = `${bullPct}%`;
       document.getElementById("recBearPct").textContent = `${bearPct}%`;
@@ -1918,7 +1922,7 @@
 
     function renderOrderBookDom() {
       const { bids, asks, walls, bidTot, askTot, bidImbalancePct, threshold } = state.book;
-      const refPx = state.price || (bids[0]?.price || asks[0]?.price || 1);
+      const refPx = state.price || state.klines.at(-1)?.c || (bids[0]?.price || asks[0]?.price || 1);
 
       const wallTxt = walls.length
         ? walls.map(w => `${w.side === "bid" ? "Bid" : "Ask"} ${fmtUsdShort(w.usd)} @ ${fmtPrice(w.price, refPx)}`).join(" · ")
@@ -1965,7 +1969,7 @@
     }
 
     function updateMetricsAndBadges() {
-      const px = state.price;
+      const px = state.price || state.klines.at(-1)?.c || 0;
       const pxEl = document.getElementById("livePx");
       pxEl.textContent = `$${fmtPrice(px, px)}`;
       const chgEl = document.getElementById("liveChg");
@@ -2392,16 +2396,16 @@
       }
 
       const lastK = klines[klines.length - 1];
-      levels.push({ p: state.price, lbl: "", col: lastK && lastK.c >= lastK.o ? "#26a69a" : "#ef5350", dash: true, prio: 3.0, drawLine: true });
+      levels.push({ p: state.price || lastK.c, lbl: "", col: lastK && lastK.c >= lastK.o ? "#26a69a" : "#ef5350", dash: true, prio: 3.0, drawLine: true });
 
-      drawStaggeredLevels(ctx, levels, { padTop, plotH, plotW, axisW, w, yOf, fmtPx: (p) => fmtPrice(p, state.price) });
+      drawStaggeredLevels(ctx, levels, { padTop, plotH, plotW, axisW, w, yOf, fmtPx: (p) => fmtPrice(p, state.price || lastK.c) });
     }
 
     let wsMarket = null, wsPublic = null, wsTimer = null, heartbeatTimer = null;
     function startHeartbeat() {
       if (heartbeatTimer) clearInterval(heartbeatTimer);
       heartbeatTimer = setInterval(() => {
-        if (!document.hidden && state.price > 0) {
+        if (!document.hidden && (state.price > 0 || state.klines.length > 0)) {
           scheduleChartRedraw();
         }
       }, 500);
@@ -2496,7 +2500,7 @@
           const rawBids = d.b || d.bids || [];
           const rawAsks = d.a || d.asks || [];
           if (!rawBids.length && !rawAsks.length) return;
-          const refPx = state.price || (rawBids[0] ? parseFloat(rawBids[0][0]) : 1);
+          const refPx = state.price || state.klines.at(-1)?.c || (rawBids[0] ? parseFloat(rawBids[0][0]) : 1);
           state.book = extractWallsFromOrderBook(rawBids, rawAsks, refPx, 2);
           renderOrderBookDom();
           if (showAdvisor) renderUnifiedAdvisor();
@@ -2752,7 +2756,7 @@
 
     function buildDetailSnapshot() {
       const nowMs = Date.now();
-      const px = state.price;
+      const px = state.price || state.klines.at(-1)?.c || 0;
       const autoLv = computeAutoIntradayLevels(state.klines, activeTf);
       const distPct = (lvl) => (lvl && px > 0) ? Number((((lvl - px) / px) * 100).toFixed(3)) : null;
       const ema6 = calcEMA(state.klines, 6).at(-1);
