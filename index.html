@@ -442,10 +442,10 @@
       white-space: nowrap;
     }
     .mini-badge.bull { background: var(--green-bg); color: var(--green); border-color: rgba(38, 166, 154, 0.4); }
-    .mini-badge.bear { background: var(--red-bg); color: var(--red); border-color: rgba(239, 83, 80, 0.4); }
-    .mini-badge.range { background: var(--yellow-bg); color: var(--yellow); border-color: rgba(240, 185, 11, 0.35); }
-    .mini-badge.high-vol { background: rgba(240, 185, 11, 0.16); color: var(--yellow); border-color: rgba(240, 185, 11, 0.45); }
-    .mini-badge.pre-burst { background: var(--purple-bg); color: var(--purple); border-color: rgba(192, 132, 252, 0.5); }
+    .mini-badge.bear { background: var(--red-bg); color: var(--red); border: 1px solid rgba(239, 83, 80, 0.4); }
+    .mini-badge.range { background: var(--yellow-bg); color: var(--yellow); border: 1px solid rgba(240, 185, 11, 0.35); }
+    .mini-badge.high-vol { background: rgba(240, 185, 11, 0.16); color: var(--yellow); border: 1px solid rgba(240, 185, 11, 0.45); }
+    .mini-badge.pre-burst { background: var(--purple-bg); color: var(--purple); border: 1px solid rgba(192, 132, 252, 0.5); }
 
     .card-stats {
       display: grid;
@@ -650,7 +650,7 @@
   <section class="filter-bar">
     <div class="filter-chips" id="filterChips">
       <button class="filter-chip active" data-filter="all">All</button>
-      <button class="filter-chip" data-filter="pinned">Pinned (<span id="pinnedCount">0</span>/5)</button>
+      <button class="filter-chip" data-filter="pinned">Pinned (<span id="pinnedCount">0</span>/6)</button>
       <button class="filter-chip pre-burst-chip" data-filter="preBurst">Pre-Burst (Coil+OI)</button>
       <button class="filter-chip" data-filter="bull">Bull</button>
       <button class="filter-chip" data-filter="bear">Bear</button>
@@ -684,7 +684,7 @@
     const WS_MARKET_STREAM = "wss://fstream.binance.com/market/stream?streams=";
     const WALL_MULTIPLIER = 2.5;
     const HIGH_VOL_NATR_THRESHOLD = 0.75;
-    const MAX_PINS = 5;
+    const MAX_PINS = 6;
     const TF_MINUTES = { "1m": 1, "5m": 5, "15m": 15, "30m": 30, "1h": 60, "4h": 240 };
     const PIN_STORAGE_KEY = "perp_screener_pinned_v1";
 
@@ -1473,7 +1473,7 @@
           <article class="perp-card ${isPinned ? "pinned" : ""} ${it.isPreBurst ? "pre-burst-card" : ""}" data-sym="${it.symbol}">
             <div class="card-top">
               <div class="card-id">
-                <button type="button" class="star-btn ${isPinned ? "active" : ""}" data-pin="${it.symbol}" title="Pin / Unpin (max 5)">${isPinned ? "★" : "☆"}</button>
+                <button type="button" class="star-btn ${isPinned ? "active" : ""}" data-pin="${it.symbol}" title="Pin / Unpin (max 6)">${isPinned ? "★" : "☆"}</button>
                 <a class="sym-link" href="detail.html?symbol=${encodeURIComponent(it.symbol)}&tf=${encodeURIComponent(activeTf)}" target="_blank" rel="noopener noreferrer">${it.base}</a>
                 <button type="button" class="card-info-btn" data-info="${it.symbol}" title="Market info">i</button>
                 <span class="card-px">$${fmtPrice(it.price, it.price)}</span>
@@ -1490,7 +1490,7 @@
             <div class="card-stats">
               <span>Rng <b>${it.rngPct.toFixed(1)}%</b></span>
               <span>NATR <b class="${it.isHighVol ? "warn" : "cyan"}">${it.natrPct.toFixed(2)}%</b></span>
-              <span>OI <b class="${(it.oiChgPct || 0) >= 0 ? "pos" : "neg"}">${it.oiChgPct !== null ? `${it.oiChgPct >= 0 ? "+" : ""}${it.oiChgPct.toFixed(1)}%` : "--"}</b></span>
+              <span>OI <b class="${(it.oiChgPct || 0) >= 0 ? "pos" : "neg"}">${it.oiChgPct !== null ? `${it.oiChgPct >= 0 ? "+" : ""}${it.oiChg24hPct ? it.oiChg24hPct.toFixed(1) : it.oiChgPct.toFixed(1)}%` : "--"}</b></span>
               <span>Tkr <b class="${(it.takerRatio || 1) >= 1.05 ? "pos" : (it.takerRatio || 1) <= 0.95 ? "neg" : ""}">${it.takerRatio !== null ? it.takerRatio.toFixed(2) : "--"}</b></span>
               <span>Vol <b>${fmtUsd(it.vol24h)}</b></span>
               <span>${it.sweep ? `<b class="warn">${it.sweep.label}</b>` : it.reclaim ? `<b class="purple">${it.reclaim.label}</b>` : `<span>--</span>`}</span>
