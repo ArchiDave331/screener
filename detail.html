@@ -906,6 +906,7 @@
     let newsClear = true;
     let soundAlertEnabled = true;
     let isPlanLocked = false;
+    let userUnlockedPlan = false;
     let lockedPlanLevels = null;
     let lockedAtCandleTime = null;
     let lastAlertStateKey = "";
@@ -1610,8 +1611,9 @@
       return rew / risk;
     }
 
-    function unlockPlanState() {
+    function unlockPlanState(manual = false) {
       isPlanLocked = false;
+      if (manual) userUnlockedPlan = true;
       lockedPlanLevels = null;
       lockedAtCandleTime = null;
       lastAlertStateKey = "";
@@ -1729,7 +1731,7 @@
 
       const curCandleT = state.klines.at(-1)?.t || 0;
       const tfMs = (TF_MINUTES[activeTf] || 5) * 60000;
-      if (!isPlanLocked && (trig.stateA === "TAPPED" || trig.stateA === "CONFIRMED")) {
+      if (!isPlanLocked && !userUnlockedPlan && (trig.stateA === "TAPPED" || trig.stateA === "CONFIRMED")) {
         isPlanLocked = true;
         lockedAtCandleTime = curCandleT;
         const lBtn = document.getElementById("toggleLockBtn");
@@ -1738,7 +1740,7 @@
           lBtn.textContent = "Lock Plan: ON";
         }
       } else if (isPlanLocked && lockedAtCandleTime && (curCandleT - lockedAtCandleTime >= tfMs * 2) && trig.stateA !== "CONFIRMED") {
-        unlockPlanState();
+        unlockPlanState(false);
       }
 
       const alertKey = `${SYMBOL}:${trig.stateA}:${trig.stateB}`;
@@ -2703,7 +2705,8 @@
         document.querySelectorAll("#detailTfGroup .tf-btn").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
         activeTf = btn.dataset.tf;
-        unlockPlanState();
+        userUnlockedPlan = false;
+        unlockPlanState(false);
         const nextUrl = new URL(window.location.href);
         nextUrl.searchParams.set("tf", activeTf);
         window.history.replaceState({}, "", nextUrl);
@@ -2712,16 +2715,18 @@
     });
 
     document.getElementById("newSetupBtn").addEventListener("click", () => {
-      unlockPlanState();
+      userUnlockedPlan = false;
+      unlockPlanState(false);
       updateMetricsAndBadges();
       scheduleChartRedraw();
     });
 
     function togglePlanLock() {
       if (isPlanLocked) {
-        unlockPlanState();
+        unlockPlanState(true);
       } else {
         isPlanLocked = true;
+        userUnlockedPlan = false;
         lockedAtCandleTime = state.klines.at(-1)?.t || Date.now();
         const btn = document.getElementById("toggleLockBtn");
         btn.classList.add("active");
@@ -2734,7 +2739,8 @@
 
     document.getElementById("refModeSelect").addEventListener("change", (e) => {
       refMode = e.target.value;
-      unlockPlanState();
+      userUnlockedPlan = false;
+      unlockPlanState(false);
       updateMetricsAndBadges();
       scheduleChartRedraw();
     });
@@ -2761,19 +2767,22 @@
       sessionStats.wins += 1;
       sessionStats.consecLosses = 0;
       sessionStats.netR = Number((sessionStats.netR + 1.5).toFixed(2));
-      unlockPlanState();
+      userUnlockedPlan = false;
+      unlockPlanState(false);
       updateMetricsAndBadges();
     });
     document.getElementById("logLossBtn").addEventListener("click", () => {
       sessionStats.losses += 1;
       sessionStats.consecLosses += 1;
       sessionStats.netR = Number((sessionStats.netR - 1.0).toFixed(2));
-      unlockPlanState();
+      userUnlockedPlan = false;
+      unlockPlanState(false);
       updateMetricsAndBadges();
     });
     document.getElementById("resetSessionBtn").addEventListener("click", () => {
       sessionStats = { wins: 0, losses: 0, consecLosses: 0, netR: 0 };
-      unlockPlanState();
+      userUnlockedPlan = false;
+      unlockPlanState(false);
       updateMetricsAndBadges();
     });
 
