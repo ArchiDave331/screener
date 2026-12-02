@@ -1806,7 +1806,7 @@
       let side = "WAIT";
       let verdictText = "PLANNED WATCH (WAIT FOR TAP)";
       let verdictCls = "wait";
-      let stageLabel = `SETUP #${setupNum} · NY WATCH`;
+      let stageLabel = `SETUP #${setupNum} · NY READY`;
       let spotEntry = null;
       let spotStop = null;
       let spotTarget = null;
@@ -2290,6 +2290,20 @@
         if (k.l < rawLo) rawLo = k.l;
         if (k.v > maxVol) maxVol = k.v;
       }
+
+      let activeSnap = null;
+      if (showAdvisor && klines.length && (state.price || klines.at(-1)?.c)) {
+        activeSnap = computeModelSnapshot();
+        const planPts = [
+          activeSnap.pathAEntry, activeSnap.pathAStop, activeSnap.pathATarget,
+          activeSnap.shortEntry, activeSnap.shortStop, activeSnap.shortTarget
+        ].filter(v => v && isFinite(v));
+        for (const p of planPts) {
+          if (p > rawHi) rawHi = p;
+          if (p < rawLo) rawLo = p;
+        }
+      }
+
       const rawSpan = rawHi - rawLo || 1e-8;
       const tickStep = getNiceTickStep(rawSpan, 6);
       const axisDecs = getAxisDecimals(tickStep, state.price || rawHi);
@@ -2476,39 +2490,24 @@
       if (state.smc1h?.lastSwingHigh && inView(state.smc1h.lastSwingHigh.price)) levels.push({ p: state.smc1h.lastSwingHigh.price, lbl: "1h SwH", col: "#0284c7", dash: true, prio: 1.6, drawLine: true });
       if (state.smc1h?.lastSwingLow && inView(state.smc1h.lastSwingLow.price)) levels.push({ p: state.smc1h.lastSwingLow.price, lbl: "1h SwL", col: "#7c3aed", dash: true, prio: 1.6, drawLine: true });
 
-      if (showAdvisor) {
-        const snap = computeModelSnapshot();
-        if (snap.side !== "WAIT" && snap.spotEntry && snap.trig.stateA !== "INVALIDATED") {
-          if (inView(snap.spotEntry)) {
-            levels.push({
-              p: snap.spotEntry,
-              lbl: `${snap.side} ENTRY`,
-              col: snap.side === "LONG" ? "#0ecb81" : "#f6465d",
-              dash: false,
-              prio: 2.8,
-              drawLine: true
-            });
-          }
-          if (snap.spotStop && inView(snap.spotStop)) {
-            levels.push({
-              p: snap.spotStop,
-              lbl: "STOP",
-              col: "#ef5350",
-              dash: true,
-              prio: 2.4,
-              drawLine: true
-            });
-          }
-          if (snap.spotTarget && inView(snap.spotTarget)) {
-            levels.push({
-              p: snap.spotTarget,
-              lbl: "TARGET",
-              col: "#26a69a",
-              dash: true,
-              prio: 2.2,
-              drawLine: true
-            });
-          }
+      if (showAdvisor && activeSnap && activeSnap.trig.stateA !== "INVALIDATED") {
+        if (activeSnap.pathAEntry && inView(activeSnap.pathAEntry)) {
+          levels.push({ p: activeSnap.pathAEntry, lbl: `L#${activeSnap.setupNum} ENTRY`, col: "#0ecb81", dash: false, prio: 2.8, drawLine: true });
+        }
+        if (activeSnap.pathAStop && inView(activeSnap.pathAStop)) {
+          levels.push({ p: activeSnap.pathAStop, lbl: `L#${activeSnap.setupNum} SL`, col: "#ef5350", dash: true, prio: 2.4, drawLine: true });
+        }
+        if (activeSnap.pathATarget && inView(activeSnap.pathATarget)) {
+          levels.push({ p: activeSnap.pathATarget, lbl: `L#${activeSnap.setupNum} TP`, col: "#26a69a", dash: true, prio: 2.2, drawLine: true });
+        }
+        if (activeSnap.shortEntry && inView(activeSnap.shortEntry)) {
+          levels.push({ p: activeSnap.shortEntry, lbl: `S#${activeSnap.setupNum} ENTRY`, col: "#f6465d", dash: false, prio: 2.7, drawLine: true });
+        }
+        if (activeSnap.shortStop && inView(activeSnap.shortStop)) {
+          levels.push({ p: activeSnap.shortStop, lbl: `S#${activeSnap.setupNum} SL`, col: "#f0b90b", dash: true, prio: 2.3, drawLine: true });
+        }
+        if (activeSnap.shortTarget && inView(activeSnap.shortTarget)) {
+          levels.push({ p: activeSnap.shortTarget, lbl: `S#${activeSnap.setupNum} TP`, col: "#38bdf8", dash: true, prio: 2.1, drawLine: true });
         }
       }
 
