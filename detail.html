@@ -30,8 +30,8 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding: 10px 10px 36px;
-      max-width: 1380px;
+      padding: 7px 8px 24px;
+      max-width: 1420px;
       margin: 0 auto;
     }
 
@@ -40,19 +40,19 @@
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 8px;
+      gap: 6px;
+      margin-bottom: 6px;
     }
-    .h-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .h-right { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .h-left { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .h-right { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
 
     .back-btn {
       background: var(--card);
       color: var(--text);
       border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 6px 10px;
-      font-size: 0.78rem;
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 0.74rem;
       font-weight: 700;
       text-decoration: none;
       cursor: pointer;
@@ -63,27 +63,22 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 22px;
-      height: 22px;
+      width: 20px;
+      height: 20px;
       border-radius: 999px;
       background: #19202b;
       border: 1px solid #2c3545;
       color: var(--cyan);
-      font-size: 0.75rem;
+      font-size: 0.72rem;
       font-weight: 800;
       line-height: 1;
       cursor: pointer;
-      transition: background 0.14s, border-color 0.14s, transform 0.1s;
     }
-    .info-btn:hover {
-      background: var(--cyan-bg);
-      border-color: var(--cyan);
-      transform: scale(1.06);
-    }
+    .info-btn:hover { background: var(--cyan-bg); border-color: var(--cyan); }
 
-    .sym-title { font-size: 1.15rem; font-weight: 800; letter-spacing: 0.2px; }
-    .live-px { font-size: 1.05rem; font-weight: 800; font-variant-numeric: tabular-nums; transition: color 0.1s; }
-    .chg { font-size: 0.8rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .sym-title { font-size: 1.04rem; font-weight: 800; letter-spacing: 0.2px; }
+    .live-px { font-size: 0.96rem; font-weight: 800; font-variant-numeric: tabular-nums; transition: color 0.1s; }
+    .chg { font-size: 0.75rem; font-weight: 700; font-variant-numeric: tabular-nums; }
     .pos { color: var(--green) !important; }
     .neg { color: var(--red) !important; }
     .warn { color: var(--yellow) !important; }
@@ -95,10 +90,10 @@
     .live-pill {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      font-size: 0.66rem;
+      gap: 4px;
+      font-size: 0.62rem;
       font-weight: 700;
-      padding: 2px 8px;
+      padding: 2px 7px;
       border-radius: 999px;
       background: #1e2530;
       color: var(--muted);
@@ -109,14 +104,14 @@
       color: var(--green);
       border-color: rgba(38, 166, 154, 0.45);
     }
-    .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
     .live-pill.on .dot { animation: pulse 1.2s infinite; }
     @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
 
     .pill-tag {
-      font-size: 0.65rem;
+      font-size: 0.62rem;
       font-weight: 800;
-      padding: 2px 7px;
+      padding: 2px 6px;
       border-radius: 6px;
       text-transform: uppercase;
       white-space: nowrap;
@@ -131,15 +126,15 @@
       display: inline-flex;
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 9px;
+      border-radius: 8px;
       overflow: hidden;
     }
     .tf-btn {
       background: transparent;
       color: var(--muted);
       border: none;
-      padding: 6px 8px;
-      font-size: 0.74rem;
+      padding: 4px 7px;
+      font-size: 0.7rem;
       font-weight: 700;
       cursor: pointer;
     }
@@ -149,9 +144,9 @@
       background: var(--card);
       color: var(--muted);
       border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 6px 10px;
-      font-size: 0.74rem;
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 0.7rem;
       font-weight: 700;
       cursor: pointer;
     }
@@ -175,9 +170,9 @@
       background: var(--green-bg);
       color: var(--green);
       border: 1px solid rgba(38, 166, 154, 0.45);
-      border-radius: 9px;
-      padding: 6px 11px;
-      font-size: 0.75rem;
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-size: 0.71rem;
       font-weight: 800;
       cursor: pointer;
     }
@@ -187,9 +182,9 @@
       background: var(--yellow);
       color: #0b0e11;
       border: none;
-      border-radius: 9px;
-      padding: 6px 12px;
-      font-size: 0.75rem;
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 0.71rem;
       font-weight: 800;
       cursor: pointer;
     }
@@ -198,13 +193,13 @@
     .metrics-bar {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px 14px;
+      gap: 4px 11px;
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 7px 11px;
-      margin-bottom: 8px;
-      font-size: 0.74rem;
+      border-radius: 8px;
+      padding: 5px 9px;
+      margin-bottom: 6px;
+      font-size: 0.7rem;
       color: var(--muted);
       font-variant-numeric: tabular-nums;
     }
@@ -214,9 +209,9 @@
       display: none;
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-      margin-bottom: 9px;
+      border-radius: 10px;
+      padding: 8px 9px;
+      margin-bottom: 7px;
       font-variant-numeric: tabular-nums;
     }
     .advisor-panel.open { display: block; }
@@ -224,8 +219,8 @@
     .rec-prob-top {
       display: grid;
       grid-template-columns: 1fr;
-      gap: 8px;
-      margin-bottom: 8px;
+      gap: 6px;
+      margin-bottom: 6px;
     }
     @media (min-width: 760px) {
       .rec-prob-top { grid-template-columns: 1fr 1fr; }
@@ -233,30 +228,30 @@
     .prob-card-bull {
       background: rgba(38, 166, 154, 0.08);
       border: 1px solid rgba(38, 166, 154, 0.45);
-      border-radius: 10px;
-      padding: 9px 12px;
+      border-radius: 8px;
+      padding: 6px 9px;
     }
     .prob-card-bear {
       background: rgba(239, 83, 80, 0.08);
       border: 1px solid rgba(239, 83, 80, 0.42);
-      border-radius: 10px;
-      padding: 9px 12px;
+      border-radius: 8px;
+      padding: 6px 9px;
     }
     .prob-hdr {
       display: flex;
       justify-content: space-between;
       align-items: baseline;
-      margin-bottom: 2px;
+      margin-bottom: 1px;
     }
-    .prob-pct { font-size: 1.25rem; font-weight: 800; line-height: 1; }
-    .prob-sub { font-size: 0.73rem; color: #cfd6e0; }
+    .prob-pct { font-size: 1.05rem; font-weight: 800; line-height: 1; }
+    .prob-sub { font-size: 0.69rem; color: #cfd6e0; }
 
     .wait-banner {
       background: var(--bg);
       border: 1px solid #202734;
-      border-radius: 10px;
-      padding: 8px 12px;
-      margin-bottom: 9px;
+      border-radius: 8px;
+      padding: 6px 9px;
+      margin-bottom: 6px;
     }
     .wait-hdr {
       display: flex;
@@ -264,18 +259,18 @@
       align-items: center;
       flex-wrap: wrap;
       gap: 6px;
-      font-size: 0.76rem;
+      font-size: 0.71rem;
       font-weight: 800;
-      margin-bottom: 5px;
+      margin-bottom: 4px;
     }
     .prob-bar-track {
       width: 100%;
-      height: 6px;
+      height: 5px;
       border-radius: 999px;
       overflow: hidden;
       display: flex;
       background: #181e28;
-      margin-bottom: 5px;
+      margin-bottom: 4px;
     }
     .prob-seg-bull { background: var(--green); height: 100%; }
     .prob-seg-wait { background: var(--yellow); height: 100%; }
@@ -286,31 +281,31 @@
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 8px;
-      padding-bottom: 9px;
-      margin-bottom: 9px;
+      gap: 6px;
+      padding-bottom: 6px;
+      margin-bottom: 6px;
       border-bottom: 1px solid #1e2531;
     }
     .rr-pills {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 6px;
-      font-size: 0.72rem;
+      gap: 5px;
+      font-size: 0.69rem;
       font-weight: 700;
     }
     .rr-chip {
       background: var(--bg);
       border: 1px solid #242c3a;
-      border-radius: 7px;
-      padding: 4px 8px;
+      border-radius: 6px;
+      padding: 3px 7px;
       color: #d6dbe2;
     }
     .verdict-chip {
-      font-size: 0.72rem;
+      font-size: 0.69rem;
       font-weight: 800;
-      padding: 4px 9px;
-      border-radius: 7px;
+      padding: 3px 8px;
+      border-radius: 6px;
       text-transform: uppercase;
     }
     .verdict-chip.bull { background: var(--green-bg); color: var(--green); border: 1px solid rgba(38, 166, 154, 0.45); }
@@ -318,10 +313,10 @@
     .verdict-chip.wait { background: var(--yellow-bg); color: var(--yellow); border: 1px solid rgba(240, 185, 11, 0.45); }
 
     .strat-chip {
-      font-size: 0.7rem;
+      font-size: 0.67rem;
       font-weight: 800;
-      padding: 4px 8px;
-      border-radius: 7px;
+      padding: 3px 7px;
+      border-radius: 6px;
       background: var(--cyan-bg);
       color: var(--cyan);
       border: 1px solid rgba(56, 189, 248, 0.45);
@@ -330,11 +325,11 @@
 
     .state-badge {
       display: inline-block;
-      font-size: 0.68rem;
+      font-size: 0.64rem;
       font-weight: 800;
-      padding: 3px 8px;
-      border-radius: 6px;
-      margin-bottom: 6px;
+      padding: 2px 7px;
+      border-radius: 5px;
+      margin-bottom: 4px;
       text-transform: uppercase;
       letter-spacing: 0.3px;
     }
@@ -346,11 +341,11 @@
     .advice-banner {
       background: rgba(56, 189, 248, 0.07);
       border: 1px solid rgba(56, 189, 248, 0.35);
-      border-radius: 10px;
-      padding: 9px 12px;
-      margin-bottom: 9px;
-      font-size: 0.76rem;
-      line-height: 1.5;
+      border-radius: 8px;
+      padding: 6px 9px;
+      margin-bottom: 6px;
+      font-size: 0.72rem;
+      line-height: 1.4;
       color: #e2e8f0;
     }
     .advice-banner.confirmed-alert {
@@ -366,19 +361,19 @@
       border-color: rgba(239, 83, 80, 0.8);
     }
     .advice-banner-title {
-      font-size: 0.69rem;
+      font-size: 0.64rem;
       font-weight: 800;
-      letter-spacing: 0.5px;
+      letter-spacing: 0.45px;
       text-transform: uppercase;
       color: var(--cyan);
-      margin-bottom: 4px;
+      margin-bottom: 2px;
     }
 
     .three-cards-grid {
       display: grid;
       grid-template-columns: 1fr;
-      gap: 8px;
-      margin-bottom: 9px;
+      gap: 6px;
+      margin-bottom: 6px;
     }
     @media (min-width: 860px) {
       .three-cards-grid { grid-template-columns: repeat(3, 1fr); }
@@ -386,26 +381,26 @@
     .rec-box {
       background: var(--bg);
       border: 1px solid #1d2430;
-      border-radius: 9px;
-      padding: 9px 11px;
-      font-size: 0.74rem;
-      line-height: 1.48;
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-size: 0.7rem;
+      line-height: 1.38;
       color: #cfd6e0;
     }
     .rec-box.box-tapped { border-color: rgba(240, 185, 11, 0.55); }
     .rec-box.box-confirmed { border-color: rgba(38, 166, 154, 0.65); background: rgba(38, 166, 154, 0.06); }
     .rec-box.box-invalidated { border-color: rgba(239, 83, 80, 0.8); background: rgba(239, 83, 80, 0.09); }
     .rec-box h4 {
-      font-size: 0.69rem;
+      font-size: 0.65rem;
       font-weight: 800;
-      letter-spacing: 0.45px;
+      letter-spacing: 0.4px;
       text-transform: uppercase;
       color: var(--cyan);
-      margin-bottom: 5px;
+      margin-bottom: 3px;
     }
     .dual-line {
-      margin-top: 5px;
-      padding-top: 5px;
+      margin-top: 4px;
+      padding-top: 4px;
       border-top: 1px dashed #222a38;
     }
 
@@ -414,33 +409,33 @@
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 6px;
       background: var(--bg);
       border: 1px solid #202734;
-      border-radius: 10px;
-      padding: 8px 11px;
-      font-size: 0.72rem;
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 0.68rem;
     }
     .gate-controls {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
     }
     .gate-select, .gate-input {
       background: var(--card);
       color: var(--text);
       border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 3px 6px;
-      font-size: 0.71rem;
+      border-radius: 5px;
+      padding: 2px 5px;
+      font-size: 0.68rem;
       font-variant-numeric: tabular-nums;
     }
-    .gate-input { width: 72px; }
+    .gate-input { width: 64px; }
     .gate-check {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 3px;
       color: #cfd6e0;
       cursor: pointer;
     }
@@ -449,8 +444,8 @@
       color: var(--text);
       border: 1px solid #2b3444;
       border-radius: 6px;
-      padding: 3px 8px;
-      font-size: 0.7rem;
+      padding: 3px 7px;
+      font-size: 0.68rem;
       font-weight: 700;
       cursor: pointer;
     }
@@ -460,7 +455,7 @@
     .workspace {
       display: grid;
       grid-template-columns: 1fr;
-      gap: 10px;
+      gap: 8px;
     }
     .workspace.book-open {
       grid-template-columns: 1fr;
@@ -472,11 +467,11 @@
     .chart-panel {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 8px;
+      border-radius: 10px;
+      padding: 6px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 4px;
       min-width: 0;
     }
     .chart-legend {
@@ -485,11 +480,11 @@
       align-items: center;
       flex-wrap: wrap;
       gap: 6px;
-      font-size: 0.69rem;
+      font-size: 0.67rem;
       color: var(--muted);
       padding: 0 2px;
     }
-    .legend-items { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .legend-items { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
     .lg-dot { display: inline-block; width: 8px; height: 2px; vertical-align: middle; margin-right: 4px; }
 
     .canvas-wrap {
@@ -501,9 +496,12 @@
     }
     #detailCanvas {
       width: 100%;
-      height: 520px;
+      height: 580px;
       display: block;
       cursor: crosshair;
+    }
+    body.advisor-closed #detailCanvas {
+      height: 630px;
     }
 
     .side-panel {
@@ -519,20 +517,20 @@
     .ob-card {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 9px 10px;
+      border-radius: 10px;
+      padding: 8px 9px;
       font-variant-numeric: tabular-nums;
     }
     .ob-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 0.75rem;
+      font-size: 0.72rem;
       font-weight: 800;
-      margin-bottom: 6px;
+      margin-bottom: 5px;
     }
     .ob-live-tag {
-      font-size: 0.62rem;
+      font-size: 0.6rem;
       font-weight: 800;
       padding: 1px 6px;
       border-radius: 5px;
@@ -542,11 +540,11 @@
     }
     .ob-imb-bar {
       width: 100%;
-      height: 6px;
+      height: 5px;
       background: var(--red-bg);
       border-radius: 999px;
       overflow: hidden;
-      margin-bottom: 7px;
+      margin-bottom: 6px;
       display: flex;
     }
     .ob-imb-fill {
@@ -557,32 +555,32 @@
     .ob-imb-labels {
       display: flex;
       justify-content: space-between;
-      font-size: 0.66rem;
+      font-size: 0.64rem;
       color: var(--muted);
-      margin-bottom: 6px;
+      margin-bottom: 5px;
     }
 
     .ob-cols {
       display: flex;
       justify-content: space-between;
-      font-size: 0.63rem;
+      font-size: 0.62rem;
       color: var(--muted);
-      padding: 0 3px 4px;
+      padding: 0 3px 3px;
       border-bottom: 1px solid #1d232d;
     }
     .ob-list {
       display: flex;
       flex-direction: column;
-      gap: 1.5px;
-      margin: 4px 0;
+      gap: 1px;
+      margin: 3px 0;
     }
     .ob-row {
       position: relative;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 2.5px 4px;
-      font-size: 0.71rem;
+      padding: 2px 4px;
+      font-size: 0.69rem;
       border-radius: 4px;
       overflow: hidden;
     }
@@ -608,21 +606,21 @@
       background: var(--bg);
       border: 1px solid #1e2531;
       border-radius: 6px;
-      padding: 5px 8px;
-      margin: 4px 0;
-      font-size: 0.78rem;
+      padding: 4px 7px;
+      margin: 3px 0;
+      font-size: 0.74rem;
       font-weight: 800;
     }
 
     .struct-card {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 9px 10px;
-      font-size: 0.72rem;
+      border-radius: 10px;
+      padding: 8px 9px;
+      font-size: 0.69rem;
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      gap: 4px;
       font-variant-numeric: tabular-nums;
     }
     .struct-row {
@@ -672,7 +670,7 @@
     .mi-val { font-size: 0.85rem; font-weight: 800; }
   </style>
 </head>
-<body>
+<body class="advisor-closed">
   <header>
     <div class="h-left">
       <a href="index.html" class="back-btn">← Screener</a>
@@ -725,14 +723,14 @@
     <div class="rec-prob-top">
       <div class="prob-card-bull">
         <div class="prob-hdr">
-          <span class="pos" style="font-size:0.78rem;font-weight:800">BULL (Long)</span>
+          <span class="pos" style="font-size:0.74rem;font-weight:800">BULL (Long)</span>
           <span id="recBullPct" class="prob-pct pos">--%</span>
         </div>
         <div id="recBullTag" class="prob-sub">Calculating probability...</div>
       </div>
       <div class="prob-card-bear">
         <div class="prob-hdr">
-          <span class="neg" style="font-size:0.78rem;font-weight:800">BEAR (Short)</span>
+          <span class="neg" style="font-size:0.74rem;font-weight:800">BEAR (Short)</span>
           <span id="recBearPct" class="prob-pct neg">--%</span>
         </div>
         <div id="recBearTag" class="prob-sub">Calculating probability...</div>
@@ -742,14 +740,14 @@
     <div class="wait-banner">
       <div class="wait-hdr">
         <span class="warn">WAIT / NO-EDGE · <span id="recWaitPct">--%</span></span>
-        <span id="recSplitSummary" style="font-size:0.72rem;color:var(--muted)">Bull --% · Wait --% · Bear --%</span>
+        <span id="recSplitSummary" style="font-size:0.69rem;color:var(--muted)">Bull --% · Wait --% · Bear --%</span>
       </div>
       <div class="prob-bar-track">
         <div id="recBarBull" class="prob-seg-bull" style="width:34%"></div>
         <div id="recBarWait" class="prob-seg-wait" style="width:33%"></div>
         <div id="recBarBear" class="prob-seg-bear" style="width:33%"></div>
       </div>
-      <div id="recWaitNote" style="font-size:0.75rem;color:#cfd6e0">--</div>
+      <div id="recWaitNote" style="font-size:0.7rem;color:#cfd6e0">--</div>
     </div>
 
     <div class="rec-actions-row">
@@ -760,7 +758,7 @@
         <span class="rr-chip">Cost Ratio: <b id="recCostStatus">--</b></span>
         <span class="rr-chip">Size: <b id="recSizeChip" class="cyan">--</b></span>
       </div>
-      <div style="display:flex;gap:6px">
+      <div style="display:flex;gap:5px">
         <button id="newSetupBtn" class="mini-act-btn">New Setup (#1)</button>
         <button id="recCopyOrderBtn" class="copy-btn">Copy Advice</button>
         <button id="recCopyMdBtn" class="toggle-btn">Copy Markdown</button>
@@ -768,7 +766,7 @@
     </div>
 
     <div id="recAdviceBanner" class="advice-banner">
-      <div class="advice-banner-title">Live Trigger &amp; NY Session Read</div>
+      <div class="advice-banner-title">Live Trigger, MM Density &amp; NY Read</div>
       <div id="recCoachSummary">Analyzing structure, consolidation location, RSI reset, and flow...</div>
     </div>
 
@@ -778,7 +776,7 @@
         <div id="cardPrimaryBody">--</div>
       </div>
       <div id="cardLiveBox" class="rec-box">
-        <h4 id="cardLiveTitle">Live Situation &amp; NY Session Levels</h4>
+        <h4 id="cardLiveTitle">MM Density Push &amp; NY Levels</h4>
         <div id="cardLiveBody">--</div>
       </div>
       <div class="rec-box">
@@ -789,18 +787,18 @@
 
     <div class="gate-bar">
       <div class="gate-controls">
-        <span>Ref Mode:
+        <span>Ref:
           <select id="refModeSelect" class="gate-select">
-            <option value="auto" selected>Auto (24/7 + Live Session)</option>
-            <option value="asia">Asia Ref (00–07 UTC)</option>
-            <option value="london">London Ref (07–13 UTC)</option>
-            <option value="pdh_pdl">PDH / PDL &amp; Value</option>
-            <option value="all">All Marked Zones</option>
+            <option value="auto" selected>Auto (24/7 + Session)</option>
+            <option value="asia">Asia (00–07 UTC)</option>
+            <option value="london">London (07–13 UTC)</option>
+            <option value="pdh_pdl">PDH/PDL &amp; VA</option>
+            <option value="all">All Zones</option>
           </select>
         </span>
-        <label class="gate-check"><input type="checkbox" id="soundAlertChk" checked /> Sound Alert</label>
-        <label class="gate-check"><input type="checkbox" id="strictSessChk" /> Strict Session Lock</label>
-        <label class="gate-check"><input type="checkbox" id="newsClearChk" checked /> No News Blackout</label>
+        <label class="gate-check"><input type="checkbox" id="soundAlertChk" checked /> Sound</label>
+        <label class="gate-check"><input type="checkbox" id="strictSessChk" /> Sess Lock</label>
+        <label class="gate-check"><input type="checkbox" id="newsClearChk" checked /> News OK</label>
         <span>Fill $: <input type="number" id="actualFillInput" class="gate-input" placeholder="Auto" min="0" step="any" /></span>
         <span>Acct $: <input type="number" id="acctBalInput" class="gate-input" value="5000" min="100" step="100" /></span>
         <span>Risk %: <input type="number" id="riskPctInput" class="gate-input" value="0.35" min="0.05" max="2" step="0.05" /></span>
@@ -852,13 +850,13 @@
         <div id="obAsksList" class="ob-list"></div>
         <div class="ob-mid">
           <span id="obMidPx">$0.00</span>
-          <span id="obBiggestWall" style="font-size:0.68rem;color:var(--muted)">--</span>
+          <span id="obBiggestWall" style="font-size:0.66rem;color:var(--muted)">--</span>
         </div>
         <div id="obBidsList" class="ob-list"></div>
       </div>
 
       <div class="struct-card">
-        <div style="font-weight:800;font-size:0.75rem;margin-bottom:2px">Structure &amp; Session Context</div>
+        <div style="font-weight:800;font-size:0.72rem;margin-bottom:2px">Structure &amp; Session Context</div>
         <div class="struct-row"><span class="struct-lbl">1H Structure</span><b id="st1hDir">--</b></div>
         <div class="struct-row"><span class="struct-lbl">1H Last BOS</span><b id="st1hBos">--</b></div>
         <div class="struct-row"><span class="struct-lbl">1H SwH / SwL</span><b id="st1hSw">--</b></div>
@@ -1312,6 +1310,43 @@
       return { topBid, topAsk, clusterNote, pathBlockNote };
     }
 
+    function analyzeMarketMakerDensity(px, book, takerRatio, oiChange24hPct, volRatio) {
+      const imb = book?.bidImbalancePct ?? 50;
+      const topBid = [...(book?.bids || [])].sort((a, b) => b.usd - a.usd)[0] || null;
+      const topAsk = [...(book?.asks || [])].sort((a, b) => b.usd - a.usd)[0] || null;
+
+      let pushScore = 0;
+      if (imb >= 58) pushScore += 1;
+      else if (imb <= 42) pushScore -= 1;
+      if (takerRatio !== null) {
+        if (takerRatio >= 1.06) pushScore += 1;
+        else if (takerRatio <= 0.94) pushScore -= 1;
+      }
+      if (topBid && topAsk && topBid.usd > topAsk.usd * 1.35) pushScore += 1;
+      else if (topBid && topAsk && topAsk.usd > topBid.usd * 1.35) pushScore -= 1;
+
+      const oiTag = oiChange24hPct !== null ? `OI ${oiChange24hPct >= 0 ? "+" : ""}${oiChange24hPct.toFixed(0)}%` : "OI --";
+      const tkrTag = takerRatio !== null ? `Taker ${takerRatio.toFixed(2)}` : "Taker --";
+      const calmTag = (volRatio !== null && volRatio <= 0.35) ? "Low vol: MMs may pin/sweep rather than trend." : "";
+
+      if (pushScore >= 2) {
+        return {
+          dir: "UP",
+          summary: `MM/Depth leans UP (${imb}% bid, ${tkrTag}, ${oiTag}). Bids/takers favor upside sweeps—watch asks above for absorption. ${calmTag}`.trim()
+        };
+      }
+      if (pushScore <= -2) {
+        return {
+          dir: "DOWN",
+          summary: `MM/Depth leans DOWN (${100 - imb}% ask, ${tkrTag}, ${oiTag}). Overhead offers/sellers press toward lower liquidity. ${calmTag}`.trim()
+        };
+      }
+      return {
+        dir: "BALANCED",
+        summary: `MM/Depth BALANCED (${imb}% bid / ${100 - imb}% ask, ${tkrTag}, ${oiTag}). Wait for a sweep + reclaim or volume spike before committing. ${calmTag}`.trim()
+      };
+    }
+
     function detectConsolidationUnderHigh(klines, autoLv, atr) {
       if (!klines || klines.length < 10 || !autoLv?.hi || !atr) return null;
       const recent = klines.slice(-8);
@@ -1353,10 +1388,10 @@
         const distPct = ((w.price - px) / px) * 100;
         if (Math.abs(distPct) <= 0.22) {
           if (w.side === "ask" && distPct >= -0.05) {
-            return `Ask Wall ${fmtUsdShort(w.usd)} @ ${fmtPrice(w.price, px)} is right above/at price—watch for absorption or rejection wick.`;
+            return `Ask Wall ${fmtUsdShort(w.usd)} @ ${fmtPrice(w.price, px)} right above/at price.`;
           }
           if (w.side === "bid" && distPct <= 0.05) {
-            return `Bid Wall ${fmtUsdShort(w.usd)} @ ${fmtPrice(w.price, px)} is right below/at price—watch if bids hold or get pulled.`;
+            return `Bid Wall ${fmtUsdShort(w.usd)} @ ${fmtPrice(w.price, px)} right below/at price.`;
           }
         }
       }
@@ -1452,7 +1487,6 @@
       addLevel(dir === "bull" ? autoLv.lo : autoLv.hi, dir === "bull" ? autoLv.lblL : autoLv.lblH, 13);
       addLevel(dir === "bull" ? state.dMin : state.dMax, dir === "bull" ? "dmin" : "dmax", 11);
 
-      // Sort by score, then deduplicate levels closer than 0.45x ATR so #1, #2, #3 are genuinely distinct zones
       candidates.sort((a, b) => b.score - a.score);
       const distinct = [];
       const minGap = Math.max(atr * 0.45, px * 0.0015);
@@ -1482,7 +1516,6 @@
         || (px <= pathA.zoneTop && px >= pathA.zoneBot)
         || (curCandle && curCandle.l <= pathA.zoneTop && curCandle.l >= pathA.stop);
 
-      // Only evaluate STOP BREACHED if price actually reached/engaged the setup zone or plan is explicitly locked
       const setupEngaged = tappedInRecent || isPlanLocked || (pathA.entry <= px * 1.0015 && px <= pathA.zoneTop);
       const breachedStopNow = setupEngaged && (px <= pathA.stop || (lastClosed && lastClosed.c < pathA.stop));
 
@@ -1500,7 +1533,7 @@
         } else if (tappedInRecent) {
           stateA = "TAPPED";
           badgeA = "🔔 ZONE TAPPED — WAIT FOR CLOSE";
-          noteA = `Price tested ${fmtPrice(pathA.zoneBot, px)}–${fmtPrice(pathA.zoneTop, px)}. Wait for candle hold above ${fmtPrice(pathA.entry, px)} before entering.`;
+          noteA = `Tested ${fmtPrice(pathA.zoneBot, px)}–${fmtPrice(pathA.zoneTop, px)}. Wait for candle hold above ${fmtPrice(pathA.entry, px)}.`;
         } else {
           stateA = "WATCHING";
           badgeA = `⏳ WATCHING (${distAPct >= 0 ? "+" : ""}${distAPct.toFixed(2)}%)`;
@@ -1825,6 +1858,7 @@
       const has15rSpace = (pathARr !== null && pathARr >= 1.5) || (shortRr !== null && shortRr >= 1.5) || (pathBRr !== null && pathBRr >= 1.5);
       const wallNote = getNearbyWallNote(px, state.book.walls);
       const bookInfo = analyzeBookLiquidity(px, state.book, pathAEntry, pathATarget);
+      const mmInfo = analyzeMarketMakerDensity(px, state.book, state.takerRatio, state.oiChange24hPct, volInfo.volRatio);
 
       const effEntry = (actualFillPrice && actualFillPrice > 0) ? actualFillPrice : pathAEntry;
       const effRisk = Math.max(Math.abs(effEntry - pathAStop), minStopDist);
@@ -1835,8 +1869,8 @@
       const setupNum = (setupVariantIndex % 3) + 1;
 
       const nySessionNote = (sessInfo.name === "NY / OVERLAP")
-        ? `NY / Overlap active: watch London box (${state.sess.lonLo ? fmtPrice(state.sess.lonLo, px) : "--"}–${state.sess.lonHi ? fmtPrice(state.sess.lonHi, px) : "--"}) & Asia box (${state.sess.asiaLo ? fmtPrice(state.sess.asiaLo, px) : "--"}–${state.sess.asiaHi ? fmtPrice(state.sess.asiaHi, px) : "--"}) sweeps/breaks.`
-        : `Pre-NY prep (${sessInfo.name} UTC): map London/Asia highs & lows before 13:00 UTC NY open.`;
+        ? `NY / Overlap: watch Lon (${state.sess.lonLo ? fmtPrice(state.sess.lonLo, px) : "--"}–${state.sess.lonHi ? fmtPrice(state.sess.lonHi, px) : "--"}) & Asia (${state.sess.asiaLo ? fmtPrice(state.sess.asiaLo, px) : "--"}–${state.sess.asiaHi ? fmtPrice(state.sess.asiaHi, px) : "--"}) sweeps.`
+        : `Pre-NY (${sessInfo.name} UTC): map Lon/Asia highs & lows ahead of 13:00 UTC.`;
 
       const dualLevelsHtml = `
         <div><b class="pos">Long:</b> Entry <strong>${fmtPrice(pathAEntry, px)}</strong> · SL <span class="neg">${fmtPrice(pathAStop, px)}</span> · TP <span class="pos">${fmtPrice(pathATarget, px)}</span> (${pathARr ? pathARr.toFixed(2) + "R" : "--"})</div>
@@ -1854,7 +1888,7 @@
       let bannerClass = "";
       let primaryTitle = `Setup #${setupNum} · Long & Short Plan`;
       let primaryHtml = "";
-      let liveTitle = "Live Situation & NY Session Levels";
+      let liveTitle = "MM Density Push & NY Levels";
       let liveHtml = "";
 
       if (breakerLocked) {
@@ -1862,21 +1896,21 @@
         verdictText = "LOCKED (3 LOSSES / -2R)";
         verdictCls = "bear";
         bannerClass = "stopped-alert";
-        coachSummary = `Circuit breaker active (${sessionStats.losses} losses · ${sessionStats.netR.toFixed(1)}R). Step away and reset before taking NY scalps.`;
+        coachSummary = `Circuit breaker active (${sessionStats.losses} losses · ${sessionStats.netR.toFixed(1)}R). Reset before taking new scalps.`;
         primaryHtml = `<div><span class="state-badge state-invalidated">SESSION LOCKED</span></div>${dualLevelsHtml}`;
-        liveHtml = `<div>Click <b>Reset</b> in the bottom bar once your break is complete.</div>`;
+        liveHtml = `<div>Click <b>Reset</b> once your break is complete.</div>`;
       } else if (!newsClear) {
         stageLabel = "STAGE 0: NEWS BLACKOUT";
         verdictText = "PAUSED (NEWS WINDOW)";
         verdictCls = "wait";
-        coachSummary = `News blackout active (Rule 0.2). Flatten risk and hold new entries until 5m after NY release.`;
+        coachSummary = `News blackout active. Hold new entries until 5m after release.`;
         primaryHtml = `<div><span class="state-badge state-watching">NEWS PAUSE</span></div>${dualLevelsHtml}`;
         liveHtml = `<div>${nySessionNote}</div>`;
       } else if (sessionBlocked) {
         stageLabel = "STAGE 0: SESSION LOCK";
         verdictText = `STANDBY (${sessInfo.name})`;
         verdictCls = "wait";
-        coachSummary = `Strict Session Lock is ON during ${sessInfo.name} UTC. Switch to 24/7 mode or wait for London/NY window.`;
+        coachSummary = `Strict Session Lock ON during ${sessInfo.name} UTC.`;
         primaryHtml = `<div><span class="state-badge state-watching">SESSION STANDBY</span></div>${dualLevelsHtml}`;
         liveHtml = `<div>${nySessionNote}</div>`;
       } else if (trig.stateA === "INVALIDATED") {
@@ -1885,70 +1919,45 @@
         verdictText = "🚨 STOP BREACHED · EXIT / CUT";
         verdictCls = "bear";
         bannerClass = "stopped-alert";
-        coachSummary = `🚨 <b>Long Stop Breached (${fmtPrice(pathAStop, px)})!</b> Exit/cut long immediately. Watch Short setup at <b>${fmtPrice(shortEntry, px)}</b> (TP <b>${fmtPrice(shortTarget, px)}</b>) or click <b>New Setup</b> to cycle #1/#2/#3.`;
+        coachSummary = `🚨 <b>Long Stop Breached (${fmtPrice(pathAStop, px)})!</b> Exit/cut immediately. Short ref <b>${fmtPrice(shortEntry, px)}</b> → TP <b>${fmtPrice(shortTarget, px)}</b> or cycle <b>New Setup</b>.`;
         primaryTitle = `Setup #${setupNum} · Breached Long / Short Plan`;
-        primaryHtml = `
-          <div><span class="state-badge state-invalidated">${trig.badgeA}</span></div>
-          ${dualLevelsHtml}
-        `;
-        liveTitle = "Live Reversal & NY Session Read";
-        liveHtml = `
-          <div>Current price: <b class="neg">${fmtPrice(px, px)}</b> · Vol <b>${volInfo.volTag}</b></div>
-          <div style="margin-top:3px">${nySessionNote}</div>
-        `;
+        primaryHtml = `<div><span class="state-badge state-invalidated">${trig.badgeA}</span></div>${dualLevelsHtml}`;
+        liveTitle = "MM Density Push & NY Levels";
+        liveHtml = `<div>${mmInfo.summary}</div><div class="dual-line">${nySessionNote}</div>`;
       } else if (trig.stateA === "CONFIRMED" && !counterTrendWeakLong) {
         side = "LONG";
         spotEntry = effEntry;
         spotStop = pathAStop;
         spotTarget = pathATarget;
         stageLabel = `SETUP #${setupNum} · ACTIVE LONG`;
-        const extNote = alreadyExtended
-          ? ` Already past <b>${fmtPrice(pathAEntry, px)}</b> entry (+${curR.toFixed(2)}R)—if not yet filled, avoid chasing green candles; manage if already in.`
-          : "";
-        verdictText = state.moveFlags.sharpDump
-          ? "⚠️ PULLBACK IN TRADE · WATCH SL"
-          : (alreadyExtended ? "⚠️ EXTENDED PAST ENTRY · MANAGE" : "✅ IN PATH A LONG · MANAGE");
+        const extNote = alreadyExtended ? ` Past <b>${fmtPrice(pathAEntry, px)}</b> (+${curR.toFixed(2)}R)—don't chase if unfilled.` : "";
+        verdictText = state.moveFlags.sharpDump ? "⚠️ PULLBACK IN TRADE · WATCH SL" : (alreadyExtended ? "⚠️ EXTENDED PAST ENTRY · MANAGE" : "✅ IN PATH A LONG · MANAGE");
         verdictCls = (state.moveFlags.sharpDump || alreadyExtended) ? "wait" : "bull";
         bannerClass = (state.moveFlags.sharpDump || alreadyExtended) ? "tapped-alert" : "confirmed-alert";
-        coachSummary = state.moveFlags.sharpDump
-          ? `⚠️ <b>Active Long Pulling Back (${curR >= 0 ? "+" : ""}${curR.toFixed(2)}R)!</b> Vol <b>${volInfo.volTag}</b> · Bid <b>${state.book.bidImbalancePct}%</b>. Hold above SL <b>${fmtPrice(pathAStop, px)}</b> or cut if breached.`
-          : `✅ <b>Long Active (${curR >= 0 ? "+" : ""}${curR.toFixed(2)}R)!</b> Ref/Fill <b>${fmtPrice(effEntry, px)}</b> · 1R <b>${fmtPrice(oneRPrice, px)}</b> · TP <b>${fmtPrice(pathATarget, px)}</b> · SL <b>${fmtPrice(pathAStop, px)}</b>.${extNote}${wallNote ? " " + wallNote : ""}`;
-
+        coachSummary = `✅ <b>Long (${curR >= 0 ? "+" : ""}${curR.toFixed(2)}R)</b> · Fill <b>${fmtPrice(effEntry, px)}</b> · 1R <b>${fmtPrice(oneRPrice, px)}</b> · TP <b>${fmtPrice(pathATarget, px)}</b> · SL <b>${fmtPrice(pathAStop, px)}</b>.${extNote} ${mmInfo.summary}`;
         primaryTitle = `Setup #${setupNum} · Active Long & Short Ref`;
         primaryHtml = `
           <div><span class="state-badge state-confirmed">${trig.badgeA}</span></div>
-          <div><b>Long Live:</b> Entry/Fill <strong>${fmtPrice(effEntry, px)}</strong> · Live <b>${fmtPrice(px, px)}</b> (${curR >= 0 ? "+" : ""}${curR.toFixed(2)}R) · SL <span class="neg">${fmtPrice(pathAStop, px)}</span> · TP <span class="pos">${fmtPrice(pathATarget, px)}</span></div>
-          <div class="dual-line"><b class="neg">Short Ref:</b> Entry <strong>${fmtPrice(shortEntry, px)}</strong> · SL <span class="neg">${fmtPrice(shortStop, px)}</span> · TP <span class="pos">${fmtPrice(shortTarget, px)}</span> (${shortRr ? shortRr.toFixed(2) + "R" : "--"})</div>
+          <div><b>Long:</b> <strong>${fmtPrice(effEntry, px)}</strong> → Live <b>${fmtPrice(px, px)}</b> (${curR >= 0 ? "+" : ""}${curR.toFixed(2)}R) · SL <span class="neg">${fmtPrice(pathAStop, px)}</span> · TP <span class="pos">${fmtPrice(pathATarget, px)}</span></div>
+          <div class="dual-line"><b class="neg">Short:</b> Entry <strong>${fmtPrice(shortEntry, px)}</strong> · SL <span class="neg">${fmtPrice(shortStop, px)}</span> · TP <span class="pos">${fmtPrice(shortTarget, px)}</span> (${shortRr ? shortRr.toFixed(2) + "R" : "--"})</div>
         `;
-        liveTitle = "Live Situation & NY Session Levels";
-        liveHtml = `
-          <div><b>Vol ${volInfo.volTag}</b> · ${bookInfo.clusterNote}</div>
-          <div style="margin-top:3px">${bookInfo.pathBlockNote || wallNote || nySessionNote}</div>
-        `;
+        liveTitle = "MM Density Push & NY Levels";
+        liveHtml = `<div>${bookInfo.pathBlockNote || wallNote || mmInfo.summary}</div><div class="dual-line">${nySessionNote}</div>`;
       } else {
         side = "WAIT";
         stageLabel = `SETUP #${setupNum} · ${trig.stateA === "TAPPED" ? "TAPPED" : "NY PLAN"}`;
-        verdictText = trig.stateA === "TAPPED"
-          ? "🔔 ZONE TAPPED · WAIT CLOSE"
-          : (state.moveFlags.overextendedSpike ? "SPIKE EXTENDED · WAIT PULLBACK" : "STAND ASIDE · PLAN ZONES");
+        verdictText = trig.stateA === "TAPPED" ? "🔔 ZONE TAPPED · WAIT CLOSE" : (state.moveFlags.overextendedSpike ? "SPIKE EXTENDED · WAIT PULLBACK" : "STAND ASIDE · PLAN ZONES");
         verdictCls = "wait";
         bannerClass = trig.stateA === "TAPPED" ? "tapped-alert" : "";
-        const spikeNote = state.moveFlags.overextendedSpike
-          ? ` Impulse just spiked with RSI ${rsi !== null ? rsi.toFixed(1) : "high"}—avoid chasing the top.`
-          : "";
-        coachSummary = `Setup #${setupNum} (${zone} vs EQ ${fmtPrice(eq50, px)}, 1H ${d1h}, Vol ${volInfo.volTag}, Bid ${state.book.bidImbalancePct}%).${spikeNote}${wallNote ? " " + wallNote : ""} ${nySessionNote}`;
-
+        coachSummary = `Setup #${setupNum} (${zone} vs EQ ${fmtPrice(eq50, px)}, 1H ${d1h}, Vol ${volInfo.volTag}). ${mmInfo.summary}${wallNote ? " " + wallNote : ""}`;
         primaryTitle = `Setup #${setupNum} · Long & Short Plan`;
         primaryHtml = `
           <div><span class="state-badge ${getBadgeStateClass(trig.stateA)}">${trig.badgeA}</span></div>
           ${dualLevelsHtml}
-          <div style="margin-top:4px;font-size:0.71rem;color:var(--muted)">Long: ${pathAAnchorLabel} · Short: ${shortAnchorLabel}</div>
+          <div style="margin-top:3px;font-size:0.67rem;color:var(--muted)">L: ${pathAAnchorLabel} · S: ${shortAnchorLabel}</div>
         `;
-        liveTitle = "Live Situation & NY Session Levels";
-        liveHtml = `
-          <div><b>Vol ${volInfo.volTag}</b> · ${bookInfo.clusterNote || "Waiting liquidity"}</div>
-          <div style="margin-top:3px">${nySessionNote}</div>
-        `;
+        liveTitle = "MM Density Push & NY Levels";
+        liveHtml = `<div>${mmInfo.summary}</div><div class="dual-line">${nySessionNote}</div>`;
       }
 
       const activeRiskDist = spotEntry && spotStop ? Math.max(Math.abs(spotEntry - spotStop), minStopDist) : pathARisk;
@@ -1959,7 +1968,7 @@
       const shortCopy = `Setup #${setupNum} SHORT (${shortAnchorLabel}): Entry ${fmtPrice(shortEntry, px)} | SL ${fmtPrice(shortStop, px)} | TP ${fmtPrice(shortTarget, px)} (${shortRr ? shortRr.toFixed(2) + "R" : "--"})`;
 
       return {
-        px, autoLv, atr, natrPct, isHighVol, rsi, sessInfo, eq50, zone, d1h, volInfo, bookInfo,
+        px, autoLv, atr, natrPct, isHighVol, rsi, sessInfo, eq50, zone, d1h, volInfo, bookInfo, mmInfo,
         bullPct, bearPct, waitPct, pathAAnchorLabel, shortAnchorLabel,
         pathAEntry, pathAStop, pathATarget, pathARr,
         shortEntry, shortStop, shortTarget, shortRr,
@@ -1989,7 +1998,7 @@
       const px = state.price || state.klines.at(-1)?.c || 0;
       if (!showAdvisor || !state.klines.length || !px) return;
       const m = computeModelSnapshot();
-      const { natrPct, isHighVol, rsi, sessInfo, eq50, zone, d1h, volInfo, bookInfo, bullPct, bearPct, waitPct, pathAAnchorLabel, pathARr, shortRr, pathBRr, trig, has15rSpace, costRatioPct, costOk, posUsdt, riskDollars, verdictText, verdictCls, stageLabel, coachSummary, bannerClass, primaryTitle, primaryHtml, liveTitle, liveHtml, longCopy, shortCopy } = m;
+      const { natrPct, isHighVol, rsi, sessInfo, eq50, zone, d1h, volInfo, bookInfo, mmInfo, bullPct, bearPct, waitPct, pathARr, shortRr, pathBRr, trig, has15rSpace, costRatioPct, costOk, posUsdt, riskDollars, verdictText, verdictCls, stageLabel, coachSummary, bannerClass, primaryTitle, primaryHtml, liveTitle, liveHtml, longCopy, shortCopy } = m;
 
       document.getElementById("recBullPct").textContent = `${bullPct}%`;
       document.getElementById("recBearPct").textContent = `${bearPct}%`;
@@ -1997,13 +2006,13 @@
       document.getElementById("recSplitSummary").textContent = `Bull ${bullPct}% · Wait ${waitPct}% · Bear ${bearPct}%`;
 
       document.getElementById("recBullTag").textContent = `1H ${d1h} · ${rsi !== null ? "RSI " + rsi.toFixed(1) : "RSI --"} · Vol ${volInfo.volTag} · Bid ${state.book.bidImbalancePct}%`;
-      document.getElementById("recBearTag").textContent = `${zone} vs EQ ${fmtPrice(eq50, px)} · ${state.moveFlags.sharpDump ? "Sharp drop detected" : state.sweep?.type === "bear" ? "Upper sweep detected" : "Watch rejection / breakdown"}`;
+      document.getElementById("recBearTag").textContent = `${zone} vs EQ ${fmtPrice(eq50, px)} · MM ${mmInfo.dir} · ${state.moveFlags.sharpDump ? "Sharp drop" : "Watch rejection"}`;
 
       document.getElementById("recBarBull").style.width = `${bullPct}%`;
       document.getElementById("recBarWait").style.width = `${waitPct}%`;
       document.getElementById("recBarBear").style.width = `${bearPct}%`;
 
-      document.getElementById("recWaitNote").textContent = `${sessInfo.name} UTC · ${natrPct.toFixed(3)}% NATR${isHighVol ? " (HIGH VOL)" : ""} · ${bookInfo.clusterNote}${isPlanLocked ? " · 🔒 LOCKED" : ""}`;
+      document.getElementById("recWaitNote").textContent = `${sessInfo.name} UTC · ${natrPct.toFixed(2)}% NATR${isHighVol ? " (HIGH VOL)" : ""} · ${bookInfo.clusterNote}${isPlanLocked ? " · 🔒 LOCKED" : ""}`;
 
       const vBadge = document.getElementById("recVerdictBadge");
       vBadge.textContent = verdictText;
@@ -2040,10 +2049,10 @@
 
       document.getElementById("breakerStatusTxt").textContent = `Session: ${sessionStats.wins}W / ${sessionStats.losses}L (${sessionStats.consecLosses} streak) · ${sessionStats.netR >= 0 ? "+" : ""}${sessionStats.netR.toFixed(1)}R`;
 
-      latestOrderText = `${SYMBOL} (${activeTf}) — ${verdictText} | Bull ${bullPct}% · Bear ${bearPct}% · Wait ${waitPct}%\n${longCopy}\n${shortCopy}`;
+      latestOrderText = `${SYMBOL} (${activeTf}) — ${verdictText} | Bull ${bullPct}% · Bear ${bearPct}% · Wait ${waitPct}% | MM ${mmInfo.dir}\n${longCopy}\n${shortCopy}`;
       latestMarkdown = [
         `### ${SYMBOL} (${activeTf}) @ ${fmtPrice(px, px)} — ${verdictText}`,
-        `- **BULL:** ${bullPct}% · **BEAR:** ${bearPct}% · **WAIT:** ${waitPct}% · **VOL:** ${volInfo.volTag} · **BID:** ${state.book.bidImbalancePct}%`,
+        `- **BULL:** ${bullPct}% · **BEAR:** ${bearPct}% · **WAIT:** ${waitPct}% · **MM:** ${mmInfo.dir} · **VOL:** ${volInfo.volTag} · **BID:** ${state.book.bidImbalancePct}%`,
         `- **${longCopy}**`,
         `- **${shortCopy}**`
       ].join("\n");
@@ -2225,7 +2234,7 @@
       renderUnifiedAdvisor();
     }
 
-    function drawStaggeredLevels(ctx, levels, { padTop, plotH, plotW, axisW, w, yOf, fmtPx, fontSize = 10, boxH = 17, minGap = 18, dashLen = [3, 3] }) {
+    function drawStaggeredLevels(ctx, levels, { padTop, plotH, plotW, axisW, w, yOf, fmtPx, fontSize = 10, boxH = 16, minGap = 17, dashLen = [3, 3] }) {
       if (!levels.length) return;
       const sorted = [...levels].sort((a, b) => b.prio - a.prio);
       const merged = [];
@@ -2872,6 +2881,7 @@
 
     function toggleAdvisorDrawer() {
       showAdvisor = !showAdvisor;
+      document.body.classList.toggle("advisor-closed", !showAdvisor);
       const btn = document.getElementById("toggleAdvisorBtn");
       btn.classList.toggle("active", showAdvisor);
       btn.textContent = `Advisor: ${showAdvisor ? "ON" : "OFF"}`;
@@ -2968,6 +2978,7 @@
             bearPct: snapModel.bearPct,
             waitPct: snapModel.waitPct
           },
+          mmDensityPush: snapModel.mmInfo,
           adviceSummary: plainCoach,
           longPlan: {
             state: snapModel.trig.stateA,
