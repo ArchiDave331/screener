@@ -965,7 +965,6 @@
     let latestRecMarkdown = "";
     let latestRecOrderText = "";
 
-    // Flexible 24/7 + Session-aware, Lock Plan, Sound Alert & Stage 5 tracker
     let refMode = "auto";
     let strictSessionLock = false;
     let newsClear = true;
@@ -1319,6 +1318,7 @@
 
     function findBestZoneAnchor(dir, px, atr, smc, sess, valInfo, autoLv) {
       const candidates = [];
+      const minStopDist = Math.max(atr * 0.65, px * 0.0012);
       const unmitFvgs = (smc?.fvgs || []).filter(f => f.dir === dir && !f.mitigated);
       for (const f of unmitFvgs) {
         const mid = (f.top + f.bot) / 2;
@@ -1328,7 +1328,7 @@
         candidates.push({
           kind: isOrigin ? "Origin FVG" : "FVG",
           entry: dir === "bull" ? f.top : f.bot,
-          stop: dir === "bull" ? (f.bot - atr * 0.25) : (f.top + atr * 0.25),
+          stop: dir === "bull" ? Math.min(f.bot - atr * 0.25, f.top - minStopDist) : Math.max(f.top + atr * 0.25, f.bot + minStopDist),
           zoneTop: f.top,
           zoneBot: f.bot,
           distAtr,
@@ -1344,7 +1344,7 @@
         candidates.push({
           kind: "Order Block",
           entry: dir === "bull" ? b.top : b.bot,
-          stop: dir === "bull" ? (b.bot - atr * 0.25) : (b.top + atr * 0.25),
+          stop: dir === "bull" ? Math.min(b.bot - atr * 0.25, b.top - minStopDist) : Math.max(b.top + atr * 0.25, b.bot + minStopDist),
           zoneTop: b.top,
           zoneBot: b.bot,
           distAtr,
@@ -1358,7 +1358,7 @@
         candidates.push({
           kind: name,
           entry: lvl,
-          stop: dir === "bull" ? (lvl - atr * 0.45) : (lvl + atr * 0.45),
+          stop: dir === "bull" ? (lvl - minStopDist) : (lvl + minStopDist),
           zoneTop: lvl + atr * 0.15,
           zoneBot: lvl - atr * 0.15,
           distAtr,
@@ -1390,7 +1390,6 @@
       const prevClosed = closedBars.at(-2);
       const recentClosed4 = closedBars.slice(-4);
 
-      // Path A (Pullback) State Evaluation
       let stateA = "WATCHING";
       let badgeA = "";
       let noteA = "";
@@ -1418,7 +1417,6 @@
         }
       }
 
-      // Path B (Breakout) State Evaluation
       let stateB = "WATCHING";
       let badgeB = "";
       let noteB = "";
@@ -1570,11 +1568,6 @@
       return rew / risk;
     }
 
-    function calcRrStr(entry, stop, tp) {
-      const rr = calcRrNum(entry, stop, tp);
-      return rr === null ? "--" : `${rr.toFixed(2)}R`;
-    }
-
     function computeModelSnapshot() {
       const px = state.price;
       const autoLv = computeAutoIntradayLevels(state.klines, activeTf);
@@ -1626,7 +1619,7 @@
       const bearPct = Math.round((bearScore / total) * 100);
       const waitPct = Math.max(0, 100 - bullPct - bearPct);
 
-      // Compute fresh levels or reuse locked levels if Lock Plan is ON
+      const minStopDist = Math.max(atr * 0.65, px * 0.0012);
       let pathAEntry, pathAStop, pathATarget, pathAZoneTop, pathAZoneBot, pathAAnchorLabel;
       let brkRefHi, pathBEntry, pathBStop, pathBTarget;
 
@@ -1634,22 +1627,24 @@
         ({ pathAEntry, pathAStop, pathATarget, pathAZoneTop, pathAZoneBot, pathAAnchorLabel, brkRefHi, pathBEntry, pathBStop, pathBTarget } = lockedPlanLevels);
       } else {
         pathAEntry = bullAnchor ? bullAnchor.entry : Math.min(eq50, autoLv.lo);
-        pathAStop = bullAnchor ? bullAnchor.stop : (pathAEntry - atr * 0.45);
-        pathAZoneTop = bullAnchor ? bullAnchor.zoneTop : (pathAEntry + atr * 0.12);
-        pathAZoneBot = bullAnchor ? bullAnchor.zoneBot : (pathAEntry - atr * 0.12);
+        const rawAStop = bullAnchor ? bullAnchor.stop : (pathAEntry - minStopDist);
+        pathAStop = Math.min(rawAStop, pathAEntry - minStopDist);
+        pathAZoneTop = bullAnchor ? bullAnchor.zoneTop : (pathAEntry + atr * 0.15);
+        pathAZoneBot = bullAnchor ? bullAnchor.zoneBot : (pathAEntry - atr * 0.15);
         pathAAnchorLabel = bullAnchor ? bullAnchor.label : "Range Discount / Shelf";
 
-        const pathARisk = Math.max(Math.abs(pathAEntry - pathAStop), px * 0.0005);
+        const pathARisk = Math.max(Math.abs(pathAEntry - pathAStop), minStopDist);
         const askWallAbove = [...state.book.walls].filter(w => w.side === "ask" && w.price > pathAEntry).sort((a, b) => a.price - b.price)[0];
         const rawPathATarget = Math.max(autoLv.hi, state.sess.asiaHi || autoLv.hi, pathAEntry + pathARisk * 1.6);
-        pathATarget = askWallAbove && askWallAbove.price > pathAEntry + pathARisk * 0.8
-          ? Math.min(rawPathATarget, askWallAbove.price - atr * 0.05)
+        pathATarget = askWallAbove && askWallAbove.price > pathAEntry + pathARisk * 1.1
+          ? Math.min(rawPathATarget, askWallAbove.price - atr * 0.08)
           : rawPathATarget;
 
         brkRefHi = state.coilUnderHigh ? Math.max(autoLv.hi, state.coilUnderHigh.refHigh) : autoLv.hi;
         pathBEntry = brkRefHi + atr * 0.15;
-        pathBStop = state.coilUnderHigh ? Math.max(pathAEntry, state.coilUnderHigh.boxLo - atr * 0.15) : (brkRefHi - atr * 0.45);
-        const pathBRisk = Math.max(Math.abs(pathBEntry - pathBStop), px * 0.0005);
+        const rawBStop = state.coilUnderHigh ? Math.min(Math.max(pathAEntry, state.coilUnderHigh.boxLo - atr * 0.15), pathBEntry - minStopDist) : (pathBEntry - minStopDist);
+        pathBStop = rawBStop;
+        const pathBRisk = Math.max(Math.abs(pathBEntry - pathBStop), minStopDist);
         pathBTarget = pathBEntry + Math.max(atr * 1.6, pathBRisk * 1.6);
 
         lockedPlanLevels = {
@@ -1658,18 +1653,25 @@
         };
       }
 
-      const pathARisk = Math.max(Math.abs(pathAEntry - pathAStop), px * 0.0005);
+      const pathARisk = Math.max(Math.abs(pathAEntry - pathAStop), minStopDist);
       const pathARr = calcRrNum(pathAEntry, pathAStop, pathATarget);
       const pathBRr = calcRrNum(pathBEntry, pathBStop, pathBTarget);
 
-      // Live 4-state evaluation for Path A & Path B
       const trig = evaluateLiveTriggerStates(
         state.klines, px, atr, rsi,
         { entry: pathAEntry, stop: pathAStop, zoneTop: pathAZoneTop, zoneBot: pathAZoneBot },
         { brkLevel: brkRefHi, entry: pathBEntry, stop: pathBStop }
       );
 
-      // Fire chime when either path enters TAPPED or CONFIRMED for the first time
+      if (!isPlanLocked && (trig.stateA === "TAPPED" || trig.stateA === "CONFIRMED" || trig.stateB === "TAPPED" || trig.stateB === "CONFIRMED")) {
+        isPlanLocked = true;
+        const lBtn = document.getElementById("toggleLockBtn");
+        if (lBtn) {
+          lBtn.classList.add("active");
+          lBtn.textContent = "Lock Plan: ON";
+        }
+      }
+
       const alertKey = `${SYMBOL}:${trig.stateA}:${trig.stateB}`;
       if (alertKey !== lastAlertStateKey) {
         if (trig.stateA === "CONFIRMED" || trig.stateB === "CONFIRMED") playChime("confirm");
@@ -1677,7 +1679,6 @@
         lastAlertStateKey = alertKey;
       }
 
-      // Stage 0 cost cap & session lock
       const estFeePct = 0.10;
       const targetGainPct = pathAEntry > 0 ? (Math.abs(pathATarget - pathAEntry) / pathAEntry) * 100 : 0;
       const costRatioPct = targetGainPct > 0 ? (estFeePct / targetGainPct) * 100 : 100;
@@ -1743,8 +1744,8 @@
       } else if (hasBearEdge && has15rSpace && costOk) {
         side = "SHORT";
         spotEntry = bearAnchor ? bearAnchor.entry : (autoLv.hi - atr * 0.1);
-        spotStop = bearAnchor ? bearAnchor.stop : (spotEntry + atr * 0.45);
-        const sRisk = Math.max(Math.abs(spotStop - spotEntry), px * 0.0005);
+        spotStop = bearAnchor ? bearAnchor.stop : (spotEntry + minStopDist);
+        const sRisk = Math.max(Math.abs(spotStop - spotEntry), minStopDist);
         spotTarget = Math.min(autoLv.lo, state.sess.asiaLo || autoLv.lo, spotEntry - sRisk * 1.6);
         stageLabel = "STAGE 3: BEAR WATCH";
         verdictText = "SHORT SCALP (CONFIRM)";
@@ -1761,7 +1762,7 @@
         coachSummary = `Do NOT market-buy right now (${zone} vs EQ ${fmtPrice(eq50, px)}, NATR ${natrPct.toFixed(2)}%, Wait ${waitPct}%).${coilNote} Watching for Path A pullback (<b>${fmtPrice(pathAEntry, px)}</b>) or Path B breakout (<b>${fmtPrice(brkRefHi, px)}</b>).`;
       }
 
-      const activeRiskDist = spotEntry && spotStop ? Math.max(Math.abs(spotEntry - spotStop), px * 0.0005) : pathARisk;
+      const activeRiskDist = spotEntry && spotStop ? Math.max(Math.abs(spotEntry - spotStop), minStopDist) : pathARisk;
       const riskDollars = accountBalance * (riskPctUnit / 100);
       const posUsdt = activeRiskDist > 0 ? (riskDollars / (activeRiskDist / Math.max(spotEntry || px, 1e-8))) : 0;
 
@@ -1796,7 +1797,7 @@
     function renderStatisticalRecommendation() {
       if (!showRec || !state.klines.length || !state.price) return;
       const m = computeModelSnapshot();
-      const { px, autoLv, natrPct, isHighVol, rsi, sessInfo, eq50, zone, d1h, bullPct, bearPct, waitPct, pathAAnchorLabel, pathAEntry, pathAStop, pathATarget, pathARr, brkRefHi, pathBEntry, pathBStop, pathBTarget, pathBRr, trig, has15rSpace, costRatioPct, costOk, posUsdt, riskDollars, verdictText, verdictCls, stageLabel, coachSummary, bannerClass, pathACopy, pathBCopy } = m;
+      const { px, natrPct, isHighVol, rsi, sessInfo, eq50, zone, d1h, bullPct, bearPct, waitPct, pathAAnchorLabel, pathAEntry, pathAStop, pathATarget, pathARr, brkRefHi, pathBEntry, pathBStop, pathBTarget, pathBRr, trig, has15rSpace, costRatioPct, costOk, posUsdt, riskDollars, verdictText, verdictCls, stageLabel, coachSummary, bannerClass, pathACopy, pathBCopy } = m;
 
       document.getElementById("recBullPct").textContent = `${bullPct}%`;
       document.getElementById("recBearPct").textContent = `${bearPct}%`;
@@ -2099,21 +2100,17 @@
         ctx.beginPath(); ctx.moveTo(0, Math.round(lv.yLine) + 0.5); ctx.lineTo(plotW, Math.round(lv.yLine) + 0.5); ctx.stroke();
         ctx.restore();
       }
-      const occupied = [], minY = padTop + boxH / 2, maxY = padTop + plotH - boxH / 2;
+
+      merged.sort((a, b) => a.yLine - b.yLine);
+      const minY = padTop + boxH / 2;
+      const maxY = padTop + plotH - boxH / 2;
+      let prevBadgeY = minY - minGap;
       for (const lv of merged) {
-        let targetY = lv.yLine;
-        const collides = (c) => occupied.some(sy => Math.abs(sy - c) < minGap);
-        if (collides(targetY)) {
-          for (let step = minGap; step <= plotH; step += minGap) {
-            const upY = lv.yLine - step, dnY = lv.yLine + step;
-            const canUp = upY >= minY && !collides(upY), canDn = dnY <= maxY && !collides(dnY);
-            if (canUp && canDn) { targetY = lv.yLine > padTop + plotH / 2 ? upY : dnY; break; }
-            if (canUp) { targetY = upY; break; }
-            if (canDn) { targetY = dnY; break; }
-          }
-        }
-        occupied.push(targetY); lv.yBadge = targetY;
+        const yB = Math.min(maxY, Math.max(lv.yLine, prevBadgeY + minGap));
+        lv.yBadge = yB;
+        prevBadgeY = yB;
       }
+
       for (const lv of merged) {
         const yB = lv.yBadge, boxY = Math.round(yB - boxH / 2), combinedLbl = lv.lbls.join(" · ");
         ctx.font = `700 ${fontSize}px -apple-system, BlinkMacSystemFont, sans-serif`;
@@ -2630,6 +2627,7 @@
         activeTf = btn.dataset.tf;
         isPlanLocked = false;
         lockedPlanLevels = null;
+        lastAlertStateKey = "";
         const lBtn = document.getElementById("toggleLockBtn");
         lBtn.classList.remove("active");
         lBtn.textContent = "Lock Plan: OFF";
