@@ -756,7 +756,7 @@
         <span class="rr-chip">Size: <b id="recSizeChip" class="cyan">--</b></span>
       </div>
       <div style="display:flex;gap:6px">
-        <button id="newSetupBtn" class="mini-act-btn">New Setup</button>
+        <button id="newSetupBtn" class="mini-act-btn">New Setup (#1)</button>
         <button id="recCopyOrderBtn" class="copy-btn">Copy Advice</button>
         <button id="recCopyMdBtn" class="toggle-btn">Copy Markdown</button>
       </div>
@@ -796,6 +796,7 @@
         <label class="gate-check"><input type="checkbox" id="soundAlertChk" checked /> Sound Alert</label>
         <label class="gate-check"><input type="checkbox" id="strictSessChk" /> Strict Session Lock</label>
         <label class="gate-check"><input type="checkbox" id="newsClearChk" checked /> No News Blackout</label>
+        <span>Fill $: <input type="number" id="actualFillInput" class="gate-input" placeholder="Auto" min="0" step="any" /></span>
         <span>Acct $: <input type="number" id="acctBalInput" class="gate-input" value="5000" min="100" step="100" /></span>
         <span>Risk %: <input type="number" id="riskPctInput" class="gate-input" value="0.35" min="0.05" max="2" step="0.05" /></span>
       </div>
@@ -907,6 +908,9 @@
     let soundAlertEnabled = true;
     let isPlanLocked = false;
     let userUnlockedPlan = false;
+    let freshSetupBypassAutoLock = false;
+    let setupVariantIndex = 0;
+    let actualFillPrice = null;
     let lockedPlanLevels = null;
     let lockedAtCandleTime = null;
     let lastAlertStateKey = "";
@@ -1354,7 +1358,7 @@
       return null;
     }
 
-    function findBestZoneAnchor(dir, px, atr, smc, sess, valInfo, autoLv) {
+    function findBestZoneAnchor(dir, px, atr, smc, sess, valInfo, autoLv, rankOffset = 0) {
       const candidates = [];
       const minStopDist = Math.max(atr * 0.65, px * 0.0012);
       const unmitFvgs = (smc?.fvgs || []).filter(f => f.dir === dir && !f.mitigated);
@@ -1419,10 +1423,11 @@
       addLevel(dir === "bull" ? autoLv.lo : autoLv.hi, dir === "bull" ? autoLv.lblL : autoLv.lblH);
 
       candidates.sort((a, b) => b.score - a.score);
-      return candidates[0] || null;
+      if (!candidates.length) return null;
+      return candidates[rankOffset % candidates.length];
     }
 
-    function evaluateLiveTriggerStates(klines, px, rsi, pathA, pathB, volInfo) {
+    function evaluateLiveTriggerStates(klines, px, rsi, pathA, pathB, volInfo, suppressInstantConfirm = false) {
       const closedBars = klines.slice(0, -1);
       const lastClosed = closedBars.at(-1);
       const prevClosed = closedBars.at(-2);
@@ -1443,7 +1448,7 @@
         const tappedInRecent = recentClosed4.some(k => k.l <= pathA.zoneTop && k.h >= pathA.zoneBot) || (px <= pathA.zoneTop && px >= pathA.zoneBot) || (curCandle && curCandle.l <= pathA.zoneTop);
         const bullishBounceClose = lastClosed && lastClosed.c > pathA.entry && lastClosed.c > lastClosed.o && (rsi === null || rsi >= 46);
         const bullAbsorption = volInfo?.absorptionSide === "bull" && px >= pathA.entry * 0.998;
-        if (tappedInRecent && (bullishBounceClose || bullAbsorption)) {
+        if (!suppressInstantConfirm && tappedInRecent && (bullishBounceClose || bullAbsorption)) {
           stateA = "CONFIRMED";
           badgeA = "✅ CONFIRMED — ACTIVE TRADE";
           noteA = `${bullAbsorption ? volInfo.absorptionNote + " " : ""}Manage active trade toward TP ${fmtPrice(pathA.target, px)} (SL ${fmtPrice(pathA.stop, px)}).`;
@@ -1467,7 +1472,7 @@
       const singleCloseAndHold = lastClosed && lastClosed.c > pathB.brkLevel && px >= pathB.brkLevel;
       const pokedAboveLive = px > pathB.brkLevel || (curCandle && curCandle.h > pathB.brkLevel);
 
-      if (twoClosesAbove || (singleCloseAndHold && (rsi === null || rsi >= 58))) {
+      if (!suppressInstantConfirm && (twoClosesAbove || (singleCloseAndHold && (rsi === null || rsi >= 58)))) {
         stateB = "CONFIRMED";
         badgeB = "✅ BREAKOUT CONFIRMED";
         noteB = `Closed above ${fmtPrice(pathB.brkLevel, px)}.`;
@@ -1637,8 +1642,8 @@
       const d1h = state.smc1h?.trendDirection || "RANGE";
       const volInfo = state.volInfo || { volRatio: null, volTag: "--", absorptionSide: null, absorptionNote: null };
 
-      const bullAnchor = findBestZoneAnchor("bull", px, atr, state.smcLocal, state.sess, state.valInfo, autoLv);
-      const bearAnchor = findBestZoneAnchor("bear", px, atr, state.smcLocal, state.sess, state.valInfo, autoLv);
+      const bullAnchor = findBestZoneAnchor("bull", px, atr, state.smcLocal, state.sess, state.valInfo, autoLv, setupVariantIndex);
+      const bearAnchor = findBestZoneAnchor("bear", px, atr, state.smcLocal, state.sess, state.valInfo, autoLv, setupVariantIndex);
 
       let bullScore = 0, bearScore = 0, waitScore = 24;
       if (d1h === "BULL") bullScore += 22;
@@ -1655,7 +1660,7 @@
 
       if (volInfo.volRatio !== null) {
         if (volInfo.volRatio >= 1.4 && state.smcLocal?.trendDirection === "BULL") bullScore += 8;
-        else if (volInfo.volRatio <= 0.75) waitScore += 6;
+        else if (volInfo.volRatio <= 0.75) waitScore += 8;
       }
       if (volInfo.absorptionSide === "bull") bullScore += 10;
       else if (volInfo.absorptionSide === "bear") bearScore += 8;
@@ -1696,7 +1701,7 @@
         pathAStop = Math.min(rawAStop, pathAEntry - minStopDist);
         pathAZoneTop = bullAnchor ? bullAnchor.zoneTop : (pathAEntry + atr * 0.15);
         pathAZoneBot = bullAnchor ? bullAnchor.zoneBot : (pathAEntry - atr * 0.15);
-        pathAAnchorLabel = bullAnchor ? bullAnchor.label : "Range Discount / Shelf";
+        pathAAnchorLabel = bullAnchor ? `${bullAnchor.label} (#${(setupVariantIndex % 3) + 1})` : `Range Shelf (#${(setupVariantIndex % 3) + 1})`;
 
         const pathARisk = Math.max(Math.abs(pathAEntry - pathAStop), minStopDist);
         const askWallAbove = [...state.book.walls].filter(w => w.side === "ask" && w.price > pathAEntry).sort((a, b) => a.price - b.price)[0];
@@ -1726,12 +1731,13 @@
         state.klines, px, rsi,
         { entry: pathAEntry, stop: pathAStop, target: pathATarget, zoneTop: pathAZoneTop, zoneBot: pathAZoneBot },
         { brkLevel: brkRefHi, entry: pathBEntry, stop: pathBStop },
-        volInfo
+        volInfo,
+        freshSetupBypassAutoLock
       );
 
       const curCandleT = state.klines.at(-1)?.t || 0;
       const tfMs = (TF_MINUTES[activeTf] || 5) * 60000;
-      if (!isPlanLocked && !userUnlockedPlan && (trig.stateA === "TAPPED" || trig.stateA === "CONFIRMED")) {
+      if (!isPlanLocked && !userUnlockedPlan && !freshSetupBypassAutoLock && (trig.stateA === "TAPPED" || trig.stateA === "CONFIRMED")) {
         isPlanLocked = true;
         lockedAtCandleTime = curCandleT;
         const lBtn = document.getElementById("toggleLockBtn");
@@ -1760,8 +1766,13 @@
       const has15rSpace = (pathARr !== null && pathARr >= 1.5) || (pathBRr !== null && pathBRr >= 1.5);
       const wallNote = getNearbyWallNote(px, state.book.walls);
       const bookInfo = analyzeBookLiquidity(px, state.book, pathAEntry, pathATarget);
-      const oneRPrice = pathAEntry + pathARisk;
-      const curR = ((px - pathAEntry) / pathARisk);
+
+      const effEntry = (actualFillPrice && actualFillPrice > 0) ? actualFillPrice : pathAEntry;
+      const effRisk = Math.max(Math.abs(effEntry - pathAStop), minStopDist);
+      const oneRPrice = effEntry + effRisk;
+      const curR = ((px - effEntry) / effRisk);
+      const alreadyExtended = (px - pathAEntry) > effRisk * 0.5 || (px - pathAEntry) > atr * 0.85;
+      const counterTrendWeakLong = d1h === "BEAR" && bullPct < 42;
 
       let side = "WAIT";
       let verdictText = "PLANNED WATCH (WAIT FOR TAP)";
@@ -1805,64 +1816,71 @@
         verdictText = "🚨 STOP BREACHED · EXIT / CUT";
         verdictCls = "bear";
         bannerClass = "stopped-alert";
-        coachSummary = `🚨 <b>Stop Breached (${fmtPrice(pathAStop, px)})!</b> Price broke below your stop level${state.moveFlags.sharpDump ? " on a sharp red dump" : ""}. Exit/cut immediately—do NOT average down or re-enter the same broken level. Click <b>New Setup</b> to scan fresh structure.`;
+        coachSummary = `🚨 <b>Stop Breached (${fmtPrice(pathAStop, px)})!</b> Price broke below your stop level${state.moveFlags.sharpDump ? " on a sharp red dump" : ""}. Exit/cut immediately—do NOT average down or re-enter the same broken level. Click <b>New Setup</b> to cycle another level.`;
         primaryTitle = "Breached Setup · Do Not Hold";
         primaryHtml = `
           <div><span class="state-badge state-invalidated">${trig.badgeA}</span></div>
-          <div>Entry was <b>${fmtPrice(pathAEntry, px)}</b> · Hard SL <b>${fmtPrice(pathAStop, px)}</b></div>
+          <div>Entry was <b>${fmtPrice(effEntry, px)}</b> · Hard SL <b>${fmtPrice(pathAStop, px)}</b></div>
           <div style="margin-top:3px">${trig.noteA}</div>
         `;
         liveTitle = "Live Reversal Situation";
         liveHtml = `
           <div>Current price: <b class="neg">${fmtPrice(px, px)}</b> · Vol <b>${volInfo.volTag}</b></div>
-          <div style="margin-top:3px">${bookInfo.clusterNote || "Let sellers finish flushing and wait for a fresh Stage 1 zone."}</div>
+          <div style="margin-top:3px">${bookInfo.clusterNote || "Let sellers finish flushing and cycle New Setup for another level."}</div>
         `;
-      } else if (trig.stateA === "CONFIRMED") {
+      } else if (trig.stateA === "CONFIRMED" && !counterTrendWeakLong) {
         side = "LONG";
-        spotEntry = pathAEntry;
+        spotEntry = effEntry;
         spotStop = pathAStop;
         spotTarget = pathATarget;
         stageLabel = "STAGE 4: MANAGING PATH A TRADE";
-        verdictText = state.moveFlags.sharpDump ? "⚠️ PULLBACK IN TRADE · WATCH SL" : "✅ IN PATH A LONG · MANAGE";
-        verdictCls = state.moveFlags.sharpDump ? "wait" : "bull";
-        bannerClass = state.moveFlags.sharpDump ? "tapped-alert" : "confirmed-alert";
+        const extNote = alreadyExtended
+          ? ` Already past <b>${fmtPrice(pathAEntry, px)}</b> entry (+${curR.toFixed(2)}R)—if not yet filled, avoid chasing green candles; manage if already in.`
+          : "";
+        verdictText = state.moveFlags.sharpDump
+          ? "⚠️ PULLBACK IN TRADE · WATCH SL"
+          : (alreadyExtended ? "⚠️ EXTENDED PAST ENTRY · MANAGE" : "✅ IN PATH A LONG · MANAGE");
+        verdictCls = (state.moveFlags.sharpDump || alreadyExtended) ? "wait" : "bull";
+        bannerClass = (state.moveFlags.sharpDump || alreadyExtended) ? "tapped-alert" : "confirmed-alert";
         coachSummary = state.moveFlags.sharpDump
           ? `⚠️ <b>Active Path A Trade Pulling Back (${curR >= 0 ? "+" : ""}${curR.toFixed(2)}R)!</b> Vol <b>${volInfo.volTag}</b> · Bid <b>${state.book.bidImbalancePct}%</b>. Watch if it holds above <b>${fmtPrice(pathAStop, px)}</b> or cuts below.`
-          : `✅ <b>Path A Active (${curR >= 0 ? "+" : ""}${curR.toFixed(2)}R)!</b> Vol <b>${volInfo.volTag}</b> · Bid <b>${state.book.bidImbalancePct}%</b> · 1R at <b>${fmtPrice(oneRPrice, px)}</b> · TP <b>${fmtPrice(pathATarget, px)}</b> · SL <b>${fmtPrice(pathAStop, px)}</b>.${wallNote ? " " + wallNote : ""}`;
+          : `✅ <b>Path A Active (${curR >= 0 ? "+" : ""}${curR.toFixed(2)}R)!</b> Ref/Fill <b>${fmtPrice(effEntry, px)}</b> · 1R at <b>${fmtPrice(oneRPrice, px)}</b> · TP <b>${fmtPrice(pathATarget, px)}</b> · SL <b>${fmtPrice(pathAStop, px)}</b>.${extNote}${wallNote ? " " + wallNote : ""}`;
 
         primaryTitle = "Active Trade · Path A";
         primaryHtml = `
           <div><span class="state-badge state-confirmed">${trig.badgeA}</span></div>
-          <div>Entry: <strong>${fmtPrice(pathAEntry, px)}</strong> · Live: <b>${fmtPrice(px, px)}</b> (${curR >= 0 ? "+" : ""}${curR.toFixed(2)}R)</div>
+          <div>Entry/Fill: <strong>${fmtPrice(effEntry, px)}</strong> · Live: <b>${fmtPrice(px, px)}</b> (${curR >= 0 ? "+" : ""}${curR.toFixed(2)}R)</div>
           <div>SL: <span class="neg">${fmtPrice(pathAStop, px)}</span> · 1R: <b>${fmtPrice(oneRPrice, px)}</b> · TP: <span class="pos">${fmtPrice(pathATarget, px)}</span> (${pathARr ? pathARr.toFixed(2) + "R" : "--"})</div>
         `;
         liveTitle = "Live Situation & Continuation (No Extra Entry)";
         liveHtml = `
-          <div><b>Vol ${volInfo.volTag}</b> · ${bookInfo.clusterNote}</div>
+          <div><b>${alreadyExtended ? "Past Entry — Do Not Chase" : "Vol " + volInfo.volTag}</b> · ${bookInfo.clusterNote}</div>
           <div style="margin-top:3px">${bookInfo.pathBlockNote || wallNote || (px >= oneRPrice ? "At/above 1R: take 50–70% partial and move SL to Break-Even." : "Already in Path A—skip Path B and watch closes toward 1R/TP.")}</div>
         `;
-      } else if (trig.stateA === "TAPPED") {
+      } else if (trig.stateA === "TAPPED" || (trig.stateA === "CONFIRMED" && counterTrendWeakLong)) {
         side = "LONG";
-        spotEntry = pathAEntry;
+        spotEntry = effEntry;
         spotStop = pathAStop;
         spotTarget = pathATarget;
-        stageLabel = "STAGE 3: TAPPED — WAIT CLOSE";
-        verdictText = "🔔 ZONE TAPPED · WAIT CLOSE";
+        stageLabel = counterTrendWeakLong ? "STAGE 2/3: COUNTER-1H CAUTION" : "STAGE 3: TAPPED — WAIT CLOSE";
+        verdictText = counterTrendWeakLong ? "⚠️ 1H BEAR · WAIT CONFIRMATION" : "🔔 ZONE TAPPED · WAIT CLOSE";
         verdictCls = "wait";
         bannerClass = "tapped-alert";
-        coachSummary = `🔔 <b>Path A Zone Tapped (${fmtPrice(pathAEntry, px)})!</b> Vol <b>${volInfo.volTag}</b> · Bid <b>${state.book.bidImbalancePct}%</b>. Wait for candle hold/close above <b>${fmtPrice(pathAEntry, px)}</b> with SL at <b>${fmtPrice(pathAStop, px)}</b>.`;
+        coachSummary = counterTrendWeakLong
+          ? `⚠️ <b>1H Trend is BEAR (${zone} vs EQ ${fmtPrice(eq50, px)}, Vol ${volInfo.volTag}).</b> Level <b>${fmtPrice(pathAEntry, px)}</b> is near price, but counter-1H longs need strong confirmation/volume—do not auto-confirm weak calm pushes.`
+          : `🔔 <b>Path A Zone Tapped (${fmtPrice(pathAEntry, px)})!</b> Vol <b>${volInfo.volTag}</b> · Bid <b>${state.book.bidImbalancePct}%</b>. Wait for candle hold/close above <b>${fmtPrice(pathAEntry, px)}</b> with SL at <b>${fmtPrice(pathAStop, px)}</b>.`;
 
-        primaryTitle = "Path A · Zone Tapped";
+        primaryTitle = `Path A · Variant #${(setupVariantIndex % 3) + 1}`;
         primaryHtml = `
-          <div><span class="state-badge state-tapped">${trig.badgeA}</span></div>
+          <div><span class="state-badge state-tapped">${counterTrendWeakLong ? "⚠️ WAIT CONFIRMATION" : trig.badgeA}</span></div>
           <div><b>Anchor:</b> ${pathAAnchorLabel}</div>
           <div>Entry: <strong>${fmtPrice(pathAEntry, px)}</strong> · SL: <span class="neg">${fmtPrice(pathAStop, px)}</span> · TP: <span class="pos">${fmtPrice(pathATarget, px)}</span> (${pathARr ? pathARr.toFixed(2) + "R" : "--"})</div>
           <div style="margin-top:3px">${trig.noteA}</div>
         `;
-        liveTitle = "Live Book & Volume While Waiting Close";
+        liveTitle = "Alternative / Bear & Liquidity Check";
         liveHtml = `
-          <div><b>Vol ${volInfo.volTag}</b> · Bid <b>${state.book.bidImbalancePct}%</b></div>
-          <div style="margin-top:3px">${volInfo.absorptionNote || bookInfo.clusterNote || "Wait for confirmation close above entry."}</div>
+          <div><b>1H ${d1h}</b> · <b>Vol ${volInfo.volTag}</b> · Bid <b>${state.book.bidImbalancePct}%</b></div>
+          <div style="margin-top:3px">${bearAnchor ? `Alt Bear Ref: <b>${bearAnchor.label}</b> (SL ${fmtPrice(bearAnchor.stop, px)})` : (bookInfo.clusterNote || "Wait for confirmation close above entry.")}</div>
         `;
       } else {
         side = "WAIT";
@@ -1872,9 +1890,9 @@
         const spikeNote = state.moveFlags.overextendedSpike
           ? ` Impulse just spiked with RSI ${rsi !== null ? rsi.toFixed(1) : "high"}—avoid chasing the top.`
           : "";
-        coachSummary = `Do NOT market-buy right now (${zone} vs EQ ${fmtPrice(eq50, px)}, Vol ${volInfo.volTag}, Bid ${state.book.bidImbalancePct}%).${spikeNote}${wallNote ? " " + wallNote : ""} Watch Path A pullback (<b>${fmtPrice(pathAEntry, px)}</b>) or Path B breakout above <b>${fmtPrice(brkRefHi, px)}</b>.`;
+        coachSummary = `Do NOT market-buy right now (${zone} vs EQ ${fmtPrice(eq50, px)}, 1H ${d1h}, Vol ${volInfo.volTag}, Bid ${state.book.bidImbalancePct}%).${spikeNote}${wallNote ? " " + wallNote : ""} Watch Path A pullback (<b>${fmtPrice(pathAEntry, px)}</b>) or Path B breakout above <b>${fmtPrice(brkRefHi, px)}</b>.`;
 
-        primaryTitle = "Path A · Pullback / Dip (Primary)";
+        primaryTitle = `Path A · Pullback / Dip (#${(setupVariantIndex % 3) + 1})`;
         primaryHtml = `
           <div><span class="state-badge ${getBadgeStateClass(trig.stateA)}">${trig.badgeA}</span></div>
           <div><b>Anchor:</b> ${pathAAnchorLabel}</div>
@@ -1885,7 +1903,7 @@
         liveHtml = `
           <div><span class="state-badge ${getBadgeStateClass(trig.stateB)}">${trig.badgeB}</span></div>
           <div>Break &gt; <b>${fmtPrice(brkRefHi, px)}</b> → Entry <strong>${fmtPrice(pathBEntry, px)}</strong> · SL <span class="neg">${fmtPrice(pathBStop, px)}</span> · TP <span class="pos">${fmtPrice(pathBTarget, px)}</span> (${pathBRr ? pathBRr.toFixed(2) + "R" : "--"})</div>
-          <div style="margin-top:3px">Once Path A triggers, this card switches to live trade management.</div>
+          <div style="margin-top:3px">${bearAnchor ? `Bear Ref: <b>${bearAnchor.label}</b>` : "Click New Setup to cycle #1/#2/#3 zones."}</div>
         `;
       }
 
@@ -2578,6 +2596,7 @@
             } else if (!last || candle.t > last.t) {
               state.klines.push(candle);
               if (state.klines.length > 100) state.klines.shift();
+              freshSetupBypassAutoLock = false;
             }
             state.price = candle.c;
             updateMetricsAndBadges();
@@ -2705,6 +2724,8 @@
         document.querySelectorAll("#detailTfGroup .tf-btn").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
         activeTf = btn.dataset.tf;
+        setupVariantIndex = 0;
+        freshSetupBypassAutoLock = false;
         userUnlockedPlan = false;
         unlockPlanState(false);
         const nextUrl = new URL(window.location.href);
@@ -2714,9 +2735,12 @@
       });
     });
 
-    document.getElementById("newSetupBtn").addEventListener("click", () => {
-      userUnlockedPlan = false;
-      unlockPlanState(false);
+    document.getElementById("newSetupBtn").addEventListener("click", (e) => {
+      setupVariantIndex = (setupVariantIndex + 1) % 3;
+      e.target.textContent = `New Setup (#${setupVariantIndex + 1})`;
+      freshSetupBypassAutoLock = true;
+      userUnlockedPlan = true;
+      unlockPlanState(true);
       updateMetricsAndBadges();
       scheduleChartRedraw();
     });
@@ -2727,6 +2751,7 @@
       } else {
         isPlanLocked = true;
         userUnlockedPlan = false;
+        freshSetupBypassAutoLock = false;
         lockedAtCandleTime = state.klines.at(-1)?.t || Date.now();
         const btn = document.getElementById("toggleLockBtn");
         btn.classList.add("active");
@@ -2739,6 +2764,8 @@
 
     document.getElementById("refModeSelect").addEventListener("change", (e) => {
       refMode = e.target.value;
+      setupVariantIndex = 0;
+      freshSetupBypassAutoLock = false;
       userUnlockedPlan = false;
       unlockPlanState(false);
       updateMetricsAndBadges();
@@ -2755,6 +2782,12 @@
       newsClear = e.target.checked;
       updateMetricsAndBadges();
     });
+    document.getElementById("actualFillInput").addEventListener("input", (e) => {
+      const val = parseFloat(e.target.value);
+      actualFillPrice = (!isNaN(val) && val > 0) ? val : null;
+      updateMetricsAndBadges();
+      scheduleChartRedraw();
+    });
     document.getElementById("acctBalInput").addEventListener("input", (e) => {
       accountBalance = Math.max(100, parseFloat(e.target.value) || 5000);
       updateMetricsAndBadges();
@@ -2767,6 +2800,8 @@
       sessionStats.wins += 1;
       sessionStats.consecLosses = 0;
       sessionStats.netR = Number((sessionStats.netR + 1.5).toFixed(2));
+      setupVariantIndex = 0;
+      freshSetupBypassAutoLock = false;
       userUnlockedPlan = false;
       unlockPlanState(false);
       updateMetricsAndBadges();
@@ -2775,12 +2810,16 @@
       sessionStats.losses += 1;
       sessionStats.consecLosses += 1;
       sessionStats.netR = Number((sessionStats.netR - 1.0).toFixed(2));
+      setupVariantIndex = 0;
+      freshSetupBypassAutoLock = false;
       userUnlockedPlan = false;
       unlockPlanState(false);
       updateMetricsAndBadges();
     });
     document.getElementById("resetSessionBtn").addEventListener("click", () => {
       sessionStats = { wins: 0, losses: 0, consecLosses: 0, netR: 0 };
+      setupVariantIndex = 0;
+      freshSetupBypassAutoLock = false;
       userUnlockedPlan = false;
       unlockPlanState(false);
       updateMetricsAndBadges();
