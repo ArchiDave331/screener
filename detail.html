@@ -706,6 +706,7 @@
     <span>24h Rng <b id="mRange">--</b></span>
     <span>NATR 14 <b id="mNatr" class="cyan">--</b></span>
     <span>RSI 14 <b id="mRsi">--</b></span>
+    <span>Vol Ratio <b id="mVolRatio">--</b></span>
     <span>Open Int. <b id="mOi">--</b></span>
     <span>Funding <b id="mFund">--</b></span>
     <span>Taker B/S <b id="mTaker">--</b></span>
@@ -1233,6 +1234,74 @@
       };
     }
 
+    function analyzeVolumeAndAbsorption(klines) {
+      if (!klines || klines.length < 6) {
+        return { volRatio: null, volTag: "--", absorptionSide: null, absorptionNote: null };
+      }
+      const closed = klines.slice(0, -1);
+      const lookback = closed.slice(-20);
+      const avgVol = lookback.length ? lookback.reduce((s, k) => s + (k.v || 0), 0) / lookback.length : 0;
+      const cur = klines.at(-1);
+      const refBar = (cur.v > 0 && avgVol > 0) ? cur : (closed.at(-1) || cur);
+      const volRatio = avgVol > 0 ? (refBar.v || 0) / avgVol : null;
+
+      let volTag = "--";
+      if (volRatio !== null) {
+        if (volRatio >= 1.5) volTag = `${volRatio.toFixed(1)}x EXPANSION`;
+        else if (volRatio <= 0.75) volTag = `${volRatio.toFixed(2)}x LOW/CALM`;
+        else volTag = `${volRatio.toFixed(2)}x NORMAL`;
+      }
+
+      let absorptionSide = null;
+      let absorptionNote = null;
+      for (const bar of [closed.at(-1), cur]) {
+        if (!bar) continue;
+        const rng = bar.h - bar.l;
+        const bVolRatio = avgVol > 0 ? (bar.v || 0) / avgVol : 1;
+        if (rng <= 0 || bVolRatio < 1.2) continue;
+        const upperWick = bar.h - Math.max(bar.o, bar.c);
+        const lowerWick = Math.min(bar.o, bar.c) - bar.l;
+        if (lowerWick / rng >= 0.45) {
+          absorptionSide = "bull";
+          absorptionNote = `Bull absorption wick (${bVolRatio.toFixed(1)}x vol) rejecting lows.`;
+          break;
+        }
+        if (upperWick / rng >= 0.45) {
+          absorptionSide = "bear";
+          absorptionNote = `Bear rejection wick (${bVolRatio.toFixed(1)}x vol) capping highs.`;
+          break;
+        }
+      }
+
+      return { volRatio, volTag, absorptionSide, absorptionNote };
+    }
+
+    function analyzeBookLiquidity(px, book, entry, target) {
+      const bids = book?.bids || [];
+      const asks = book?.asks || [];
+      const topBid = [...bids].sort((a, b) => b.usd - a.usd)[0] || null;
+      const topAsk = [...asks].sort((a, b) => b.usd - a.usd)[0] || null;
+
+      let clusterNote = "";
+      if (topBid && topAsk) {
+        clusterNote = `Top Bid $${fmtUsdShort(topBid.usd)} @ ${fmtPrice(topBid.price, px)} vs Top Ask $${fmtUsdShort(topAsk.usd)} @ ${fmtPrice(topAsk.price, px)}.`;
+      }
+
+      let pathBlockNote = null;
+      if (entry && target && asks.length) {
+        const hiBound = Math.max(entry, target);
+        const loBound = Math.min(entry, target);
+        const heavyAskInPath = asks
+          .filter(a => a.price > loBound && a.price < hiBound)
+          .sort((a, b) => b.usd - a.usd)[0];
+        if (heavyAskInPath && heavyAskInPath.usd >= (book.threshold || 10000) * 0.65) {
+          pathBlockNote = `Ask cluster $${fmtUsdShort(heavyAskInPath.usd)} at ${fmtPrice(heavyAskInPath.price, px)} sits before TP ${fmtPrice(target, px)}—consider partial/trail there.`;
+        }
+      }
+
+      return { topBid, topAsk, clusterNote, pathBlockNote };
+    }
+
     function detectConsolidationUnderHigh(klines, autoLv, atr) {
       if (!klines || klines.length < 10 || !autoLv?.hi || !atr) return null;
       const recent = klines.slice(-8);
@@ -1352,7 +1421,7 @@
       return candidates[0] || null;
     }
 
-    function evaluateLiveTriggerStates(klines, px, rsi, pathA, pathB) {
+    function evaluateLiveTriggerStates(klines, px, rsi, pathA, pathB, volInfo) {
       const closedBars = klines.slice(0, -1);
       const lastClosed = closedBars.at(-1);
       const prevClosed = closedBars.at(-2);
@@ -1372,10 +1441,11 @@
       } else {
         const tappedInRecent = recentClosed4.some(k => k.l <= pathA.zoneTop && k.h >= pathA.zoneBot) || (px <= pathA.zoneTop && px >= pathA.zoneBot) || (curCandle && curCandle.l <= pathA.zoneTop);
         const bullishBounceClose = lastClosed && lastClosed.c > pathA.entry && lastClosed.c > lastClosed.o && (rsi === null || rsi >= 46);
-        if (tappedInRecent && bullishBounceClose) {
+        const bullAbsorption = volInfo?.absorptionSide === "bull" && px >= pathA.entry * 0.998;
+        if (tappedInRecent && (bullishBounceClose || bullAbsorption)) {
           stateA = "CONFIRMED";
           badgeA = "✅ CONFIRMED — ACTIVE TRADE";
-          noteA = `Zone tapped & closed green above ${fmtPrice(pathA.entry, px)}. Manage active trade toward TP ${fmtPrice(pathA.target, px)} (SL ${fmtPrice(pathA.stop, px)}).`;
+          noteA = `${bullAbsorption ? volInfo.absorptionNote + " " : ""}Manage active trade toward TP ${fmtPrice(pathA.target, px)} (SL ${fmtPrice(pathA.stop, px)}).`;
         } else if (tappedInRecent) {
           stateA = "TAPPED";
           badgeA = "🔔 ZONE TAPPED — WAIT FOR CLOSE";
@@ -1524,6 +1594,7 @@
       valInfo: { pdh: null, pdl: null, vwap: null, poc: null, vah: null, val: null },
       coilUnderHigh: null,
       moveFlags: { sharpDump: false, overextendedSpike: false },
+      volInfo: { volRatio: null, volTag: "--", absorptionSide: null, absorptionNote: null },
       book: { bids: [], asks: [], walls: [], bidTot: 0, askTot: 0, bidImbalancePct: 50, threshold: 10000 },
       smcLocal: null,
       smc1h: null,
@@ -1562,6 +1633,7 @@
       const eq50 = state.smcLocal?.eq50 || ((autoLv.hi + autoLv.lo) / 2);
       const zone = px >= eq50 ? "PREMIUM" : "DISCOUNT";
       const d1h = state.smc1h?.trendDirection || "RANGE";
+      const volInfo = state.volInfo || { volRatio: null, volTag: "--", absorptionSide: null, absorptionNote: null };
 
       const bullAnchor = findBestZoneAnchor("bull", px, atr, state.smcLocal, state.sess, state.valInfo, autoLv);
       const bearAnchor = findBestZoneAnchor("bear", px, atr, state.smcLocal, state.sess, state.valInfo, autoLv);
@@ -1578,6 +1650,13 @@
         if (rsi >= 48 && rsi <= 60 && d1h === "BULL") bullScore += 12;
         else if (rsi < 45) bearScore += 8;
       }
+
+      if (volInfo.volRatio !== null) {
+        if (volInfo.volRatio >= 1.4 && state.smcLocal?.trendDirection === "BULL") bullScore += 8;
+        else if (volInfo.volRatio <= 0.75) waitScore += 6;
+      }
+      if (volInfo.absorptionSide === "bull") bullScore += 10;
+      else if (volInfo.absorptionSide === "bear") bearScore += 8;
 
       if (state.oiChange24hPct !== null) {
         if (state.oiChange24hPct > 2) bullScore += 8;
@@ -1644,7 +1723,8 @@
       const trig = evaluateLiveTriggerStates(
         state.klines, px, rsi,
         { entry: pathAEntry, stop: pathAStop, target: pathATarget, zoneTop: pathAZoneTop, zoneBot: pathAZoneBot },
-        { brkLevel: brkRefHi, entry: pathBEntry, stop: pathBStop }
+        { brkLevel: brkRefHi, entry: pathBEntry, stop: pathBStop },
+        volInfo
       );
 
       const curCandleT = state.klines.at(-1)?.t || 0;
@@ -1677,6 +1757,7 @@
       const breakerLocked = sessionStats.consecLosses >= 3 || sessionStats.netR <= -2.0;
       const has15rSpace = (pathARr !== null && pathARr >= 1.5) || (pathBRr !== null && pathBRr >= 1.5);
       const wallNote = getNearbyWallNote(px, state.book.walls);
+      const bookInfo = analyzeBookLiquidity(px, state.book, pathAEntry, pathATarget);
       const oneRPrice = pathAEntry + pathARisk;
       const curR = ((px - pathAEntry) / pathARisk);
 
@@ -1731,8 +1812,8 @@
         `;
         liveTitle = "Live Reversal Situation";
         liveHtml = `
-          <div>Current price: <b class="neg">${fmtPrice(px, px)}</b> (${state.moveFlags.sharpDump ? "Sharp drop detected" : "Below invalidation"})</div>
-          <div style="margin-top:3px">Let sellers finish flushing and wait for a fresh Stage 1 zone + structure shift.</div>
+          <div>Current price: <b class="neg">${fmtPrice(px, px)}</b> · Vol <b>${volInfo.volTag}</b></div>
+          <div style="margin-top:3px">${bookInfo.clusterNote || "Let sellers finish flushing and wait for a fresh Stage 1 zone."}</div>
         `;
       } else if (trig.stateA === "CONFIRMED") {
         side = "LONG";
@@ -1744,8 +1825,8 @@
         verdictCls = state.moveFlags.sharpDump ? "wait" : "bull";
         bannerClass = state.moveFlags.sharpDump ? "tapped-alert" : "confirmed-alert";
         coachSummary = state.moveFlags.sharpDump
-          ? `⚠️ <b>Active Path A Trade Pulling Back (${curR >= 0 ? "+" : ""}${curR.toFixed(2)}R)!</b> A red pullback candle is testing toward your <b>${fmtPrice(pathAStop, px)}</b> stop. Do NOT open another long on top—watch if it holds above <b>${fmtPrice(pathAStop, px)}</b> or cuts below.`
-          : `✅ <b>Path A Active (${curR >= 0 ? "+" : ""}${curR.toFixed(2)}R)!</b> Entry <b>${fmtPrice(pathAEntry, px)}</b> · 1R Scale at <b>${fmtPrice(oneRPrice, px)}</b> · TP <b>${fmtPrice(pathATarget, px)}</b> · Hard SL <b>${fmtPrice(pathAStop, px)}</b>.${wallNote ? " " + wallNote : ""}`;
+          ? `⚠️ <b>Active Path A Trade Pulling Back (${curR >= 0 ? "+" : ""}${curR.toFixed(2)}R)!</b> Vol <b>${volInfo.volTag}</b> · Bid <b>${state.book.bidImbalancePct}%</b>. Watch if it holds above <b>${fmtPrice(pathAStop, px)}</b> or cuts below.`
+          : `✅ <b>Path A Active (${curR >= 0 ? "+" : ""}${curR.toFixed(2)}R)!</b> Vol <b>${volInfo.volTag}</b> · Bid <b>${state.book.bidImbalancePct}%</b> · 1R at <b>${fmtPrice(oneRPrice, px)}</b> · TP <b>${fmtPrice(pathATarget, px)}</b> · SL <b>${fmtPrice(pathAStop, px)}</b>.${wallNote ? " " + wallNote : ""}`;
 
         primaryTitle = "Active Trade · Path A";
         primaryHtml = `
@@ -1755,8 +1836,8 @@
         `;
         liveTitle = "Live Situation & Continuation (No Extra Entry)";
         liveHtml = `
-          <div><b>Continuity Read:</b> You are already in Path A—skip Path B rather than stacking a second entry on the same impulse.</div>
-          <div style="margin-top:3px">${wallNote || (px >= oneRPrice ? "At/above 1R: take 50–70% partial and move SL to Break-Even." : "Watch candle closes and volume as price works toward 1R and TP.")}</div>
+          <div><b>Vol ${volInfo.volTag}</b> · ${bookInfo.clusterNote}</div>
+          <div style="margin-top:3px">${bookInfo.pathBlockNote || wallNote || (px >= oneRPrice ? "At/above 1R: take 50–70% partial and move SL to Break-Even." : "Already in Path A—skip Path B and watch closes toward 1R/TP.")}</div>
         `;
       } else if (trig.stateA === "TAPPED") {
         side = "LONG";
@@ -1767,7 +1848,7 @@
         verdictText = "🔔 ZONE TAPPED · WAIT CLOSE";
         verdictCls = "wait";
         bannerClass = "tapped-alert";
-        coachSummary = `🔔 <b>Path A Zone Tapped (${fmtPrice(pathAEntry, px)})!</b> Do NOT blind-limit—wait for a candle hold/close above <b>${fmtPrice(pathAEntry, px)}</b> with hard SL at <b>${fmtPrice(pathAStop, px)}</b>.`;
+        coachSummary = `🔔 <b>Path A Zone Tapped (${fmtPrice(pathAEntry, px)})!</b> Vol <b>${volInfo.volTag}</b> · Bid <b>${state.book.bidImbalancePct}%</b>. Wait for candle hold/close above <b>${fmtPrice(pathAEntry, px)}</b> with SL at <b>${fmtPrice(pathAStop, px)}</b>.`;
 
         primaryTitle = "Path A · Zone Tapped";
         primaryHtml = `
@@ -1776,10 +1857,10 @@
           <div>Entry: <strong>${fmtPrice(pathAEntry, px)}</strong> · SL: <span class="neg">${fmtPrice(pathAStop, px)}</span> · TP: <span class="pos">${fmtPrice(pathATarget, px)}</span> (${pathARr ? pathARr.toFixed(2) + "R" : "--"})</div>
           <div style="margin-top:3px">${trig.noteA}</div>
         `;
-        liveTitle = "Live Situation While Waiting Close";
+        liveTitle = "Live Book & Volume While Waiting Close";
         liveHtml = `
-          <div>${wallNote || "Do not enter mid-flush—wait for confirmation close."}</div>
-          <div style="margin-top:3px">If price closes below <b>${fmtPrice(pathAStop, px)}</b>, setup is invalidated.</div>
+          <div><b>Vol ${volInfo.volTag}</b> · Bid <b>${state.book.bidImbalancePct}%</b></div>
+          <div style="margin-top:3px">${volInfo.absorptionNote || bookInfo.clusterNote || "Wait for confirmation close above entry."}</div>
         `;
       } else {
         side = "WAIT";
@@ -1789,7 +1870,7 @@
         const spikeNote = state.moveFlags.overextendedSpike
           ? ` Impulse just spiked with RSI ${rsi !== null ? rsi.toFixed(1) : "high"}—avoid chasing the top.`
           : "";
-        coachSummary = `Do NOT market-buy right now (${zone} vs EQ ${fmtPrice(eq50, px)}, NATR ${natrPct.toFixed(2)}%, Wait ${waitPct}%).${spikeNote}${wallNote ? " " + wallNote : ""} Watch Path A pullback (<b>${fmtPrice(pathAEntry, px)}</b>) or Path B breakout above <b>${fmtPrice(brkRefHi, px)}</b>.`;
+        coachSummary = `Do NOT market-buy right now (${zone} vs EQ ${fmtPrice(eq50, px)}, Vol ${volInfo.volTag}, Bid ${state.book.bidImbalancePct}%).${spikeNote}${wallNote ? " " + wallNote : ""} Watch Path A pullback (<b>${fmtPrice(pathAEntry, px)}</b>) or Path B breakout above <b>${fmtPrice(brkRefHi, px)}</b>.`;
 
         primaryTitle = "Path A · Pullback / Dip (Primary)";
         primaryHtml = `
@@ -1814,7 +1895,7 @@
       const pathBCopy = `Path B [${trig.stateB}] (Break > ${fmtPrice(brkRefHi, px)}): Entry ${fmtPrice(pathBEntry, px)} | SL ${fmtPrice(pathBStop, px)} | TP ${fmtPrice(pathBTarget, px)} (${pathBRr ? pathBRr.toFixed(2) + "R" : "--"})`;
 
       return {
-        px, autoLv, atr, natrPct, isHighVol, rsi, sessInfo, eq50, zone, d1h,
+        px, autoLv, atr, natrPct, isHighVol, rsi, sessInfo, eq50, zone, d1h, volInfo, bookInfo,
         bullPct, bearPct, waitPct, pathAAnchorLabel,
         pathAEntry, pathAStop, pathATarget, pathARr,
         brkRefHi, pathBEntry, pathBStop, pathBTarget, pathBRr,
@@ -1843,21 +1924,21 @@
       const px = state.price || state.klines.at(-1)?.c || 0;
       if (!showAdvisor || !state.klines.length || !px) return;
       const m = computeModelSnapshot();
-      const { natrPct, isHighVol, rsi, sessInfo, eq50, zone, d1h, bullPct, bearPct, waitPct, pathAAnchorLabel, pathAEntry, pathAStop, pathATarget, pathARr, brkRefHi, pathBEntry, pathBStop, pathBTarget, pathBRr, trig, has15rSpace, costRatioPct, costOk, posUsdt, riskDollars, verdictText, verdictCls, stageLabel, coachSummary, bannerClass, primaryTitle, primaryHtml, liveTitle, liveHtml, pathACopy, pathBCopy } = m;
+      const { natrPct, isHighVol, rsi, sessInfo, eq50, zone, d1h, volInfo, bookInfo, bullPct, bearPct, waitPct, pathAAnchorLabel, pathAEntry, pathAStop, pathATarget, pathARr, brkRefHi, pathBEntry, pathBStop, pathBTarget, pathBRr, trig, has15rSpace, costRatioPct, costOk, posUsdt, riskDollars, verdictText, verdictCls, stageLabel, coachSummary, bannerClass, primaryTitle, primaryHtml, liveTitle, liveHtml, pathACopy, pathBCopy } = m;
 
       document.getElementById("recBullPct").textContent = `${bullPct}%`;
       document.getElementById("recBearPct").textContent = `${bearPct}%`;
       document.getElementById("recWaitPct").textContent = `${waitPct}%`;
       document.getElementById("recSplitSummary").textContent = `Bull ${bullPct}% · Wait ${waitPct}% · Bear ${bearPct}%`;
 
-      document.getElementById("recBullTag").textContent = `1H ${d1h} · ${rsi !== null ? "RSI " + rsi.toFixed(1) : "RSI --"} · Bid ${state.book.bidImbalancePct}% · ${pathAAnchorLabel}`;
+      document.getElementById("recBullTag").textContent = `1H ${d1h} · ${rsi !== null ? "RSI " + rsi.toFixed(1) : "RSI --"} · Vol ${volInfo.volTag} · Bid ${state.book.bidImbalancePct}%`;
       document.getElementById("recBearTag").textContent = `${zone} vs EQ ${fmtPrice(eq50, px)} · ${state.moveFlags.sharpDump ? "Sharp drop detected" : state.sweep?.type === "bear" ? "Upper sweep detected" : "Watch rejection / breakdown"}`;
 
       document.getElementById("recBarBull").style.width = `${bullPct}%`;
       document.getElementById("recBarWait").style.width = `${waitPct}%`;
       document.getElementById("recBarBear").style.width = `${bearPct}%`;
 
-      document.getElementById("recWaitNote").textContent = `${sessInfo.name} UTC · ${natrPct.toFixed(3)}% NATR${isHighVol ? " (HIGH VOL)" : ""} · ${state.coilUnderHigh ? "Consolidating under ~" + fmtPrice(state.coilUnderHigh.refHigh, px) : "Scanning zones"}${isPlanLocked ? " · 🔒 LOCKED" : ""}`;
+      document.getElementById("recWaitNote").textContent = `${sessInfo.name} UTC · ${natrPct.toFixed(3)}% NATR${isHighVol ? " (HIGH VOL)" : ""} · ${bookInfo.clusterNote}${isPlanLocked ? " · 🔒 LOCKED" : ""}`;
 
       const vBadge = document.getElementById("recVerdictBadge");
       vBadge.textContent = verdictText;
@@ -1886,9 +1967,9 @@
       document.getElementById("cardLiveBody").innerHTML = liveHtml;
 
       document.getElementById("cardRulesBody").innerHTML = `
-        <div><b>Time-Stop (4.1):</b> Exit at market if no progress in 3–5 candles.</div>
-        <div><b>Scale &amp; BE (4.2–4.3):</b> Close 50–70% at 1R, move SL to break-even.</div>
-        <div><b>Breaker (5.2–5.3):</b> 2 losses = 30m break · 3 losses or -2R = stop for day.</div>
+        <div><b>Vol &amp; Book:</b> <b>${volInfo.volTag}</b> · Bid <b>${state.book.bidImbalancePct}%</b> / Ask <b>${100 - state.book.bidImbalancePct}%</b></div>
+        <div><b>Time-Stop &amp; 1R:</b> Exit if no move in 3–5 bars · 50–70% at 1R → BE.</div>
+        <div><b>Breaker:</b> 2 losses = 30m break · 3 losses or -2R = stop for day.</div>
       `;
 
       document.getElementById("breakerStatusTxt").textContent = `Session: ${sessionStats.wins}W / ${sessionStats.losses}L (${sessionStats.consecLosses} streak) · ${sessionStats.netR >= 0 ? "+" : ""}${sessionStats.netR.toFixed(1)}R`;
@@ -1896,7 +1977,7 @@
       latestOrderText = `${SYMBOL} (${activeTf}) — ${verdictText} | Bull ${bullPct}% · Bear ${bearPct}% · Wait ${waitPct}%\n${pathACopy}\n${pathBCopy}`;
       latestMarkdown = [
         `### ${SYMBOL} (${activeTf}) @ ${fmtPrice(px, px)} — ${verdictText}`,
-        `- **BULL:** ${bullPct}% · **BEAR:** ${bearPct}% · **WAIT:** ${waitPct}%`,
+        `- **BULL:** ${bullPct}% · **BEAR:** ${bearPct}% · **WAIT:** ${waitPct}% · **VOL:** ${volInfo.volTag} · **BID:** ${state.book.bidImbalancePct}%`,
         `- **${pathACopy}**`,
         `- **${pathBCopy}**`
       ].join("\n");
@@ -1924,9 +2005,11 @@
       const { bids, asks, walls, bidTot, askTot, bidImbalancePct, threshold } = state.book;
       const refPx = state.price || state.klines.at(-1)?.c || (bids[0]?.price || asks[0]?.price || 1);
 
+      const topBid = [...bids].sort((a, b) => b.usd - a.usd)[0];
+      const topAsk = [...asks].sort((a, b) => b.usd - a.usd)[0];
       const wallTxt = walls.length
         ? walls.map(w => `${w.side === "bid" ? "Bid" : "Ask"} ${fmtUsdShort(w.usd)} @ ${fmtPrice(w.price, refPx)}`).join(" · ")
-        : "None in top 20";
+        : (topBid && topAsk ? `Top Bid $${fmtUsdShort(topBid.usd)} @ ${fmtPrice(topBid.price, refPx)} · Top Ask $${fmtUsdShort(topAsk.usd)} @ ${fmtPrice(topAsk.price, refPx)}` : "None in top 20");
       document.getElementById("mWallsSummary").textContent = wallTxt;
       document.getElementById("stWalls").textContent = wallTxt;
 
@@ -1950,6 +2033,9 @@
       if (topWall) {
         bigEl.textContent = `🔥 ${topWall.side.toUpperCase()} ${fmtUsd(topWall.usd)} @ ${fmtPrice(topWall.price, refPx)}`;
         bigEl.className = topWall.side === "bid" ? "pos" : "neg";
+      } else if (topBid && topAsk) {
+        bigEl.textContent = `Cluster: B $${fmtUsdShort(topBid.usd)} / A $${fmtUsdShort(topAsk.usd)}`;
+        bigEl.className = bidImbalancePct >= 55 ? "pos" : bidImbalancePct <= 45 ? "neg" : "";
       } else {
         bigEl.textContent = "No 2.5x wall in top 20";
         bigEl.className = "";
@@ -1992,6 +2078,11 @@
         rsiEl.textContent = "--";
         rsiEl.className = "";
       }
+
+      state.volInfo = analyzeVolumeAndAbsorption(state.klines);
+      const volEl = document.getElementById("mVolRatio");
+      volEl.textContent = state.volInfo.volRatio !== null ? `${state.volInfo.volRatio.toFixed(2)}x` : "--";
+      volEl.className = state.volInfo.volRatio !== null ? (state.volInfo.volRatio >= 1.5 ? "pos" : state.volInfo.volRatio <= 0.75 ? "warn" : "") : "";
 
       const sessInfo = getCurrentSessionLabelUtc();
       const sWinEl = document.getElementById("mSessWindow");
@@ -2775,6 +2866,7 @@
         valueAndDailyLevels: state.valInfo,
         coilUnderHigh: state.coilUnderHigh,
         moveFlags: state.moveFlags,
+        volInfo: state.volInfo,
         structure1h: state.smc1h ? {
           direction: state.smc1h.trendDirection,
           lastBos: state.smc1h.lastBos,
