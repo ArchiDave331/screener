@@ -403,6 +403,11 @@
       color: var(--cyan);
       margin-bottom: 5px;
     }
+    .dual-line {
+      margin-top: 5px;
+      padding-top: 5px;
+      border-top: 1px dashed #222a38;
+    }
 
     .gate-bar {
       display: flex;
@@ -750,7 +755,7 @@
     <div class="rec-actions-row">
       <div class="rr-pills">
         <span id="recVerdictBadge" class="verdict-chip wait">STAND ASIDE</span>
-        <span id="recStratBadge" class="strat-chip">STAGE: PLANNING</span>
+        <span id="recStratBadge" class="strat-chip">SETUP #1 · NY READY</span>
         <span class="rr-chip">Space: <b id="recSpaceStatus" class="warn">--</b></span>
         <span class="rr-chip">Cost Ratio: <b id="recCostStatus">--</b></span>
         <span class="rr-chip">Size: <b id="recSizeChip" class="cyan">--</b></span>
@@ -763,17 +768,17 @@
     </div>
 
     <div id="recAdviceBanner" class="advice-banner">
-      <div class="advice-banner-title">Live Trigger &amp; Trade Management Read</div>
+      <div class="advice-banner-title">Live Trigger &amp; NY Session Read</div>
       <div id="recCoachSummary">Analyzing structure, consolidation location, RSI reset, and flow...</div>
     </div>
 
     <div class="three-cards-grid">
       <div id="cardPrimaryBox" class="rec-box">
-        <h4 id="cardPrimaryTitle">Path A · Pullback / Dip Plan</h4>
+        <h4 id="cardPrimaryTitle">Setup #1 · Long &amp; Short Plan</h4>
         <div id="cardPrimaryBody">--</div>
       </div>
       <div id="cardLiveBox" class="rec-box">
-        <h4 id="cardLiveTitle">Live Situation &amp; Continuation</h4>
+        <h4 id="cardLiveTitle">Live Situation &amp; NY Session Levels</h4>
         <div id="cardLiveBody">--</div>
       </div>
       <div class="rec-box">
@@ -1692,23 +1697,35 @@
       const minStopDist = Math.max(atr * 0.65, px * 0.0012);
       let pathAEntry, pathAStop, pathATarget, pathAZoneTop, pathAZoneBot, pathAAnchorLabel;
       let brkRefHi, pathBEntry, pathBStop, pathBTarget;
+      let shortEntry, shortStop, shortTarget, shortAnchorLabel;
 
       if (isPlanLocked && lockedPlanLevels) {
-        ({ pathAEntry, pathAStop, pathATarget, pathAZoneTop, pathAZoneBot, pathAAnchorLabel, brkRefHi, pathBEntry, pathBStop, pathBTarget } = lockedPlanLevels);
+        ({
+          pathAEntry, pathAStop, pathATarget, pathAZoneTop, pathAZoneBot, pathAAnchorLabel,
+          brkRefHi, pathBEntry, pathBStop, pathBTarget,
+          shortEntry, shortStop, shortTarget, shortAnchorLabel
+        } = lockedPlanLevels);
       } else {
         pathAEntry = bullAnchor ? bullAnchor.entry : Math.min(eq50, autoLv.lo || px * 0.995);
         const rawAStop = bullAnchor ? bullAnchor.stop : (pathAEntry - minStopDist);
         pathAStop = Math.min(rawAStop, pathAEntry - minStopDist);
         pathAZoneTop = bullAnchor ? bullAnchor.zoneTop : (pathAEntry + atr * 0.15);
         pathAZoneBot = bullAnchor ? bullAnchor.zoneBot : (pathAEntry - atr * 0.15);
-        pathAAnchorLabel = bullAnchor ? `${bullAnchor.label} (#${(setupVariantIndex % 3) + 1})` : `Range Shelf (#${(setupVariantIndex % 3) + 1})`;
+        pathAAnchorLabel = bullAnchor ? bullAnchor.label : "Range Shelf";
 
         const pathARisk = Math.max(Math.abs(pathAEntry - pathAStop), minStopDist);
         const askWallAbove = [...state.book.walls].filter(w => w.side === "ask" && w.price > pathAEntry).sort((a, b) => a.price - b.price)[0];
-        const rawPathATarget = Math.max(autoLv.hi || px * 1.005, state.sess.asiaHi || autoLv.hi || px * 1.005, pathAEntry + pathARisk * 1.6);
+        const rawPathATarget = Math.max(autoLv.hi || px * 1.005, state.sess.asiaHi || state.sess.lonHi || autoLv.hi || px * 1.005, pathAEntry + pathARisk * 1.6);
         pathATarget = askWallAbove && askWallAbove.price > pathAEntry + pathARisk * 1.1
           ? Math.min(rawPathATarget, askWallAbove.price - atr * 0.08)
           : rawPathATarget;
+
+        shortEntry = bearAnchor ? bearAnchor.entry : Math.max(eq50, autoLv.hi || px * 1.005);
+        const rawSStop = bearAnchor ? bearAnchor.stop : (shortEntry + minStopDist);
+        shortStop = Math.max(rawSStop, shortEntry + minStopDist);
+        const shortRisk = Math.max(Math.abs(shortStop - shortEntry), minStopDist);
+        shortTarget = Math.min(autoLv.lo || px * 0.995, state.sess.asiaLo || state.sess.lonLo || autoLv.lo || px * 0.995, shortEntry - shortRisk * 1.6);
+        shortAnchorLabel = bearAnchor ? bearAnchor.label : "Range High / Supply";
 
         brkRefHi = state.coilUnderHigh ? Math.max(autoLv.hi || px, state.coilUnderHigh.refHigh) : (autoLv.hi || px);
         pathBEntry = brkRefHi + atr * 0.15;
@@ -1719,13 +1736,15 @@
 
         lockedPlanLevels = {
           pathAEntry, pathAStop, pathATarget, pathAZoneTop, pathAZoneBot, pathAAnchorLabel,
-          brkRefHi, pathBEntry, pathBStop, pathBTarget
+          brkRefHi, pathBEntry, pathBStop, pathBTarget,
+          shortEntry, shortStop, shortTarget, shortAnchorLabel
         };
       }
 
       const pathARisk = Math.max(Math.abs(pathAEntry - pathAStop), minStopDist);
       const pathARr = calcRrNum(pathAEntry, pathAStop, pathATarget);
       const pathBRr = calcRrNum(pathBEntry, pathBStop, pathBTarget);
+      const shortRr = calcRrNum(shortEntry, shortStop, shortTarget);
 
       const trig = evaluateLiveTriggerStates(
         state.klines, px, rsi,
@@ -1763,7 +1782,7 @@
       const costOk = costRatioPct <= 15;
       const sessionBlocked = strictSessionLock && !sessInfo.activePrime;
       const breakerLocked = sessionStats.consecLosses >= 3 || sessionStats.netR <= -2.0;
-      const has15rSpace = (pathARr !== null && pathARr >= 1.5) || (pathBRr !== null && pathBRr >= 1.5);
+      const has15rSpace = (pathARr !== null && pathARr >= 1.5) || (shortRr !== null && shortRr >= 1.5) || (pathBRr !== null && pathBRr >= 1.5);
       const wallNote = getNearbyWallNote(px, state.book.walls);
       const bookInfo = analyzeBookLiquidity(px, state.book, pathAEntry, pathATarget);
 
@@ -1773,19 +1792,29 @@
       const curR = ((px - effEntry) / effRisk);
       const alreadyExtended = (px - pathAEntry) > effRisk * 0.5 || (px - pathAEntry) > atr * 0.85;
       const counterTrendWeakLong = d1h === "BEAR" && bullPct < 42;
+      const setupNum = (setupVariantIndex % 3) + 1;
+
+      const nySessionNote = (sessInfo.name === "NY / OVERLAP")
+        ? `NY / Overlap active: watch London box (${state.sess.lonLo ? fmtPrice(state.sess.lonLo, px) : "--"}–${state.sess.lonHi ? fmtPrice(state.sess.lonHi, px) : "--"}) & Asia box (${state.sess.asiaLo ? fmtPrice(state.sess.asiaLo, px) : "--"}–${state.sess.asiaHi ? fmtPrice(state.sess.asiaHi, px) : "--"}) sweeps/breaks.`
+        : `Pre-NY prep (${sessInfo.name} UTC): map London/Asia highs & lows before 13:00 UTC NY open.`;
+
+      const dualLevelsHtml = `
+        <div><b class="pos">Long:</b> Entry <strong>${fmtPrice(pathAEntry, px)}</strong> · SL <span class="neg">${fmtPrice(pathAStop, px)}</span> · TP <span class="pos">${fmtPrice(pathATarget, px)}</span> (${pathARr ? pathARr.toFixed(2) + "R" : "--"})</div>
+        <div class="dual-line"><b class="neg">Short:</b> Entry <strong>${fmtPrice(shortEntry, px)}</strong> · SL <span class="neg">${fmtPrice(shortStop, px)}</span> · TP <span class="pos">${fmtPrice(shortTarget, px)}</span> (${shortRr ? shortRr.toFixed(2) + "R" : "--"})</div>
+      `;
 
       let side = "WAIT";
       let verdictText = "PLANNED WATCH (WAIT FOR TAP)";
       let verdictCls = "wait";
-      let stageLabel = "STAGE 1: LOCATION WATCH";
+      let stageLabel = `SETUP #${setupNum} · NY WATCH`;
       let spotEntry = null;
       let spotStop = null;
       let spotTarget = null;
       let coachSummary = "";
       let bannerClass = "";
-      let primaryTitle = "Path A · Pullback / Dip Plan";
+      let primaryTitle = `Setup #${setupNum} · Long & Short Plan`;
       let primaryHtml = "";
-      let liveTitle = "Path B · Backup Breakout (If No Dip)";
+      let liveTitle = "Live Situation & NY Session Levels";
       let liveHtml = "";
 
       if (breakerLocked) {
@@ -1793,47 +1822,46 @@
         verdictText = "LOCKED (3 LOSSES / -2R)";
         verdictCls = "bear";
         bannerClass = "stopped-alert";
-        coachSummary = `Circuit breaker active (${sessionStats.losses} losses · ${sessionStats.netR.toFixed(1)}R). Step away and reset before taking new scalps.`;
-        primaryHtml = `<div><span class="state-badge state-invalidated">SESSION LOCKED</span></div><div>Trading is paused after 3 losses or -2R.</div>`;
+        coachSummary = `Circuit breaker active (${sessionStats.losses} losses · ${sessionStats.netR.toFixed(1)}R). Step away and reset before taking NY scalps.`;
+        primaryHtml = `<div><span class="state-badge state-invalidated">SESSION LOCKED</span></div>${dualLevelsHtml}`;
         liveHtml = `<div>Click <b>Reset</b> in the bottom bar once your break is complete.</div>`;
       } else if (!newsClear) {
         stageLabel = "STAGE 0: NEWS BLACKOUT";
         verdictText = "PAUSED (NEWS WINDOW)";
         verdictCls = "wait";
-        coachSummary = `News blackout active (Rule 0.2). Flatten risk and hold new entries until 5m after release.`;
-        primaryHtml = `<div><span class="state-badge state-watching">NEWS PAUSE</span></div><div>Wait until 5m post-release before acting on levels.</div>`;
-        liveHtml = `<div>Keep stops tight or flat until volatility settles.</div>`;
+        coachSummary = `News blackout active (Rule 0.2). Flatten risk and hold new entries until 5m after NY release.`;
+        primaryHtml = `<div><span class="state-badge state-watching">NEWS PAUSE</span></div>${dualLevelsHtml}`;
+        liveHtml = `<div>${nySessionNote}</div>`;
       } else if (sessionBlocked) {
         stageLabel = "STAGE 0: SESSION LOCK";
         verdictText = `STANDBY (${sessInfo.name})`;
         verdictCls = "wait";
         coachSummary = `Strict Session Lock is ON during ${sessInfo.name} UTC. Switch to 24/7 mode or wait for London/NY window.`;
-        primaryHtml = `<div><span class="state-badge state-watching">SESSION STANDBY</span></div><div>Enable 24/7 mode or wait for active session.</div>`;
-        liveHtml = `<div>Current session: <b>${sessInfo.name}</b> UTC.</div>`;
+        primaryHtml = `<div><span class="state-badge state-watching">SESSION STANDBY</span></div>${dualLevelsHtml}`;
+        liveHtml = `<div>${nySessionNote}</div>`;
       } else if (trig.stateA === "INVALIDATED") {
         side = "WAIT";
-        stageLabel = "STAGE 4/5: STOP BREACHED — EXIT";
+        stageLabel = `SETUP #${setupNum} · STOP BREACHED`;
         verdictText = "🚨 STOP BREACHED · EXIT / CUT";
         verdictCls = "bear";
         bannerClass = "stopped-alert";
-        coachSummary = `🚨 <b>Stop Breached (${fmtPrice(pathAStop, px)})!</b> Price broke below your stop level${state.moveFlags.sharpDump ? " on a sharp red dump" : ""}. Exit/cut immediately—do NOT average down or re-enter the same broken level. Click <b>New Setup</b> to cycle another level.`;
-        primaryTitle = "Breached Setup · Do Not Hold";
+        coachSummary = `🚨 <b>Long Stop Breached (${fmtPrice(pathAStop, px)})!</b> Exit/cut long immediately. Watch Short setup at <b>${fmtPrice(shortEntry, px)}</b> (TP <b>${fmtPrice(shortTarget, px)}</b>) or click <b>New Setup</b> to cycle #1/#2/#3.`;
+        primaryTitle = `Setup #${setupNum} · Breached Long / Short Plan`;
         primaryHtml = `
           <div><span class="state-badge state-invalidated">${trig.badgeA}</span></div>
-          <div>Entry was <b>${fmtPrice(effEntry, px)}</b> · Hard SL <b>${fmtPrice(pathAStop, px)}</b></div>
-          <div style="margin-top:3px">${trig.noteA}</div>
+          ${dualLevelsHtml}
         `;
-        liveTitle = "Live Reversal Situation";
+        liveTitle = "Live Reversal & NY Session Read";
         liveHtml = `
           <div>Current price: <b class="neg">${fmtPrice(px, px)}</b> · Vol <b>${volInfo.volTag}</b></div>
-          <div style="margin-top:3px">${bookInfo.clusterNote || "Let sellers finish flushing and cycle New Setup for another level."}</div>
+          <div style="margin-top:3px">${nySessionNote}</div>
         `;
       } else if (trig.stateA === "CONFIRMED" && !counterTrendWeakLong) {
         side = "LONG";
         spotEntry = effEntry;
         spotStop = pathAStop;
         spotTarget = pathATarget;
-        stageLabel = "STAGE 4: MANAGING PATH A TRADE";
+        stageLabel = `SETUP #${setupNum} · ACTIVE LONG`;
         const extNote = alreadyExtended
           ? ` Already past <b>${fmtPrice(pathAEntry, px)}</b> entry (+${curR.toFixed(2)}R)—if not yet filled, avoid chasing green candles; manage if already in.`
           : "";
@@ -1843,67 +1871,43 @@
         verdictCls = (state.moveFlags.sharpDump || alreadyExtended) ? "wait" : "bull";
         bannerClass = (state.moveFlags.sharpDump || alreadyExtended) ? "tapped-alert" : "confirmed-alert";
         coachSummary = state.moveFlags.sharpDump
-          ? `⚠️ <b>Active Path A Trade Pulling Back (${curR >= 0 ? "+" : ""}${curR.toFixed(2)}R)!</b> Vol <b>${volInfo.volTag}</b> · Bid <b>${state.book.bidImbalancePct}%</b>. Watch if it holds above <b>${fmtPrice(pathAStop, px)}</b> or cuts below.`
-          : `✅ <b>Path A Active (${curR >= 0 ? "+" : ""}${curR.toFixed(2)}R)!</b> Ref/Fill <b>${fmtPrice(effEntry, px)}</b> · 1R at <b>${fmtPrice(oneRPrice, px)}</b> · TP <b>${fmtPrice(pathATarget, px)}</b> · SL <b>${fmtPrice(pathAStop, px)}</b>.${extNote}${wallNote ? " " + wallNote : ""}`;
+          ? `⚠️ <b>Active Long Pulling Back (${curR >= 0 ? "+" : ""}${curR.toFixed(2)}R)!</b> Vol <b>${volInfo.volTag}</b> · Bid <b>${state.book.bidImbalancePct}%</b>. Hold above SL <b>${fmtPrice(pathAStop, px)}</b> or cut if breached.`
+          : `✅ <b>Long Active (${curR >= 0 ? "+" : ""}${curR.toFixed(2)}R)!</b> Ref/Fill <b>${fmtPrice(effEntry, px)}</b> · 1R <b>${fmtPrice(oneRPrice, px)}</b> · TP <b>${fmtPrice(pathATarget, px)}</b> · SL <b>${fmtPrice(pathAStop, px)}</b>.${extNote}${wallNote ? " " + wallNote : ""}`;
 
-        primaryTitle = "Active Trade · Path A";
+        primaryTitle = `Setup #${setupNum} · Active Long & Short Ref`;
         primaryHtml = `
           <div><span class="state-badge state-confirmed">${trig.badgeA}</span></div>
-          <div>Entry/Fill: <strong>${fmtPrice(effEntry, px)}</strong> · Live: <b>${fmtPrice(px, px)}</b> (${curR >= 0 ? "+" : ""}${curR.toFixed(2)}R)</div>
-          <div>SL: <span class="neg">${fmtPrice(pathAStop, px)}</span> · 1R: <b>${fmtPrice(oneRPrice, px)}</b> · TP: <span class="pos">${fmtPrice(pathATarget, px)}</span> (${pathARr ? pathARr.toFixed(2) + "R" : "--"})</div>
+          <div><b>Long Live:</b> Entry/Fill <strong>${fmtPrice(effEntry, px)}</strong> · Live <b>${fmtPrice(px, px)}</b> (${curR >= 0 ? "+" : ""}${curR.toFixed(2)}R) · SL <span class="neg">${fmtPrice(pathAStop, px)}</span> · TP <span class="pos">${fmtPrice(pathATarget, px)}</span></div>
+          <div class="dual-line"><b class="neg">Short Ref:</b> Entry <strong>${fmtPrice(shortEntry, px)}</strong> · SL <span class="neg">${fmtPrice(shortStop, px)}</span> · TP <span class="pos">${fmtPrice(shortTarget, px)}</span> (${shortRr ? shortRr.toFixed(2) + "R" : "--"})</div>
         `;
-        liveTitle = "Live Situation & Continuation (No Extra Entry)";
+        liveTitle = "Live Situation & NY Session Levels";
         liveHtml = `
-          <div><b>${alreadyExtended ? "Past Entry — Do Not Chase" : "Vol " + volInfo.volTag}</b> · ${bookInfo.clusterNote}</div>
-          <div style="margin-top:3px">${bookInfo.pathBlockNote || wallNote || (px >= oneRPrice ? "At/above 1R: take 50–70% partial and move SL to Break-Even." : "Already in Path A—skip Path B and watch closes toward 1R/TP.")}</div>
-        `;
-      } else if (trig.stateA === "TAPPED" || (trig.stateA === "CONFIRMED" && counterTrendWeakLong)) {
-        side = "LONG";
-        spotEntry = effEntry;
-        spotStop = pathAStop;
-        spotTarget = pathATarget;
-        stageLabel = counterTrendWeakLong ? "STAGE 2/3: COUNTER-1H CAUTION" : "STAGE 3: TAPPED — WAIT CLOSE";
-        verdictText = counterTrendWeakLong ? "⚠️ 1H BEAR · WAIT CONFIRMATION" : "🔔 ZONE TAPPED · WAIT CLOSE";
-        verdictCls = "wait";
-        bannerClass = "tapped-alert";
-        coachSummary = counterTrendWeakLong
-          ? `⚠️ <b>1H Trend is BEAR (${zone} vs EQ ${fmtPrice(eq50, px)}, Vol ${volInfo.volTag}).</b> Level <b>${fmtPrice(pathAEntry, px)}</b> is near price, but counter-1H longs need strong confirmation/volume—do not auto-confirm weak calm pushes.`
-          : `🔔 <b>Path A Zone Tapped (${fmtPrice(pathAEntry, px)})!</b> Vol <b>${volInfo.volTag}</b> · Bid <b>${state.book.bidImbalancePct}%</b>. Wait for candle hold/close above <b>${fmtPrice(pathAEntry, px)}</b> with SL at <b>${fmtPrice(pathAStop, px)}</b>.`;
-
-        primaryTitle = `Path A · Variant #${(setupVariantIndex % 3) + 1}`;
-        primaryHtml = `
-          <div><span class="state-badge state-tapped">${counterTrendWeakLong ? "⚠️ WAIT CONFIRMATION" : trig.badgeA}</span></div>
-          <div><b>Anchor:</b> ${pathAAnchorLabel}</div>
-          <div>Entry: <strong>${fmtPrice(pathAEntry, px)}</strong> · SL: <span class="neg">${fmtPrice(pathAStop, px)}</span> · TP: <span class="pos">${fmtPrice(pathATarget, px)}</span> (${pathARr ? pathARr.toFixed(2) + "R" : "--"})</div>
-          <div style="margin-top:3px">${trig.noteA}</div>
-        `;
-        liveTitle = "Alternative / Bear & Liquidity Check";
-        liveHtml = `
-          <div><b>1H ${d1h}</b> · <b>Vol ${volInfo.volTag}</b> · Bid <b>${state.book.bidImbalancePct}%</b></div>
-          <div style="margin-top:3px">${bearAnchor ? `Alt Bear Ref: <b>${bearAnchor.label}</b> (SL ${fmtPrice(bearAnchor.stop, px)})` : (bookInfo.clusterNote || "Wait for confirmation close above entry.")}</div>
+          <div><b>Vol ${volInfo.volTag}</b> · ${bookInfo.clusterNote}</div>
+          <div style="margin-top:3px">${bookInfo.pathBlockNote || wallNote || nySessionNote}</div>
         `;
       } else {
         side = "WAIT";
-        stageLabel = "STAGE 1/2: WAITING TAP";
-        verdictText = state.moveFlags.overextendedSpike ? "SPIKE EXTENDED · WAIT PULLBACK" : "STAND ASIDE · PLAN ZONES";
+        stageLabel = `SETUP #${setupNum} · ${trig.stateA === "TAPPED" ? "TAPPED" : "NY PLAN"}`;
+        verdictText = trig.stateA === "TAPPED"
+          ? "🔔 ZONE TAPPED · WAIT CLOSE"
+          : (state.moveFlags.overextendedSpike ? "SPIKE EXTENDED · WAIT PULLBACK" : "STAND ASIDE · PLAN ZONES");
         verdictCls = "wait";
+        bannerClass = trig.stateA === "TAPPED" ? "tapped-alert" : "";
         const spikeNote = state.moveFlags.overextendedSpike
           ? ` Impulse just spiked with RSI ${rsi !== null ? rsi.toFixed(1) : "high"}—avoid chasing the top.`
           : "";
-        coachSummary = `Do NOT market-buy right now (${zone} vs EQ ${fmtPrice(eq50, px)}, 1H ${d1h}, Vol ${volInfo.volTag}, Bid ${state.book.bidImbalancePct}%).${spikeNote}${wallNote ? " " + wallNote : ""} Watch Path A pullback (<b>${fmtPrice(pathAEntry, px)}</b>) or Path B breakout above <b>${fmtPrice(brkRefHi, px)}</b>.`;
+        coachSummary = `Setup #${setupNum} (${zone} vs EQ ${fmtPrice(eq50, px)}, 1H ${d1h}, Vol ${volInfo.volTag}, Bid ${state.book.bidImbalancePct}%).${spikeNote}${wallNote ? " " + wallNote : ""} ${nySessionNote}`;
 
-        primaryTitle = `Path A · Pullback / Dip (#${(setupVariantIndex % 3) + 1})`;
+        primaryTitle = `Setup #${setupNum} · Long & Short Plan`;
         primaryHtml = `
           <div><span class="state-badge ${getBadgeStateClass(trig.stateA)}">${trig.badgeA}</span></div>
-          <div><b>Anchor:</b> ${pathAAnchorLabel}</div>
-          <div>Entry: <strong>${fmtPrice(pathAEntry, px)}</strong> · SL: <span class="neg">${fmtPrice(pathAStop, px)}</span> · TP: <span class="pos">${fmtPrice(pathATarget, px)}</span> (${pathARr ? pathARr.toFixed(2) + "R" : "--"})</div>
-          <div style="margin-top:3px">${trig.noteA}</div>
+          ${dualLevelsHtml}
+          <div style="margin-top:4px;font-size:0.71rem;color:var(--muted)">Long: ${pathAAnchorLabel} · Short: ${shortAnchorLabel}</div>
         `;
-        liveTitle = "Path B · Breakout (Only If No Dip)";
+        liveTitle = "Live Situation & NY Session Levels";
         liveHtml = `
-          <div><span class="state-badge ${getBadgeStateClass(trig.stateB)}">${trig.badgeB}</span></div>
-          <div>Break &gt; <b>${fmtPrice(brkRefHi, px)}</b> → Entry <strong>${fmtPrice(pathBEntry, px)}</strong> · SL <span class="neg">${fmtPrice(pathBStop, px)}</span> · TP <span class="pos">${fmtPrice(pathBTarget, px)}</span> (${pathBRr ? pathBRr.toFixed(2) + "R" : "--"})</div>
-          <div style="margin-top:3px">${bearAnchor ? `Bear Ref: <b>${bearAnchor.label}</b>` : "Click New Setup to cycle #1/#2/#3 zones."}</div>
+          <div><b>Vol ${volInfo.volTag}</b> · ${bookInfo.clusterNote || "Waiting liquidity"}</div>
+          <div style="margin-top:3px">${nySessionNote}</div>
         `;
       }
 
@@ -1911,18 +1915,19 @@
       const riskDollars = accountBalance * (riskPctUnit / 100);
       const posUsdt = activeRiskDist > 0 ? (riskDollars / (activeRiskDist / Math.max(spotEntry || px, 1e-8))) : 0;
 
-      const pathACopy = `Path A [${trig.stateA}] (${pathAAnchorLabel}): Entry ${fmtPrice(pathAEntry, px)} | SL ${fmtPrice(pathAStop, px)} | TP ${fmtPrice(pathATarget, px)} (${pathARr ? pathARr.toFixed(2) + "R" : "--"})`;
-      const pathBCopy = `Path B [${trig.stateB}] (Break > ${fmtPrice(brkRefHi, px)}): Entry ${fmtPrice(pathBEntry, px)} | SL ${fmtPrice(pathBStop, px)} | TP ${fmtPrice(pathBTarget, px)} (${pathBRr ? pathBRr.toFixed(2) + "R" : "--"})`;
+      const longCopy = `Setup #${setupNum} LONG (${pathAAnchorLabel}): Entry ${fmtPrice(pathAEntry, px)} | SL ${fmtPrice(pathAStop, px)} | TP ${fmtPrice(pathATarget, px)} (${pathARr ? pathARr.toFixed(2) + "R" : "--"})`;
+      const shortCopy = `Setup #${setupNum} SHORT (${shortAnchorLabel}): Entry ${fmtPrice(shortEntry, px)} | SL ${fmtPrice(shortStop, px)} | TP ${fmtPrice(shortTarget, px)} (${shortRr ? shortRr.toFixed(2) + "R" : "--"})`;
 
       return {
         px, autoLv, atr, natrPct, isHighVol, rsi, sessInfo, eq50, zone, d1h, volInfo, bookInfo,
-        bullPct, bearPct, waitPct, pathAAnchorLabel,
+        bullPct, bearPct, waitPct, pathAAnchorLabel, shortAnchorLabel,
         pathAEntry, pathAStop, pathATarget, pathARr,
+        shortEntry, shortStop, shortTarget, shortRr,
         brkRefHi, pathBEntry, pathBStop, pathBTarget, pathBRr,
         trig, has15rSpace, costRatioPct, costOk, posUsdt, riskDollars,
         side, verdictText, verdictCls, stageLabel, spotEntry, spotStop, spotTarget,
         coachSummary, bannerClass, primaryTitle, primaryHtml, liveTitle, liveHtml,
-        pathACopy, pathBCopy
+        longCopy, shortCopy
       };
     }
 
@@ -1944,7 +1949,7 @@
       const px = state.price || state.klines.at(-1)?.c || 0;
       if (!showAdvisor || !state.klines.length || !px) return;
       const m = computeModelSnapshot();
-      const { natrPct, isHighVol, rsi, sessInfo, eq50, zone, d1h, volInfo, bookInfo, bullPct, bearPct, waitPct, pathAAnchorLabel, pathAEntry, pathAStop, pathATarget, pathARr, brkRefHi, pathBEntry, pathBStop, pathBTarget, pathBRr, trig, has15rSpace, costRatioPct, costOk, posUsdt, riskDollars, verdictText, verdictCls, stageLabel, coachSummary, bannerClass, primaryTitle, primaryHtml, liveTitle, liveHtml, pathACopy, pathBCopy } = m;
+      const { natrPct, isHighVol, rsi, sessInfo, eq50, zone, d1h, volInfo, bookInfo, bullPct, bearPct, waitPct, pathAAnchorLabel, pathARr, shortRr, pathBRr, trig, has15rSpace, costRatioPct, costOk, posUsdt, riskDollars, verdictText, verdictCls, stageLabel, coachSummary, bannerClass, primaryTitle, primaryHtml, liveTitle, liveHtml, longCopy, shortCopy } = m;
 
       document.getElementById("recBullPct").textContent = `${bullPct}%`;
       document.getElementById("recBearPct").textContent = `${bearPct}%`;
@@ -1965,8 +1970,9 @@
       vBadge.className = `verdict-chip ${verdictCls}`;
       document.getElementById("recStratBadge").textContent = stageLabel;
 
+      const bestRr = Math.max(pathARr || 0, shortRr || 0, pathBRr || 0);
       const spEl = document.getElementById("recSpaceStatus");
-      spEl.textContent = has15rSpace ? `≥1.5R OK (${Math.max(pathARr || 0, pathBRr || 0).toFixed(2)}R)` : "<1.5R Tight";
+      spEl.textContent = has15rSpace ? `≥1.5R OK (${bestRr.toFixed(2)}R)` : "<1.5R Tight";
       spEl.className = has15rSpace ? "pos" : "warn";
 
       const cEl = document.getElementById("recCostStatus");
@@ -1994,12 +2000,12 @@
 
       document.getElementById("breakerStatusTxt").textContent = `Session: ${sessionStats.wins}W / ${sessionStats.losses}L (${sessionStats.consecLosses} streak) · ${sessionStats.netR >= 0 ? "+" : ""}${sessionStats.netR.toFixed(1)}R`;
 
-      latestOrderText = `${SYMBOL} (${activeTf}) — ${verdictText} | Bull ${bullPct}% · Bear ${bearPct}% · Wait ${waitPct}%\n${pathACopy}\n${pathBCopy}`;
+      latestOrderText = `${SYMBOL} (${activeTf}) — ${verdictText} | Bull ${bullPct}% · Bear ${bearPct}% · Wait ${waitPct}%\n${longCopy}\n${shortCopy}`;
       latestMarkdown = [
         `### ${SYMBOL} (${activeTf}) @ ${fmtPrice(px, px)} — ${verdictText}`,
         `- **BULL:** ${bullPct}% · **BEAR:** ${bearPct}% · **WAIT:** ${waitPct}% · **VOL:** ${volInfo.volTag} · **BID:** ${state.book.bidImbalancePct}%`,
-        `- **${pathACopy}**`,
-        `- **${pathBCopy}**`
+        `- **${longCopy}**`,
+        `- **${shortCopy}**`
       ].join("\n");
     }
 
